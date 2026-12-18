@@ -8,6 +8,7 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,7 +29,6 @@ import io.github.anshuly315.gunjan.radio.vybe.core.SongText
 import io.github.anshuly315.gunjan.radio.vybe.core.SongVectors
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeAnswer
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeDiscovery
-import io.github.anshuly315.gunjan.radio.vybe.core.VybeEmbedderException
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeIndexFile
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeMatch
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeNameIndex
@@ -53,8 +53,14 @@ sealed interface VybeStatus {
 class VybeEngine private constructor(context: Context) {
     private val context = context.applicationContext
     private val dispatcher = Executors.newSingleThreadExecutor { Thread(it, "vybe").apply { isDaemon = true } }.asCoroutineDispatcher()
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // A failure inside VYBE must never take the app down: log it and show it on the VYBE page.
+    private val guard =
+        CoroutineExceptionHandler { _, e ->
+            Log.e(TAG, "VYBE background work failed", e)
+            _status.value = VybeStatus.Failed("VYBE stopped: ${e.message ?: e.javaClass.simpleName}")
+        }
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher + guard)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + guard)
 
     private val _status = MutableStateFlow<VybeStatus>(if (modelInstalledQuick()) VybeStatus.LoadingModel else VybeStatus.NoModel)
     val status: StateFlow<VybeStatus> = _status
@@ -65,6 +71,8 @@ class VybeEngine private constructor(context: Context) {
     private var names = VybeNameIndex(emptyList())
     private var job: Job? = null
     private var download: Job? = null
+    /** The library [sync] was last asked to index, so a finished download can start indexing it. */
+    @Volatile private var pending: List<LocalSong>? = null
 
     private fun dir() = File(context.filesDir, "vybe").apply { mkdirs() }
     private fun modelFile() = File(dir(), "embedding_gemma.task")
@@ -107,6 +115,8 @@ class VybeEngine private constructor(context: Context) {
                     }
                     if (!part.renameTo(modelFile())) error("Could not save the model")
                     _status.value = VybeStatus.LoadingModel
+                    // The page asked for a sync before the model existed; load and index now.
+                    pending?.let { sync(it) }
                 } catch (e: CancellationException) {
                     _status.value = if (modelInstalledQuick()) VybeStatus.LoadingModel else VybeStatus.NoModel
                     throw e
@@ -134,6 +144,7 @@ class VybeEngine private constructor(context: Context) {
 
     /** Loads the model (if installed) and indexes [songs]; safe to call whenever the library changes. */
     fun sync(songs: List<LocalSong>) {
+        pending = songs
         if (!modelInstalledQuick()) { if (_status.value is VybeStatus.LoadingModel) _status.value = VybeStatus.NoModel; return }
         val texts = songs.map { it.toText() }
         job?.cancel()
@@ -145,13 +156,21 @@ class VybeEngine private constructor(context: Context) {
         }
     }
 
+    /** Null while the model isn't loaded; a failed search comes back as an answer with [VybeAnswer.Described.error], never a throw. */
     suspend fun search(query: String, limit: Int = 60): VybeAnswer? =
         withContext(dispatcher) {
             val model = embedder ?: return@withContext null
             val file = index ?: return@withContext null
-            val stored = file.entries()
-            val live = library.mapNotNull { s -> documentHash(s).takeIf { stored[s.songId] == it }?.let { s.songId to it } }.toMap()
-            VybeDiscovery(model, Vectors(file, live)).search(query, library, limit, names)
+            try {
+                val stored = file.entries()
+                val live = library.mapNotNull { s -> documentHash(s).takeIf { stored[s.songId] == it }?.let { s.songId to it } }.toMap()
+                VybeDiscovery(model, Vectors(file, live)).search(query, library, limit, names)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Search failed", e)
+                VybeAnswer.Described(query, emptyList(), weak = false, error = "VYBE couldn't search: ${e.message ?: e.javaClass.simpleName}")
+            }
         }
 
     private fun loadModel(): Boolean {
@@ -162,9 +181,15 @@ class VybeEngine private constructor(context: Context) {
             embedder = m
             index = VybeIndexFile(File(dir(), "index.bin"), MODEL_ID, m.dimension)
             true
-        } catch (e: VybeEmbedderException) {
+        } catch (e: Exception) {
+            // MediaPipe can throw more than VybeEmbedderException (IllegalStateException, IllegalArgumentException).
             Log.w(TAG, "Model load failed", e)
             _status.value = VybeStatus.Failed("Could not load the model: ${e.message}")
+            false
+        } catch (e: LinkageError) {
+            // The native MediaPipe library is missing for this phone's CPU.
+            Log.e(TAG, "Model library unavailable", e)
+            _status.value = VybeStatus.Failed("VYBE can't run on this phone: ${e.message}")
             false
         }
     }
