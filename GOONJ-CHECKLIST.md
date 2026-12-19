@@ -66,7 +66,7 @@ So every row says how its status is known.
 | Minimum quality filter (64 / 128 / 192 kbps) | ✅ | 192 kbps: 161 of 1000 stations |
 | Format filter (MP3, AAC, OGG, FLAC) | ✅ | |
 | Several genres at once (any / all) | ✅ | Rock + 80s: 94 with any, 10 with all |
-| Reliability filter, "recently checked" filter | ❌ | |
+| Reliability filter: "Checked today" and "Plays reliably" | 🟡 | Both on the phone: 982 of 1000 on All stations. "Plays reliably" also hides stations that failed for you; no failure recorded yet, so that part is unit-tested only |
 | Add your own stream link (direct, .pls, .m3u, .m3u8) | ✅ | Groove Salad from a .pls link played |
 | Song titles from the stream (ICY) and a log of songs heard | 🟡 | |
 | Codec and bitrate shown | ✅ | |
