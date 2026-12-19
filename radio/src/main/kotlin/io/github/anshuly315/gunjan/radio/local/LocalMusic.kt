@@ -34,6 +34,10 @@ data class LocalSong(
     val mime: String = "",
     /** Bits per second, from MediaStore (Android 11+); 0 when unknown. */
     val bitrate: Int = 0,
+    /** The composer tag; null when the file has none. */
+    val composer: String? = null,
+    /** The album artist tag (Android 11+); null when the file has none. */
+    val albumArtist: String? = null,
 ) {
     /** "FLAC", "MP3 320"…: what the file says about itself, nothing guessed. */
     val formatLabel: String
@@ -55,6 +59,9 @@ data class LocalSong(
     val albumArt: String get() = "content://media/external/audio/albumart/$albumId"
     val trackId: String get() = RadioStreams.PREFIX + "local-" + id
 }
+
+/** A tag's text, or null when it is empty or MediaStore's "<unknown>" placeholder. */
+internal fun tagOrNull(raw: String?): String? = raw?.trim()?.takeIf { it.isNotEmpty() && !it.equals("<unknown>", true) }
 
 /** "Music/Albums/" or "/storage/emulated/0/Music/Albums/song.mp3" -> "Music/Albums". */
 internal fun folderOf(raw: String?): String {
@@ -96,7 +103,8 @@ object LocalMusic {
                     MediaStore.Audio.Media.YEAR,
                     MediaStore.Audio.Media.TRACK,
                     MediaStore.Audio.Media.MIME_TYPE,
-                ) + (if (Build.VERSION.SDK_INT >= 30) arrayOf(MediaStore.Audio.Media.GENRE, MediaStore.Audio.Media.BITRATE) else emptyArray()) +
+                    MediaStore.Audio.Media.COMPOSER,
+                ) + (if (Build.VERSION.SDK_INT >= 30) arrayOf(MediaStore.Audio.Media.GENRE, MediaStore.Audio.Media.BITRATE, MediaStore.Audio.Media.ALBUM_ARTIST) else emptyArray()) +
                 (if (Build.VERSION.SDK_INT >= 29) arrayOf(MediaStore.Audio.Media.RELATIVE_PATH) else arrayOf(MediaStore.Audio.Media.DATA))
             // Real songs only: no ringtones, notification sounds, or clips under 30 seconds.
             val where = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= 30000"
@@ -115,6 +123,8 @@ object LocalMusic {
                     val iMime = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
                     val iBitrate = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.BITRATE) else -1
                     val iGenre = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.GENRE) else -1
+                    val iComposer = c.getColumnIndex(MediaStore.Audio.Media.COMPOSER)
+                    val iAlbumArtist = if (Build.VERSION.SDK_INT >= 30) c.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST) else -1
                     val iPath = c.getColumnIndex(if (Build.VERSION.SDK_INT >= 29) MediaStore.Audio.Media.RELATIVE_PATH else MediaStore.Audio.Media.DATA)
                     while (c.moveToNext()) {
                         val id = c.getLong(iId)
@@ -135,6 +145,8 @@ object LocalMusic {
                                 track = c.getInt(iTrack),
                                 mime = c.getString(iMime).orEmpty().lowercase(),
                                 bitrate = if (iBitrate >= 0) c.getInt(iBitrate) else 0,
+                                composer = if (iComposer >= 0) tagOrNull(c.getString(iComposer)) else null,
+                                albumArtist = if (iAlbumArtist >= 0) tagOrNull(c.getString(iAlbumArtist)) else null,
                             )
                     }
                 }

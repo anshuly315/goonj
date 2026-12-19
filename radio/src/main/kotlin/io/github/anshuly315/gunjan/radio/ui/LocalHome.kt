@@ -5,6 +5,8 @@ import io.github.anshuly315.gunjan.radio.ui.icons.PlaylistAdd
 import io.github.anshuly315.gunjan.radio.ui.icons.GraphicEq
 import io.github.anshuly315.gunjan.radio.ui.icons.PlaylistPlay
 import io.github.anshuly315.gunjan.radio.ui.icons.Piano
+import io.github.anshuly315.gunjan.radio.ui.icons.CalendarMonth
+import io.github.anshuly315.gunjan.radio.ui.icons.HistoryEdu
 import io.github.anshuly315.gunjan.radio.ui.icons.ArtistOutline
 import io.github.anshuly315.gunjan.radio.ui.icons.Artist
 import io.github.anshuly315.gunjan.radio.ui.icons.AlbumOutline
@@ -104,7 +106,16 @@ internal sealed interface LPage {
     data class Folder(val path: String) : LPage
     data object Genres : LPage
     data class Genre(val name: String) : LPage
+    data class Groups(val kind: io.github.anshuly315.gunjan.radio.local.GroupKind) : LPage
+    data class Group(val kind: io.github.anshuly315.gunjan.radio.local.GroupKind, val name: String) : LPage
 }
+
+private fun groupLook(kind: io.github.anshuly315.gunjan.radio.local.GroupKind): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color> =
+    when (kind) {
+        io.github.anshuly315.gunjan.radio.local.GroupKind.Years -> LocalIcons.CalendarMonth to Color(0xFF9FD8FF)
+        io.github.anshuly315.gunjan.radio.local.GroupKind.Composers -> LocalIcons.HistoryEdu to Color(0xFFE8C07D)
+        io.github.anshuly315.gunjan.radio.local.GroupKind.AlbumArtists -> LocalIcons.Person to Color(0xFFB5E36B)
+    }
 
 /** One folder of the phone and the songs in it. */
 internal data class LocalFolderGroup(val path: String, val songs: List<LocalSong>) {
@@ -173,6 +184,7 @@ internal fun LocalHome(
     fun go(p: LPage) { stack.add(p) }
     val folders = remember(all) { all.groupBy { it.folder }.map { (f, s) -> LocalFolderGroup(f, s.sortedBy { it.title.lowercase() }) }.sortedBy { it.name.lowercase() } }
     val genres = remember(all) { all.filter { !it.genre.isNullOrBlank() }.groupBy { it.genre!!.trim() }.toList().sortedByDescending { it.second.size } }
+    val extraGroups = remember(all) { io.github.anshuly315.gunjan.radio.local.GroupKind.values().associateWith { it.groups(all) } }
     val actions = remember(all, library, player) {
         LocalActions(
             library = library,
@@ -207,6 +219,8 @@ internal fun LocalHome(
     fun setFolderLevel(l: Int) { folderLevel.intValue = l; viewPrefs.edit().putInt("level_folders", l).apply() }
     val genreLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_genres", 4).coerceIn(0, LEVEL_MAX)) }
     fun setGenreLevel(l: Int) { genreLevel.intValue = l; viewPrefs.edit().putInt("level_genres", l).apply() }
+    val groupLevels = remember { io.github.anshuly315.gunjan.radio.local.GroupKind.values().associateWith { k -> mutableIntStateOf(viewPrefs.getInt("level_" + k.name.lowercase(), 4).coerceIn(0, LEVEL_MAX)) } }
+    fun setGroupLevel(k: io.github.anshuly315.gunjan.radio.local.GroupKind, l: Int) { groupLevels.getValue(k).intValue = l; viewPrefs.edit().putInt("level_" + k.name.lowercase(), l).apply() }
 
     ProvideLocalDeleter(library, { ids -> player.removeFromQueue(ids); onDeleted(ids) }) {
     CompositionLocalProvider(LocalActionsLocal provides actions, LocalHeaderBadge provides badge, LocalTileFlight provides flight) {
@@ -267,6 +281,13 @@ internal fun LocalHome(
                             add(QuickTile("Albums", Color(0xFFFFB86B), IconGlyph(LocalIcons.Album)) { go(LPage.Albums) })
                             add(QuickTile("Artists", Color(0xFF8EC5FF), IconGlyph(LocalIcons.Artist)) { go(LPage.Artists) })
                             if (genres.isNotEmpty()) add(QuickTile("Genres", Color(0xFFC9A2FF), IconGlyph(LocalIcons.Piano)) { go(LPage.Genres) })
+                            // Shown only when some file carries the tag, as Genres is.
+                            extraGroups.forEach { (k, g) ->
+                                if (g.isNotEmpty()) {
+                                    val (icon, tint) = groupLook(k)
+                                    add(QuickTile(k.title, tint, IconGlyph(icon)) { go(LPage.Groups(k)) })
+                                }
+                            }
                             add(QuickTile("Playlists", Color(0xFF7FD6A5), IconGlyph(LocalIcons.PlaylistPlay)) { go(LPage.Playlists) })
                             add(QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(LocalIcons.Favorite)) { go(LPage.Favourites) })
                             // Tap opens the Folders page; a long press opens the folder picker, as the old pill did.
@@ -462,6 +483,26 @@ internal fun LocalHome(
         is LPage.Genre -> {
             val songs = genres.firstOrNull { it.first == page.name }?.second.orEmpty().sortedBy { it.title.lowercase() }
             SongListPage(page.name, "${songsLabel(songs.size)}", songs, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, page.name, art = songs.firstOrNull())
+        }
+        is LPage.Groups -> Column(Modifier.fillMaxSize()) {
+            val groups = extraGroups[page.kind].orEmpty()
+            PageHeader(page.kind.title, ::back)
+            if (groups.isEmpty()) Text(page.kind.empty, color = Muted, modifier = Modifier.padding(20.dp))
+            PinchCollection(
+                items = groups, level = groupLevels.getValue(page.kind), bottomPadding = bottomPadding, onLevel = { setGroupLevel(page.kind, it) },
+                title = { it.name }, subtitle = { songsLabel(it.songs.size) },
+                art = { g, m, c -> LocalArt(g.songs.first(), m, c) },
+                menu = { g, o, c -> GroupMenu(o, c, g.songs, g.name, library, playlists, ::play) },
+                key = { it.name },
+                onClick = { go(LPage.Group(page.kind, groups[it].name)) },
+            )
+        }
+        is LPage.Group -> {
+            // Kept in album order (album, then track), as the group was built.
+            val songs = extraGroups[page.kind].orEmpty().firstOrNull { it.name == page.name }?.songs.orEmpty()
+            if (songs.isEmpty()) { LaunchedEffect(Unit) { back() } } else {
+                SongListPage(page.name, songsLabel(songs.size), songs, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, page.name, art = songs.firstOrNull())
+            }
         }
     }
     }
@@ -1154,6 +1195,7 @@ private fun headerBadgeFor(page: LPage): HeaderBadge? = when (page) {
     LPage.Playlists -> HeaderBadge("Playlists", LocalIcons.PlaylistPlay, Color(0xFF7FD6A5))
     LPage.Favourites -> HeaderBadge("Favourites", LocalIcons.Favorite, Color(0xFFFF8FB1))
     LPage.Folders -> HeaderBadge("Folders", LocalIcons.Folder, Color(0xFFFFD36B))
+    is LPage.Groups -> groupLook(page.kind).let { (icon, tint) -> HeaderBadge(page.kind.title, icon, tint) }
     else -> null
 }
 

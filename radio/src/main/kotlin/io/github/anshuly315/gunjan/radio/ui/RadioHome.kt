@@ -626,8 +626,10 @@ internal fun QuickTileGrid(tiles: List<QuickTile>) {
                         Spacer(Modifier.height(7.dp))
                         Text(t.label, color = Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
+                // A short last row keeps the grid's columns: one empty cell per missing tile (this
+                // sat inside the loop above, adding a gap per tile, which only a short row shows).
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

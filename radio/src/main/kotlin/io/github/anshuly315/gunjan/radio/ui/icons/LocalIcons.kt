@@ -2493,3 +2493,240 @@ internal val LocalIcons.SkipPrevious: ImageVector
   }
 
 private var _SkipPrevious: ImageVector? = null
+
+@Suppress("CheckReturnValue")
+internal val LocalIcons.CalendarMonth: ImageVector
+  get() {
+    if (_CalendarMonth != null) {
+      return _CalendarMonth!!
+    }
+    _CalendarMonth =
+      ImageVector.Builder(
+          name = "CalendarMonth",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(5f, 22f)
+            quadTo(4.18f, 22f, 3.59f, 21.41f)
+            reflectiveQuadTo(3f, 20f)
+            verticalLineTo(6f)
+            quadTo(3f, 5.18f, 3.59f, 4.59f)
+            reflectiveQuadTo(5f, 4f)
+            horizontalLineTo(6f)
+            verticalLineTo(3f)
+            quadTo(6f, 2.57f, 6.29f, 2.29f)
+            reflectiveQuadTo(7f, 2f)
+            reflectiveQuadTo(7.71f, 2.29f)
+            reflectiveQuadTo(8f, 3f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(8f)
+            verticalLineTo(3f)
+            quadTo(16f, 2.57f, 16.29f, 2.29f)
+            reflectiveQuadTo(17f, 2f)
+            reflectiveQuadToRelative(0.71f, 0.29f)
+            reflectiveQuadTo(18f, 3f)
+            verticalLineTo(4f)
+            horizontalLineToRelative(1f)
+            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
+            quadTo(21f, 5.18f, 21f, 6f)
+            verticalLineTo(20f)
+            quadToRelative(0f, 0.82f, -0.59f, 1.41f)
+            reflectiveQuadTo(19f, 22f)
+            horizontalLineTo(5f)
+            close()
+            moveTo(5f, 20f)
+            horizontalLineTo(19f)
+            verticalLineTo(10f)
+            horizontalLineTo(5f)
+            verticalLineTo(20f)
+            close()
+            moveToRelative(7f, -6f)
+            quadToRelative(-0.42f, 0f, -0.71f, -0.29f)
+            quadTo(11f, 13.43f, 11f, 13f)
+            reflectiveQuadToRelative(0.29f, -0.71f)
+            reflectiveQuadTo(12f, 12f)
+            reflectiveQuadToRelative(0.71f, 0.29f)
+            reflectiveQuadTo(13f, 13f)
+            reflectiveQuadToRelative(-0.29f, 0.71f)
+            reflectiveQuadTo(12f, 14f)
+            close()
+            moveTo(7.29f, 13.71f)
+            quadTo(7f, 13.43f, 7f, 13f)
+            reflectiveQuadTo(7.29f, 12.29f)
+            reflectiveQuadTo(8f, 12f)
+            reflectiveQuadToRelative(0.71f, 0.29f)
+            reflectiveQuadTo(9f, 13f)
+            reflectiveQuadTo(8.71f, 13.71f)
+            reflectiveQuadTo(8f, 14f)
+            quadTo(7.58f, 14f, 7.29f, 13.71f)
+            close()
+            moveTo(16f, 14f)
+            quadToRelative(-0.42f, 0f, -0.71f, -0.29f)
+            quadTo(15f, 13.43f, 15f, 13f)
+            reflectiveQuadToRelative(0.29f, -0.71f)
+            reflectiveQuadTo(16f, 12f)
+            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
+            reflectiveQuadTo(17f, 13f)
+            reflectiveQuadToRelative(-0.29f, 0.71f)
+            reflectiveQuadTo(16f, 14f)
+            close()
+            moveToRelative(-4f, 4f)
+            quadToRelative(-0.42f, 0f, -0.71f, -0.29f)
+            quadTo(11f, 17.43f, 11f, 17f)
+            reflectiveQuadToRelative(0.29f, -0.71f)
+            reflectiveQuadTo(12f, 16f)
+            reflectiveQuadToRelative(0.71f, 0.29f)
+            reflectiveQuadTo(13f, 17f)
+            reflectiveQuadToRelative(-0.29f, 0.71f)
+            reflectiveQuadTo(12f, 18f)
+            close()
+            moveTo(7.29f, 17.71f)
+            quadTo(7f, 17.43f, 7f, 17f)
+            reflectiveQuadTo(7.29f, 16.29f)
+            reflectiveQuadTo(8f, 16f)
+            reflectiveQuadToRelative(0.71f, 0.29f)
+            reflectiveQuadTo(9f, 17f)
+            reflectiveQuadTo(8.71f, 17.71f)
+            reflectiveQuadTo(8f, 18f)
+            quadTo(7.58f, 18f, 7.29f, 17.71f)
+            close()
+            moveTo(16f, 18f)
+            quadToRelative(-0.42f, 0f, -0.71f, -0.29f)
+            quadTo(15f, 17.43f, 15f, 17f)
+            reflectiveQuadToRelative(0.29f, -0.71f)
+            reflectiveQuadTo(16f, 16f)
+            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
+            reflectiveQuadTo(17f, 17f)
+            reflectiveQuadToRelative(-0.29f, 0.71f)
+            reflectiveQuadTo(16f, 18f)
+            close()
+          }
+        }
+        .build()
+    return _CalendarMonth!!
+  }
+
+private var _CalendarMonth: ImageVector? = null
+
+@Suppress("CheckReturnValue")
+internal val LocalIcons.HistoryEdu: ImageVector
+  get() {
+    if (_HistoryEdu != null) {
+      return _HistoryEdu!!
+    }
+    _HistoryEdu =
+      ImageVector.Builder(
+          name = "HistoryEdu",
+          defaultWidth = 24.dp,
+          defaultHeight = 24.dp,
+          viewportWidth = 24f,
+          viewportHeight = 24f,
+        )
+        .apply {
+          path(
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f,
+            stroke = null,
+            strokeAlpha = 1f,
+            strokeLineWidth = 1f,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Bevel,
+            strokeLineMiter = 1f,
+            pathFillType = PathFillType.Companion.NonZero,
+          ) {
+            moveTo(8f, 20f)
+            quadTo(7.18f, 20f, 6.59f, 19.41f)
+            reflectiveQuadTo(6f, 18f)
+            verticalLineTo(16f)
+            quadTo(6f, 15.58f, 6.29f, 15.29f)
+            reflectiveQuadTo(7f, 15f)
+            horizontalLineTo(9f)
+            verticalLineTo(12.75f)
+            quadTo(8.25f, 12.7f, 7.51f, 12.44f)
+            reflectiveQuadTo(6.23f, 11.65f)
+            quadTo(6.08f, 11.5f, 5.99f, 11.31f)
+            reflectiveQuadTo(5.9f, 10.93f)
+            verticalLineTo(10.25f)
+            horizontalLineTo(5.18f)
+            quadToRelative(-0.2f, 0f, -0.39f, -0.08f)
+            reflectiveQuadTo(4.45f, 9.95f)
+            lineTo(2.2f, 7.7f)
+            quadTo(1.9f, 7.4f, 1.9f, 7f)
+            reflectiveQuadTo(2.2f, 6.3f)
+            quadTo(2.93f, 5.57f, 4.15f, 5.24f)
+            reflectiveQuadTo(6.4f, 4.9f)
+            quadTo(7.08f, 4.9f, 7.71f, 5f)
+            reflectiveQuadTo(9f, 5.38f)
+            quadTo(9f, 4.8f, 9.4f, 4.4f)
+            reflectiveQuadTo(10.38f, 4f)
+            horizontalLineTo(19f)
+            quadToRelative(0.83f, 0f, 1.41f, 0.59f)
+            quadTo(21f, 5.18f, 21f, 6f)
+            verticalLineTo(17f)
+            quadToRelative(0f, 1.25f, -0.88f, 2.13f)
+            reflectiveQuadTo(18f, 20f)
+            horizontalLineTo(8f)
+            close()
+            moveToRelative(3f, -5f)
+            horizontalLineToRelative(5f)
+            quadToRelative(0.43f, 0f, 0.71f, 0.29f)
+            reflectiveQuadTo(17f, 16f)
+            verticalLineToRelative(1f)
+            quadToRelative(0f, 0.43f, 0.29f, 0.71f)
+            reflectiveQuadTo(18f, 18f)
+            reflectiveQuadToRelative(0.71f, -0.29f)
+            quadTo(19f, 17.43f, 19f, 17f)
+            verticalLineTo(6f)
+            horizontalLineTo(11f)
+            verticalLineTo(6.6f)
+            lineToRelative(5.73f, 5.73f)
+            quadToRelative(0.22f, 0.22f, 0.27f, 0.51f)
+            quadToRelative(0.05f, 0.29f, -0.07f, 0.56f)
+            quadToRelative(-0.13f, 0.28f, -0.35f, 0.44f)
+            reflectiveQuadTo(16f, 14f)
+            quadToRelative(-0.2f, 0f, -0.39f, -0.09f)
+            reflectiveQuadTo(15.3f, 13.7f)
+            lineTo(12.75f, 11.15f)
+            lineToRelative(-0.2f, 0.2f)
+            quadTo(12.2f, 11.7f, 11.81f, 11.98f)
+            reflectiveQuadTo(11f, 12.4f)
+            verticalLineTo(15f)
+            close()
+            moveTo(5.6f, 8.25f)
+            horizontalLineTo(6.9f)
+            quadToRelative(0.42f, 0f, 0.71f, 0.29f)
+            reflectiveQuadTo(7.9f, 9.25f)
+            verticalLineTo(10.4f)
+            quadToRelative(0.3f, 0.2f, 0.63f, 0.28f)
+            reflectiveQuadTo(9.2f, 10.75f)
+            quadToRelative(0.57f, 0f, 1.04f, -0.18f)
+            reflectiveQuadTo(11.15f, 9.95f)
+            lineToRelative(0.2f, -0.2f)
+            lineTo(9.95f, 8.35f)
+            quadTo(9.23f, 7.63f, 8.33f, 7.26f)
+            reflectiveQuadTo(6.4f, 6.9f)
+            quadTo(5.9f, 6.9f, 5.45f, 6.97f)
+            reflectiveQuadTo(4.55f, 7.2f)
+            lineTo(5.6f, 8.25f)
+            close()
+          }
+        }
+        .build()
+    return _HistoryEdu!!
+  }
+
+private var _HistoryEdu: ImageVector? = null
