@@ -132,6 +132,33 @@ class RadioBrowserApi {
         }.distinct()
     }
 
+    /**
+     * The streams [station] can be played from (see [streamOptions]): its own and the other
+     * directory entries with exactly its name. Just its own when offline or when there are none.
+     */
+    suspend fun streamOptions(station: RadioStation): List<StreamOption> {
+        val twins =
+            if (station.name.isBlank() || CustomStreams.isCustom(station)) {
+                emptyList()
+            } else {
+                runCatching {
+                    val a = JSONArray(get("/json/stations/bynameexact/${enc(station.name.trim())}?hidebroken=true&limit=20&order=votes&reverse=true"))
+                    (0 until a.length()).map { i ->
+                        val o = a.getJSONObject(i)
+                        StreamVariant(
+                            uuid = o.optString("stationuuid"),
+                            url = o.optString("url_resolved").ifBlank { o.optString("url") },
+                            codec = o.optString("codec"),
+                            bitrate = o.optInt("bitrate"),
+                            isHls = o.optInt("hls") == 1,
+                            ok = o.optInt("lastcheckok") == 1,
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            }
+        return streamOptions(station, twins)
+    }
+
     /** Stations within [radiusKm] of a point, for "Near me". */
     suspend fun near(
         lat: Double,

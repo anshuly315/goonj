@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.maxrave.domain.data.radio.RadioStreams
 import com.maxrave.domain.mediaservice.handler.PlayerEvent
 import io.github.anshuly315.gunjan.radio.data.RadioBrowserApi
+import io.github.anshuly315.gunjan.radio.data.RadioNow
 import io.github.anshuly315.gunjan.radio.data.RadioPlayer
 import io.github.anshuly315.gunjan.radio.data.RadioRecorder
 import io.github.anshuly315.gunjan.radio.data.RadioSongLog
@@ -111,6 +112,7 @@ internal fun StationPage(
         }
         if (recordResult != null) RadioRecorder.consumeResult()
     }
+    var streamQuality by remember(station.uuid) { mutableStateOf(io.github.anshuly315.gunjan.radio.data.StreamChoices.qualityOf(station)) }
     val tags = remember(station.tags) { station.tags.split(',').map { it.trim() }.filter { it.isNotBlank() }.distinct().take(5) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 44.dp, bottom = bottomPadding)) {
@@ -135,7 +137,7 @@ internal fun StationPage(
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     tags.forEach { t -> Text(t, color = Ink, fontSize = 12.sp, modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp)) }
-                    if (station.quality.isNotBlank()) Text(station.quality, color = Ink, fontSize = 12.sp, modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp))
+                    StreamQualityChip(station, api, player, isThis) { streamQuality = it }
                 }
             }
         }
@@ -250,7 +252,7 @@ internal fun StationPage(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     Fact("Votes", if (station.votes > 0) "%,d".format(station.votes) else "—", Modifier.weight(1f))
-                    Fact("Stream", station.quality.ifBlank { if (station.isHls) "HLS" else "—" }, Modifier.weight(1f))
+                    Fact("Stream", streamQuality.ifBlank { if (station.isHls) "HLS" else "—" }, Modifier.weight(1f))
                 }
                 Row {
                     Fact("Country", shortCountry(station.country).ifBlank { "—" }, Modifier.weight(1f))
@@ -281,5 +283,62 @@ private fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, color = Muted, fontSize = 12.sp)
         Text(value, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The station's stream quality. When the directory lists the station with other streams too, it
+ * opens a menu of them; the pick is kept for the station and, if it is playing, switches at once.
+ */
+@Composable
+private fun StreamQualityChip(
+    station: RadioStation,
+    api: RadioBrowserApi,
+    player: RadioPlayer,
+    playingThis: Boolean,
+    onQuality: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var options by remember(station.uuid) { mutableStateOf<List<io.github.anshuly315.gunjan.radio.data.StreamOption>>(emptyList()) }
+    var chosen by remember(station.uuid) { mutableStateOf(io.github.anshuly315.gunjan.radio.data.StreamChoices.get(station.uuid)) }
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(station.uuid) { options = runCatching { api.streamOptions(station) }.getOrDefault(emptyList()) }
+    val label = chosen?.label ?: station.quality
+    val choosable = options.size > 1
+    if (label.isBlank() && !choosable) return
+    Box {
+        Text(
+            if (choosable) "${label.ifBlank { "Quality" }} ▾" else label,
+            color = Ink,
+            fontSize = 12.sp,
+            fontWeight = if (choosable) FontWeight.SemiBold else FontWeight.Normal,
+            modifier =
+                Modifier.glass(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+                    .then(if (choosable) Modifier.clickable { open = true } else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        JellyMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { o ->
+                val current = if (chosen == null) o.own else (!o.own && o.url == chosen?.url)
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text((if (current) "✓ " else "") + o.label + (if (o.own) "  (default)" else "")) },
+                    onClick = {
+                        open = false
+                        if (current) return@DropdownMenuItem
+                        io.github.anshuly315.gunjan.radio.data.StreamChoices.set(station.uuid, o)
+                        chosen = io.github.anshuly315.gunjan.radio.data.StreamChoices.get(station.uuid)
+                        onQuality(io.github.anshuly315.gunjan.radio.data.StreamChoices.qualityOf(station))
+                        com.maxrave.domain.data.radio.RadioStreams.register(RadioStreams.idFor(station.uuid), io.github.anshuly315.gunjan.radio.data.StreamChoices.linkFor(station))
+                        if (playingThis) {
+                            // Start again on the new stream, keeping the queue the station was in.
+                            val queue = RadioNow.queue.value.takeIf { q -> q.any { it.uuid == station.uuid } } ?: listOf(station)
+                            scope.launch { player.play(queue, queue.indexOfFirst { it.uuid == station.uuid }.coerceAtLeast(0), "Radio") }
+                        }
+                        Toast.makeText(context, "${station.name}: ${o.label}", Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        }
     }
 }

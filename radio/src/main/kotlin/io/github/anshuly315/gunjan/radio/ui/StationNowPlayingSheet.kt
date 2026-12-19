@@ -99,7 +99,7 @@ fun StationNowPlayingSheet(
         SheetHeader(
             { StationArt(station, Modifier.size(52.dp), 10.dp) },
             station.name,
-            listOf(shortCountry(station.country), station.quality).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Live radio" },
+            listOf(shortCountry(station.country), io.github.anshuly315.gunjan.radio.data.StreamChoices.qualityOf(station)).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Live radio" },
         )
         QuickRow(
             QuickAction(if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder, if (fav) "Saved" else "Favourite", tint = if (fav) Color(0xFFFF8FB1) else null) {

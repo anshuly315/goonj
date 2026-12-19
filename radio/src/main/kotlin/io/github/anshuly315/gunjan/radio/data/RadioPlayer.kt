@@ -22,7 +22,7 @@ class RadioPlayer(
     /** Re-registers saved stations so a restored queue can still play after the app restarts. */
     fun restoreRegistry() {
         val all = store.favourites.value + store.history.value + store.presets.value.filterNotNull()
-        RadioStreams.registerAll(all.associate { RadioStreams.idFor(it.uuid) to it.streamUrl })
+        RadioStreams.registerAll(all.associate { RadioStreams.idFor(it.uuid) to StreamChoices.linkFor(it) })
     }
 
     suspend fun play(
@@ -34,7 +34,8 @@ class RadioPlayer(
         val playable = stations.filterNot { it.uuid in store.hidden.value }
         val chosen = stations.getOrNull(index) ?: return
         val pos = playable.indexOfFirst { it.uuid == chosen.uuid }.coerceAtLeast(0)
-        playable.forEach { RadioStreams.register(RadioStreams.idFor(it.uuid), it.streamUrl) }
+        // A station plays the stream picked for it on its page, else its own.
+        playable.forEach { RadioStreams.register(RadioStreams.idFor(it.uuid), StreamChoices.linkFor(it)) }
         // Stations with no logo get their monogram placeholder, written to the cache off the main thread.
         val tracks =
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -58,7 +59,9 @@ class RadioPlayer(
         // Tells the directory it was played, and refreshes the stream URL in case it moved.
         // A stream added by link is not in the directory, so there is nothing to tell it.
         if (CustomStreams.isCustom(chosen)) return
-        api.registerClick(chosen.uuid)?.let { RadioStreams.register(RadioStreams.idFor(chosen.uuid), it) }
+        val link = api.registerClick(chosen.uuid)
+        // The refreshed link is the station's own stream, so it only applies when no other was picked.
+        if (link != null && StreamChoices.get(chosen.uuid) == null) RadioStreams.register(RadioStreams.idFor(chosen.uuid), link)
     }
 
     /** Plays podcast episodes through the same player; they are ordinary files, never live streams. */
