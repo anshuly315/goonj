@@ -60,12 +60,13 @@ So every row says how its status is known.
 | Radio-Browser directory, about 50k stations | ✅ | |
 | Home: Featured, Most loved, Trending, Jump back in, genres, presets | ✅ | Mangoradio hidden from Featured / Most loved |
 | Near me | 🟡 | |
-| Countries with flags, Languages, Genres | ✅ | Pinch to resize the lists |
+| Countries with flags, Languages, Genres | ✅ | Pinch to resize the lists. Multi-word genres ("Classic Rock") fixed 2026-12-19 |
 | Favourites, recently played | ✅ | |
 | 8 presets on one screen | ✅ | |
 | Minimum quality filter (64 / 128 / 192 kbps) | ✅ | 192 kbps: 161 of 1000 stations |
 | Format filter (MP3, AAC, OGG, FLAC) | ✅ | |
-| Several genres at once, reliability filter, "recently checked" filter | ❌ | |
+| Several genres at once (any / all) | ✅ | Rock + 80s: 94 with any, 10 with all |
+| Reliability filter, "recently checked" filter | ❌ | |
 | Add your own stream link (direct, .pls, .m3u, .m3u8) | ✅ | Groove Salad from a .pls link played |
 | Song titles from the stream (ICY) and a log of songs heard | 🟡 | |
 | Codec and bitrate shown | ✅ | |
@@ -75,7 +76,7 @@ So every row says how its status is known.
 | Sleep timer, alarm | 🟡 | |
 | Share station, vote, hide broken station | 🟡 | |
 | Choose between a station's stream qualities | ❌ | |
-| Automatic fallback to another stream | ❌ | |
+| Automatic fallback to another stream | 🟡 | Other links from the directory after 2 failed retries; 24 of the top 60 stations have one. The switch itself not seen on the phone |
 | Report a station to Radio-Browser | ❌ | Hiding it is the only option |
 | Listening statistics for radio | ❌ | |
 | Podcasts | 🟡 | |
