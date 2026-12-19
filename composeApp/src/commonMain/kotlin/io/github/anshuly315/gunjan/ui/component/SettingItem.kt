@@ -106,7 +106,10 @@ fun SettingItem(
     val group = LocalGroupSearch.current
     if (query.isNotEmpty()) {
         val hit = group?.titleMatches == true || title.contains(query, true) || subtitle.contains(query, true)
-        DisposableEffect(hit, title) {
+        // Keyed on the group too: each keystroke gives the group a fresh GroupSearch, and a row that
+        // matched before and still matches must report itself to the new one, or the group sees no
+        // match and hides. ("Normalise" typed letter by letter found nothing, 2026-12-19.)
+        DisposableEffect(hit, title, group) {
             if (hit) group?.matched?.put(title, Unit)
             onDispose { group?.matched?.remove(title) }
         }

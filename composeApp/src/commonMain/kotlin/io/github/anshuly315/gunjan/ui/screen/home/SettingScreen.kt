@@ -2394,7 +2394,8 @@ fun SettingScreen(
         }
         // Everything past here is for connected services and tools most people never open. They
         // stay one tap away, under their own heading, instead of mixed in with the everyday settings.
-        item(key = "advanced_heading") {
+        // A heading over groups, not a setting: a search shows only what matched.
+        if (io.github.anshuly315.gunjan.ui.component.SettingsSearch.query.isBlank()) item(key = "advanced_heading") {
             Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 28.dp, bottom = 6.dp)) {
                 Text(
                     "Advanced",
