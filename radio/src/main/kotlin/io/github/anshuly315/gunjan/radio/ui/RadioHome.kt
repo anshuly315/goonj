@@ -54,6 +54,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -610,12 +614,70 @@ internal fun AccentPlayButton(
 internal class QuickTile(val label: String, val tint: Color, val glyph: @Composable (Color) -> Unit, val onLongClick: (() -> Unit)? = null, val onClick: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
-/** Radio's shortcuts as a fixed 4-across grid of glass tiles: everything visible at once, nothing scrolls sideways. */
+/**
+ * Radio's and My Music's shortcuts as a fixed grid of glass tiles: everything visible at once,
+ * nothing scrolls sideways.
+ *
+ * With [arranging] on, a tile is dragged to a new place instead of opened: [onMove] is told each
+ * time it passes over another tile, so the others shift around it. The drag is read by the grid,
+ * not by the tile, because a tile that changes rows is a new node and would drop the finger.
+ * [onArrange] is a long press on a tile that has no long press of its own.
+ */
 @Composable
-internal fun QuickTileGrid(tiles: List<QuickTile>, columns: Int = 4) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+internal fun QuickTileGrid(
+    tiles: List<QuickTile>,
+    columns: Int = 4,
+    arranging: Boolean = false,
+    onMove: (from: Int, to: Int) -> Unit = { _, _ -> },
+    onArrange: (() -> Unit)? = null,
+) {
+    val rects = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    var dragged by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    // Where the finger is, in the window, and where on the tile it took hold.
+    var finger by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    var grab by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    var origin by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    val latestTiles by androidx.compose.runtime.rememberUpdatedState(tiles)
+    val latestMove by androidx.compose.runtime.rememberUpdatedState(onMove)
+    if (!arranging && dragged != null) dragged = null
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+            .onGloballyPositioned { origin = it.boundsInWindow().topLeft }
+            .then(
+                if (!arranging) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { at ->
+                                val w = origin + at
+                                val hit = rects.entries.firstOrNull { it.value.contains(w) } ?: return@detectDragGestures
+                                dragged = hit.key
+                                finger = w
+                                grab = w - hit.value.topLeft
+                            },
+                            onDrag = { change, amount ->
+                                val name = dragged ?: return@detectDragGestures
+                                change.consume()
+                                finger += amount
+                                val over = rects.entries.firstOrNull { it.key != name && it.value.contains(finger) }?.key ?: return@detectDragGestures
+                                val names = latestTiles.map { it.label }
+                                latestMove(names.indexOf(name), names.indexOf(over))
+                            },
+                            onDragEnd = { dragged = null },
+                            onDragCancel = { dragged = null },
+                        )
+                    }
+                },
+            ),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
         tiles.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            // The row holding the dragged tile draws above the others, so the tile passes over them.
+            Row(
+                Modifier.zIndex(if (row.any { it.label == dragged }) 1f else 0f),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
                 row.forEach { t ->
                     // Tinted glass: the tile carries a wash of its own colour from the top-left, its
                     // glyph sits white on a solid lit disc, and it dips slightly while pressed.
@@ -623,18 +685,53 @@ internal fun QuickTileGrid(tiles: List<QuickTile>, columns: Int = 4) {
                     val dark = LocalRadioTheme.current.dark
                     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     val pressed by press.collectIsPressedAsState()
-                    val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.95f else 1f, label = "tilePress")
+                    val lifted = t.label == dragged
+                    val scale by androidx.compose.animation.core.animateFloatAsState(
+                        when {
+                            lifted -> 1.08f
+                            pressed -> 0.95f
+                            arranging -> 0.94f
+                            else -> 1f
+                        },
+                        label = "tilePress",
+                    )
                     val flight = LocalTileFlight.current
                     var rect by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                     Column(
                         Modifier.weight(1f).height(66.dp)
-                            .onGloballyPositioned { rect = it.boundsInWindow() }
-                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .zIndex(if (lifted) 1f else 0f)
+                            .onGloballyPositioned { c ->
+                                val r = c.boundsInWindow()
+                                rect = r
+                                rects[t.label] = r
+                            }
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                // The lifted tile follows the finger from wherever its slot now is.
+                                val slot = rect
+                                if (lifted && slot != null) {
+                                    translationX = finger.x - grab.x - slot.left
+                                    translationY = finger.y - grab.y - slot.top
+                                    shadowElevation = 16f
+                                }
+                            }
                             .glass(shape).clip(shape)
                             .drawBehind {
                                 drawRect(Brush.radialGradient(listOf(t.tint.copy(alpha = if (dark) 0.26f else 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, 0f), radius = size.maxDimension * 1.1f))
                             }
-                            .combinedClickable(interactionSource = press, indication = null, onClick = { flight?.launch(rect); t.onClick() }, onLongClick = t.onLongClick)
+                            .then(
+                                if (arranging) {
+                                    Modifier
+                                } else {
+                                    Modifier.combinedClickable(
+                                        interactionSource = press,
+                                        indication = null,
+                                        onClick = { flight?.launch(rect); t.onClick() },
+                                        onLongClick = t.onLongClick ?: onArrange,
+                                    )
+                                },
+                            )
                             .semantics { contentDescription = t.label },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
@@ -658,6 +755,44 @@ internal fun QuickTileGrid(tiles: List<QuickTile>, columns: Int = 4) {
             }
         }
     }
+}
+
+/**
+ * Under a tile grid: "Arrange" to start moving tiles, and while arranging a hint and "Done".
+ * [trailing] sits at the other end (My Music's "Show all" / "Show less").
+ */
+@Composable
+internal fun ArrangeFooter(
+    arranging: Boolean,
+    onArranging: (Boolean) -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (arranging) {
+            Text("Drag tiles to move them", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp).weight(1f))
+            Text(
+                "Done",
+                color = Mint,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onArranging(false) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        } else {
+            Text(
+                "Arrange",
+                color = Muted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onArranging(true) }.padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            trailing()
+        }
+    }
+    if (arranging) androidx.activity.compose.BackHandler { onArranging(false) }
 }
 
 internal fun IconGlyph(icon: androidx.compose.ui.graphics.vector.ImageVector): @Composable (Color) -> Unit = { c -> Icon(icon, null, tint = c, modifier = Modifier.size(18.dp)) }

@@ -221,6 +221,8 @@ internal fun LocalHome(
     fun setFolderLevel(l: Int) { folderLevel.intValue = l; viewPrefs.edit().putInt("level_folders", l).apply() }
     val genreLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_genres", 4).coerceIn(0, LEVEL_MAX)) }
     val gridOpen = remember { mutableStateOf(viewPrefs.getBoolean("grid_open", true)) }
+    val tileOrder = remember { mutableStateOf(TileOrder.load(viewPrefs, "tile_order")) }
+    val arranging = remember { mutableStateOf(false) }
     fun setGenreLevel(l: Int) { genreLevel.intValue = l; viewPrefs.edit().putInt("level_genres", l).apply() }
     val groupLevels = remember { io.github.anshuly315.gunjan.radio.local.GroupKind.values().associateWith { k -> mutableIntStateOf(viewPrefs.getInt("level_" + k.name.lowercase(), 4).coerceIn(0, LEVEL_MAX)) } }
     fun setGroupLevel(k: io.github.anshuly315.gunjan.radio.local.GroupKind, l: Int) { groupLevels.getValue(k).intValue = l; viewPrefs.edit().putInt("level_" + k.name.lowercase(), l).apply() }
@@ -300,19 +302,30 @@ internal fun LocalHome(
                         }
                     // Rows of four when that comes out even, else rows of five (ten tiles = two rows of five).
                     val columns = if (tiles.size % 4 == 0) 4 else 5
-                    // Folds to its first row; the choice is kept.
-                    QuickTileGrid(if (gridOpen.value) tiles else tiles.take(columns), columns)
-                    if (tiles.size > columns) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 6.dp)
-                                .clickable { gridOpen.value = !gridOpen.value; viewPrefs.edit().putBoolean("grid_open", gridOpen.value).apply() }
-                                .padding(vertical = 6.dp),
-                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(if (gridOpen.value) "Show less" else "Show all ${tiles.size}", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(LocalIcons.ExpandMore, null, tint = Muted, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (gridOpen.value) 180f else 0f })
+                    val ordered = TileOrder.apply(tiles, tileOrder.value) { it.label }
+                    // Folds to its first row (the choice is kept); arranging always shows them all.
+                    QuickTileGrid(
+                        if (gridOpen.value || arranging.value) ordered else ordered.take(columns),
+                        columns,
+                        arranging = arranging.value,
+                        onMove = { from, to ->
+                            tileOrder.value = TileOrder.move(ordered.map { it.label }, from, to)
+                            TileOrder.save(viewPrefs, "tile_order", tileOrder.value)
+                        },
+                        onArrange = { arranging.value = true },
+                    )
+                    ArrangeFooter(arranging.value, { arranging.value = it }) {
+                        if (tiles.size > columns) {
+                            Row(
+                                Modifier.clip(RoundedCornerShape(50))
+                                    .clickable { gridOpen.value = !gridOpen.value; viewPrefs.edit().putBoolean("grid_open", gridOpen.value).apply() }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(if (gridOpen.value) "Show less" else "Show all ${tiles.size}", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(LocalIcons.ExpandMore, null, tint = Muted, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (gridOpen.value) 180f else 0f })
+                            }
                         }
                     }
                     Spacer(Modifier.height(18.dp))

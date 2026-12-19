@@ -374,7 +374,11 @@ private fun HomePage(
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            QuickTileGrid(
+            val radioContext = androidx.compose.ui.platform.LocalContext.current
+            val radioPrefs = remember { radioContext.getSharedPreferences("radio_view", android.content.Context.MODE_PRIVATE) }
+            var tileOrder by remember { mutableStateOf(TileOrder.load(radioPrefs, "tile_order")) }
+            var arranging by remember { mutableStateOf(false) }
+            val radioTiles = TileOrder.apply(
                 listOf(
                     QuickTile("Near me", Color(0xFFFFB25E), Glyphs.Pin) { open(Page.Near) },
                     QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Favorite)) { open(Page.Favourites) },
@@ -385,7 +389,18 @@ private fun HomePage(
                     QuickTile("Podcasts", Color(0xFFFF9A6B), Glyphs.Mic) { open(Page.Podcasts) },
                     QuickTile("All stations", Color(0xFFE9DCCB), IconGlyph(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.QueueMusic)) { open(Page.Stations("All stations") { api.popular(1000) }) },
                 ),
+                tileOrder,
+            ) { it.label }
+            QuickTileGrid(
+                radioTiles,
+                arranging = arranging,
+                onMove = { from, to ->
+                    tileOrder = TileOrder.move(radioTiles.map { it.label }, from, to)
+                    TileOrder.save(radioPrefs, "tile_order", tileOrder)
+                },
+                onArrange = { arranging = true },
             )
+            ArrangeFooter(arranging, { arranging = it })
             Spacer(Modifier.height(24.dp))
         }
         item {
