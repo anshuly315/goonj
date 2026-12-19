@@ -182,7 +182,7 @@
     <string name="logged_out">Logged out</string>
     <string name="playlist">Playlist</string>
     <string name="restart_app">Restart app to apply the change</string>
-    <string name="balance_media_loudness">Balance media loudness</string>
+    <string name="balance_media_loudness">Plays songs at an even level: YouTube songs by their loudness, your files by their ReplayGain tags</string>
     <string name="normalize_volume">Normalise volume</string>
     <string name="audio">Audio</string>
     <string name="no_equalizer">Your device doesn't have equalizer</string>

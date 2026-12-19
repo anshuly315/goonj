@@ -123,6 +123,60 @@ object LocalTagEditor {
             }
         }
 
+    private val gains = java.util.concurrent.ConcurrentHashMap<String, Float>()
+    private const val NO_GAIN = Float.NaN
+
+    /**
+     * The ReplayGain track gain (dB) of a phone file, or null when it has none. Read from whichever
+     * place the file's format keeps it: an ID3 TXXX frame (MP3), a Vorbis comment (FLAC, OGG), an
+     * iTunes field (M4A), or Opus's R128_TRACK_GAIN (Q7.8 against -23 LUFS, moved to the -18 LUFS
+     * ReplayGain level). The album gain stands in when a file has only that. Kept per file.
+     */
+    suspend fun replayGain(
+        context: Context,
+        trackId: String,
+    ): Float? {
+        gains[trackId]?.let { return it.takeUnless { v -> v.isNaN() } }
+        val gain =
+            withContext(Dispatchers.IO) {
+                val id = mediaIdOf(trackId) ?: return@withContext null
+                val uri = uriOf(id)
+                runCatching {
+                    silence()
+                    val path =
+                        context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use {
+                            if (it.moveToFirst()) it.getString(0) else null
+                        }
+                    val direct = path?.let(::File)?.takeIf { it.canRead() }
+                    val file = direct ?: copyToCache(context, uri, "gain")
+                    try {
+                        gainOf(AudioFileIO.read(file).tag)
+                    } finally {
+                        if (direct == null) file.delete()
+                    }
+                }.getOrNull()
+            }
+        gains[trackId] = gain ?: NO_GAIN
+        return gain
+    }
+
+    internal fun gainOf(tag: org.jaudiotagger.tag.Tag?): Float? {
+        tag ?: return null
+        fun named(name: String): String? = runCatching { tag.getFirst(name) }.getOrNull()?.takeIf { it.isNotBlank() }
+        fun txxx(description: String): String? =
+            (tag as? org.jaudiotagger.tag.id3.AbstractID3v2Tag)
+                ?.let { runCatching { it.getFields("TXXX") }.getOrNull() }
+                ?.mapNotNull { ((it as? org.jaudiotagger.tag.id3.AbstractID3v2Frame)?.body as? org.jaudiotagger.tag.id3.framebody.FrameBodyTXXX) }
+                ?.firstOrNull { it.description.equals(description, ignoreCase = true) }
+                ?.text
+        fun any(key: String): String? =
+            txxx(key) ?: named(key.uppercase()) ?: named(key.lowercase()) ?: named("----:com.apple.iTunes:" + key.lowercase())
+        val rg = com.maxrave.domain.data.radio.LocalGain.parseDb(any("REPLAYGAIN_TRACK_GAIN") ?: any("REPLAYGAIN_ALBUM_GAIN"))
+        if (rg != null) return rg
+        val r128 = (named("R128_TRACK_GAIN") ?: named("R128_ALBUM_GAIN"))?.trim()?.toIntOrNull() ?: return null
+        return r128 / 256f + 5f
+    }
+
     private fun silence() {
         java.util.logging.Logger.getLogger("org.jaudiotagger").level = Level.OFF
     }

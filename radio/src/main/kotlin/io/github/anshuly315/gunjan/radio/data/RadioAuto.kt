@@ -23,6 +23,9 @@ object RadioAuto {
         com.maxrave.domain.data.radio.LocalLyrics.reader = { trackId ->
             io.github.anshuly315.gunjan.radio.local.LocalTagEditor.lyrics(app, trackId)
         }
+        com.maxrave.domain.data.radio.LocalGain.reader = { trackId ->
+            io.github.anshuly315.gunjan.radio.local.LocalTagEditor.replayGain(app, trackId)
+        }
 
         fun RadioStation.item() = RadioItem(uuid, name, subtitle, favicon.takeIf { it.startsWith("http") } ?: FallbackArt.uriFor(app, uuid, tags, language), streamUrl)
         RadioBrowse.provider =

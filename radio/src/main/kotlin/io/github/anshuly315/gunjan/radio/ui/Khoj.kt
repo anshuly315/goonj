@@ -95,6 +95,8 @@ class KhojHost(
 private val SettingEntries =
     listOf(
         "Equalizer" to "equaliser eq bass treble sound",
+        "Normalise volume" to "normalise normalize volume loudness loud quiet level replaygain",
+        "Skip silence" to "skip silence silent gap",
         "Sleep timer" to "sleep timer stop",
         "Theme" to "theme dark light colour color",
         "Player layout" to "now playing player layout style",

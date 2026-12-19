@@ -223,6 +223,13 @@ internal class MediaServiceHandlerImpl(
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var secondLoudnessEnhancer: LoudnessEnhancer? = null
 
+    // The audio session the LoudnessEnhancer was built on. CrossfadeExoPlayerAdapter announces a
+    // track change BEFORE it swaps in the player that plays it, so the enhancer built during
+    // onMediaItemTransition sits on the outgoing player's session. Seen on device (2026-12-19):
+    // the effect on session 63529 with no active track while the song played on 63537. When
+    // playback starts on a different session, the enhancer is rebuilt there.
+    private var loudnessSessionId = PlayerConstants.AUDIO_SESSION_ID_UNSET
+
     private var skipSilent = false
 
     private var normalizeVolume = false
@@ -2429,6 +2436,7 @@ internal class MediaServiceHandlerImpl(
             loudnessEnhancer?.enabled = false
             loudnessEnhancer?.release()
             loudnessEnhancer = null
+            loudnessSessionId = PlayerConstants.AUDIO_SESSION_ID_UNSET
             volumeNormalizationJob?.cancel()
             player.volume = 1f
             return
@@ -2446,10 +2454,42 @@ internal class MediaServiceHandlerImpl(
             }
             try {
                 loudnessEnhancer = LoudnessEnhancer(player.audioSessionId)
+                loudnessSessionId = player.audioSessionId
+                Logger.d(TAG, "Normalise: enhancer on session $loudnessSessionId")
             } catch (e: Exception) {
+                loudnessSessionId = PlayerConstants.AUDIO_SESSION_ID_UNSET
                 Logger.e(TAG, "mayBeNormalizeVolume: ${e.message}")
                 e.printStackTrace()
             }
+        }
+
+        // A phone file has no YouTube loudness figure; its own ReplayGain tag levels it instead.
+        val currentId = player.currentMediaItem?.mediaId
+        if (com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(currentId)) {
+            volumeNormalizationJob?.cancel()
+            volumeNormalizationJob =
+                coroutineScope.launch(Dispatchers.Main) {
+                    val gainDb =
+                        withContext(Dispatchers.IO) {
+                            runCatching { com.maxrave.domain.data.radio.LocalGain.reader?.invoke(currentId!!) }.getOrNull()
+                        }
+                    // An untagged file plays as it is; a tagged one at the same level as YouTube songs.
+                    val mb = gainDb?.let { ((it + com.maxrave.domain.data.radio.LocalGain.PREAMP_DB) * 100).toInt().coerceIn(-1500, 1500) } ?: 0
+                    Logger.d(TAG, "Normalise: ReplayGain $gainDb dB -> $mb mB on session $loudnessSessionId")
+                    try {
+                        loudnessEnhancer?.setTargetGain(mb)
+                        loudnessEnhancer?.enabled = true
+                    } catch (e: Exception) {
+                        Logger.e(TAG, "ReplayGain: ${e.message}")
+                    }
+                    try {
+                        secondLoudnessEnhancer?.setTargetGain(mb)
+                        secondLoudnessEnhancer?.enabled = true
+                    } catch (e: Exception) {
+                        Logger.e(TAG, "ReplayGain: ${e.message}")
+                    }
+                }
+            return
         }
 
         player.currentMediaItem?.mediaId?.let { songId ->
@@ -2686,6 +2726,7 @@ internal class MediaServiceHandlerImpl(
                 loudnessEnhancer?.enabled = false
                 loudnessEnhancer?.release()
                 loudnessEnhancer = null
+                loudnessSessionId = PlayerConstants.AUDIO_SESSION_ID_UNSET
 
                 secondLoudnessEnhancer?.enabled = false
                 secondLoudnessEnhancer?.release()
@@ -2782,6 +2823,12 @@ internal class MediaServiceHandlerImpl(
         if (isPlaying) {
             startProgressUpdate()
             nowPlayingState.value.songEntity?.let { updateDiscordRpc(it) }
+            if (normalizeVolume && !_castState.value.isRemote && player.audioSessionId != PlayerConstants.AUDIO_SESSION_ID_UNSET &&
+                player.audioSessionId != loudnessSessionId
+            ) {
+                Logger.w(TAG, "Normalise: playing on session ${player.audioSessionId}, enhancer was on $loudnessSessionId")
+                mayBeNormalizeVolume()
+            }
         } else {
             stopProgressUpdate()
             mayBeSaveRecentSong()
