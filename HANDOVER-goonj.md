@@ -23,6 +23,8 @@ Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in th
 - 2026-12-20:
   - My Music and Radio tiles can be rearranged by dragging ("Arrange", or long-press a tile). Order saved per grid.
   - Merged the cloud session's Vybe crash fix (`claude/project-thread-51fwsf`) into `swar-zenith-player`; pushed to GitHub.
+  - All branches combined into `master` (erhu's old master kept in its history); other branches deleted, old PRs closed; repo renamed `anshuly315/goonj`. New README with phone screenshots; BUILD_RADIO.md renamed BUILDING.md.
+  - D:\Repos clean-up: old Goonj folders `gunjan-test` and `musicapp-src` deleted (their content is in git history or out of date). `_scratch/goonj-dev-backup` kept.
 
 ## Decisions (Anshul)
 - No duplicate finder.
