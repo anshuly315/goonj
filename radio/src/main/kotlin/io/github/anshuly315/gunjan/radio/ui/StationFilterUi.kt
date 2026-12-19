@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import io.github.anshuly315.gunjan.radio.data.CustomStreams
 import io.github.anshuly315.gunjan.radio.data.GenreFilter
 import io.github.anshuly315.gunjan.radio.data.MinBitrate
+import io.github.anshuly315.gunjan.radio.data.Reliability
 import io.github.anshuly315.gunjan.radio.data.RadioStation
 import io.github.anshuly315.gunjan.radio.data.StationFilter
 import io.github.anshuly315.gunjan.radio.data.StreamFormat
@@ -58,6 +59,9 @@ internal fun StationFilterRow(
         }
         FilterChoice(filter.format.label, filter.format != StreamFormat.Any, StreamFormat.values().toList(), { it.label }, filter.format) {
             onChange(filter.copy(format = it))
+        }
+        FilterChoice(filter.reliability.label, filter.reliability != Reliability.Any, Reliability.values().toList(), { it.label }, filter.reliability) {
+            onChange(filter.copy(reliability = it))
         }
         if (genres.isNotEmpty() || genreFilter.isActive) GenreChoice(genres, genreFilter, onGenres)
         if (filter.isActive || genreFilter.isActive) {

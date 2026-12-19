@@ -427,6 +427,10 @@ internal class CrossfadeExoPlayerAdapter(
      */
     private var stationReconnects = 0
     private var stationReconnectJob: Job? = null
+
+    // The station whose start has been reported to StationHealth, so a rebuffer is not counted again.
+    // Cleared when it fails, so playing after a recovery counts as another start.
+    private var stationStartReported: String? = null
     private val maxStationReconnects = 12
 
     private fun reconnectStationIfLive(reason: String): Boolean {
@@ -1714,6 +1718,11 @@ internal class CrossfadeExoPlayerAdapter(
      * State transition helper - mirrors GstreamerPlayerAdapter.transitionToState()
      */
     private fun propagatePlayerError(error: PlaybackException) {
+        // A station that reaches here has had its retries and other links: it failed this time.
+        playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId?.takeIf { com.maxrave.domain.data.radio.RadioStreams.isStation(it) }?.let {
+            if (stationStartReported == it) stationStartReported = null
+            runCatching { com.maxrave.domain.data.radio.StationHealth.report?.invoke(it, false) }
+        }
         val genericError =
             PlayerError(
                 errorCode =
@@ -2013,6 +2022,10 @@ internal class CrossfadeExoPlayerAdapter(
                                 playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId?.let {
                                     stationLinksTried.remove(it)
                                     stationLinksSpent.remove(it)
+                                    if (com.maxrave.domain.data.radio.RadioStreams.isStation(it) && stationStartReported != it) {
+                                        stationStartReported = it
+                                        runCatching { com.maxrave.domain.data.radio.StationHealth.report?.invoke(it, true) }
+                                    }
                                 }
                             }
                         }

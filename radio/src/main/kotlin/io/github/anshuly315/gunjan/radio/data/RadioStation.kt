@@ -19,6 +19,13 @@ data class RadioStation(
     val isHls: Boolean = false,
     val lat: Double? = null,
     val lon: Double? = null,
+    /**
+     * When the directory last found the stream working (epoch ms), 0 when not known. Not saved with
+     * favourites or history: a saved time only grows stale, so a saved station counts as unknown.
+     */
+    val lastCheckOk: Long = 0L,
+    /** The directory's last check hit a certificate problem on an https stream. */
+    val sslError: Boolean = false,
 ) {
     val subtitle: String
         get() = listOf(shortCountry(country), genre().orEmpty())
@@ -82,8 +89,14 @@ data class RadioStation(
                 isHls = o.optInt("hls") == 1,
                 lat = if (o.isNull("geo_lat")) null else o.optDouble("geo_lat"),
                 lon = if (o.isNull("geo_long")) null else o.optDouble("geo_long"),
+                lastCheckOk = parseIsoTime(o.optString("lastcheckoktime_iso8601")),
+                sslError = o.optInt("ssl_error") == 1,
             )
         }
+
+        /** "2026-12-19T16:20:15Z" as epoch ms; 0 for anything else. */
+        internal fun parseIsoTime(text: String): Long =
+            runCatching { java.time.Instant.parse(text.trim()).toEpochMilli() }.getOrDefault(0L)
     }
 }
 

@@ -28,6 +28,10 @@ object RadioAuto {
         }
         // A station whose link stops working is tried on the directory's other links for it.
         // Streams added by link have no directory entry, so they have nothing to fall back to.
+        StationHealthLog.install(context)
+        com.maxrave.domain.data.radio.StationHealth.report = { stationId, ok ->
+            StationHealthLog.report(stationId.removePrefix(com.maxrave.domain.data.radio.RadioStreams.PREFIX), ok)
+        }
         com.maxrave.domain.data.radio.StationFallback.finder = { stationId ->
             val uuid = stationId.removePrefix(com.maxrave.domain.data.radio.RadioStreams.PREFIX)
             if (uuid.startsWith(CustomStreams.UUID_PREFIX)) {

@@ -27,14 +27,105 @@ enum class StreamFormat(val label: String, private val marks: List<String>) {
     fun matches(codec: String): Boolean = this == Any || marks.any { codec.uppercase().contains(it) }
 }
 
+/**
+ * How sure a station list should be that a station plays.
+ * - [Checked]: the directory found the stream working within the last day, with no certificate
+ *   error. Stations it holds no check time for (saved ones, links you added) are not hidden.
+ * - [Reliable]: as [Checked], and the station did not fail the last time you played it, unless it
+ *   has played for you more often than it has failed.
+ */
+enum class Reliability(val label: String) {
+    Any("Any reliability"),
+    Checked("Checked today"),
+    Reliable("Plays reliably"),
+    ;
+
+    fun matches(
+        station: RadioStation,
+        now: Long,
+        record: (uuid: String) -> StationRecord?,
+    ): Boolean {
+        if (this == Any) return true
+        val checked = station.lastCheckOk == 0L || (now - station.lastCheckOk < DAY_MS && !station.sslError)
+        if (!checked) return false
+        return this == Checked || record(station.uuid)?.isFailing != true
+    }
+
+    companion object {
+        const val DAY_MS = 24L * 60 * 60 * 1000
+    }
+}
+
 data class StationFilter(
     val minBitrate: MinBitrate = MinBitrate.Any,
     val format: StreamFormat = StreamFormat.Any,
+    val reliability: Reliability = Reliability.Any,
 ) {
-    val isActive: Boolean get() = minBitrate != MinBitrate.Any || format != StreamFormat.Any
+    val isActive: Boolean get() = minBitrate != MinBitrate.Any || format != StreamFormat.Any || reliability != Reliability.Any
 
-    fun matches(station: RadioStation): Boolean =
-        (minBitrate == MinBitrate.Any || station.bitrate >= minBitrate.kbps) && format.matches(station.codec)
+    fun matches(
+        station: RadioStation,
+        now: Long = System.currentTimeMillis(),
+        record: (uuid: String) -> StationRecord? = StationHealthLog::record,
+    ): Boolean =
+        (minBitrate == MinBitrate.Any || station.bitrate >= minBitrate.kbps) &&
+            format.matches(station.codec) &&
+            reliability.matches(station, now, record)
+}
+
+/** How a station has fared when you played it: starts that reached audio, and times it gave up. */
+data class StationRecord(
+    val ok: Int = 0,
+    val failed: Int = 0,
+    val lastFailed: Boolean = false,
+) {
+    /** It failed last time, and has not played more often than it has failed. */
+    val isFailing: Boolean get() = lastFailed && failed >= ok
+
+    fun after(ok: Boolean): StationRecord = if (ok) copy(ok = this.ok + 1, lastFailed = false) else copy(failed = failed + 1, lastFailed = true)
+
+    fun encode(): String = "$ok,$failed,${if (lastFailed) 1 else 0}"
+
+    companion object {
+        fun decode(text: String?): StationRecord? {
+            val p = text?.split(',')?.mapNotNull { it.trim().toIntOrNull() } ?: return null
+            if (p.size != 3) return null
+            return StationRecord(p[0], p[1], p[2] == 1)
+        }
+    }
+}
+
+/**
+ * Your play record per station, filled by the player through StationHealth. A failure while the
+ * phone has no internet is not the station's fault, so it is not counted.
+ */
+object StationHealthLog {
+    private const val PREFS = "radio_health"
+    private var prefs: android.content.SharedPreferences? = null
+    private var online: () -> Boolean = { true }
+
+    fun install(context: Context) {
+        val app = context.applicationContext
+        prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        online = {
+            runCatching {
+                val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
+                cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+            }.getOrDefault(true)
+        }
+    }
+
+    fun record(uuid: String): StationRecord? = StationRecord.decode(prefs?.getString(uuid, null))
+
+    fun report(
+        uuid: String,
+        ok: Boolean,
+    ) {
+        val p = prefs ?: return
+        if (!ok && !online()) return
+        val next = (record(uuid) ?: StationRecord()).after(ok)
+        p.edit().putString(uuid, next.encode()).apply()
+    }
 }
 
 /**
@@ -85,6 +176,7 @@ object StationFilters {
                 StationFilter(
                     minBitrate = runCatching { MinBitrate.valueOf(p.getString("min", "Any")!!) }.getOrDefault(MinBitrate.Any),
                     format = runCatching { StreamFormat.valueOf(p.getString("format", "Any")!!) }.getOrDefault(StreamFormat.Any),
+                    reliability = runCatching { Reliability.valueOf(p.getString("reliability", "Any")!!) }.getOrDefault(Reliability.Any),
                 )
             loaded = true
         }
@@ -97,7 +189,8 @@ object StationFilters {
     ) {
         state.value = filter
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("min", filter.minBitrate.name).putString("format", filter.format.name).apply()
+            .putString("min", filter.minBitrate.name).putString("format", filter.format.name)
+            .putString("reliability", filter.reliability.name).apply()
     }
 }
 
