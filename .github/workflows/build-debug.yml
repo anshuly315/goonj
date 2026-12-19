@@ -2,7 +2,10 @@ name: Build debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master, dev, music-app ]
+    branches: [ master ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
 permissions:
   contents: write
@@ -49,10 +52,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK=$(ls androidApp/build/outputs/apk/debug/*arm64*.apk androidApp/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
-          cp "$APK" Gunjan-debug-arm64.apk
+          cp "$APK" Goonj-debug-arm64.apk
           gh release delete latest-debug --yes --cleanup-tag || true
-          gh release create latest-debug Gunjan-debug-arm64.apk --prerelease \
-            --title "Latest debug build" --notes "Built from ${{ github.sha }}. Download the .apk directly and install."
+          gh release create latest-debug Goonj-debug-arm64.apk --prerelease \
+            --title "Goonj — latest build" --notes "Debug build of Goonj from ${{ github.sha }}. Download Goonj-debug-arm64.apk on an arm64 Android phone and install it. Each push to master replaces this build."
 
       - name: Upload APK
         if: always()
