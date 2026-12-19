@@ -341,7 +341,7 @@ private fun HomePage(
     LaunchedEffect(attempt) {
         if (popular !is Load.Ready) popular = Load.Loading
         if (trending !is Load.Ready) trending = Load.Loading
-        launch { if (popular !is Load.Ready) popular = runCatching { Load.Ready(api.popular()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
+        launch { if (popular !is Load.Ready) popular = runCatching { Load.Ready(api.popular().filterNot(::hiddenFromHome)) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
         launch { if (trending !is Load.Ready) trending = runCatching { Load.Ready(api.trending()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
         launch { if (tags.isEmpty()) tags = runCatching { api.tags() }.getOrDefault(emptyList()) }
         launch { if (countries.isEmpty()) countries = runCatching { api.countries() }.getOrDefault(emptyList()) }
@@ -946,3 +946,12 @@ fun LocalMusicScreen(
 ) {
     GlassPage(modifier) { LocalMusicPage(player, bottomPadding, null) }
 }
+
+/**
+ * Stations kept off Radio's home (Featured and Most loved), matched by name since the directory
+ * lists the same station under several entries. Anshul's choice, 2026-12-19.
+ */
+private val HIDDEN_FROM_HOME = setOf("mangoradio")
+
+private fun hiddenFromHome(s: RadioStation): Boolean =
+    s.name.lowercase().filter { it.isLetterOrDigit() } in HIDDEN_FROM_HOME
