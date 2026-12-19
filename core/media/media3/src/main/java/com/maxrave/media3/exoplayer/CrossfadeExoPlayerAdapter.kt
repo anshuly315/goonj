@@ -455,6 +455,69 @@ internal class CrossfadeExoPlayerAdapter(
         return true
     }
 
+    /**
+     * A station whose link keeps failing is moved to another link for it (StationFallback: the
+     * directory's other links, best first). The first link that plays is kept for the session.
+     * When none is left, or none can be found (offline), the station goes back to its own link
+     * and the ordinary reconnect carries on.
+     */
+    private val stationLinks = HashMap<String, List<String>>()
+    private val stationLinksTried = HashMap<String, MutableSet<String>>()
+    private val stationOwnLink = HashMap<String, String>()
+
+    // Stations whose every known link failed: one round only, until one plays again, so link
+    // switching (which restarts the retry count) cannot go round for ever.
+    private val stationLinksSpent = HashSet<String>()
+    private var stationFallbackJob: Job? = null
+
+    /** Retries on the same link before asking for another one. */
+    private val stationRetriesPerLink = 2
+
+    private fun fallBackStation(
+        reason: String,
+        onNone: () -> Unit,
+    ): Boolean {
+        val id = playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId ?: return false
+        if (!com.maxrave.domain.data.radio.RadioStreams.isStation(id)) return false
+        if (id in stationLinksSpent) return false
+        val finder = com.maxrave.domain.data.radio.StationFallback.finder ?: return false
+        val current = com.maxrave.domain.data.radio.RadioStreams.urlFor(id) ?: return false
+        stationOwnLink.putIfAbsent(id, current)
+        val tried = stationLinksTried.getOrPut(id) { mutableSetOf() }
+        tried += current
+        if (!cachedIsLoading) {
+            cachedIsLoading = true
+            listeners.forEach { it.onIsLoadingChanged(true) }
+        }
+        stationReconnectJob?.cancel()
+        stationFallbackJob?.cancel()
+        stationFallbackJob =
+            coroutineScope.launch {
+                val links =
+                    stationLinks[id]
+                        ?: runCatching { finder(id) }.getOrDefault(emptyList()).also { if (it.isNotEmpty()) stationLinks[id] = it }
+                // The user moved on (or paused) while the directory was asked.
+                if (playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId != id) return@launch
+                if (internalState == InternalState.PAUSED || internalState == InternalState.IDLE) return@launch
+                val next = links.firstOrNull { it !in tried }
+                if (next == null) {
+                    Logger.w(TAG, "Station $id: $reason, no other link left (${links.size} known)")
+                    stationOwnLink[id]?.let { com.maxrave.domain.data.radio.RadioStreams.register(id, it) }
+                    tried.clear()
+                    // Nothing found may just mean offline: then the next failure may ask again.
+                    if (links.isNotEmpty()) stationLinksSpent += id
+                    onNone()
+                    return@launch
+                }
+                tried += next
+                Logger.w(TAG, "Station $id: $reason, trying another link (${tried.size - 1} of ${links.size})")
+                com.maxrave.domain.data.radio.RadioStreams.register(id, next)
+                stationReconnects = 0
+                loadAndPlayTrackInternal(localCurrentMediaItemIndex, 0L, shouldPlay = true)
+            }
+        return true
+    }
+
     // ========== AutoMix Metadata Cache ==========
     // videoId -> audio analysis data from Tidal (populated externally when 320kbps stream is fetched)
     private val audioMetaCache = ConcurrentHashMap<String, SongAudioMeta>()
@@ -1944,7 +2007,14 @@ internal class CrossfadeExoPlayerAdapter(
                             // Reset retry counter on successful playback
                             retryCount = 0
                             retryVideoId = null
-                            if (player == currentPlayer) stationReconnects = 0
+                            if (player == currentPlayer) {
+                                stationReconnects = 0
+                                // This link plays: a later failure starts the round of links afresh.
+                                playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId?.let {
+                                    stationLinksTried.remove(it)
+                                    stationLinksSpent.remove(it)
+                                }
+                            }
                         }
 
                         Player.STATE_BUFFERING -> {
@@ -2051,7 +2121,17 @@ internal class CrossfadeExoPlayerAdapter(
                         error.errorCode in 2000..2999 ||
                             error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW ||
                             error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT
-                    if (networkTrouble && reconnectStationIfLive(error.errorCodeName)) return
+                    // A station first gets a couple of retries on its own link (a dropped
+                    // connection usually comes back), then its other links; a broken stream or
+                    // an unplayable format goes to the other links at once.
+                    val reason = error.errorCodeName
+                    if (networkTrouble) {
+                        if (stationReconnects < stationRetriesPerLink && reconnectStationIfLive(reason)) return
+                        if (fallBackStation(reason) { if (!reconnectStationIfLive(reason)) propagatePlayerError(error) }) return
+                        if (reconnectStationIfLive(reason)) return
+                    } else if (fallBackStation(reason) { propagatePlayerError(error) }) {
+                        return
+                    }
 
                     propagatePlayerError(error)
                 }

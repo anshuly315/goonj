@@ -26,6 +26,16 @@ object RadioAuto {
         com.maxrave.domain.data.radio.LocalGain.reader = { trackId ->
             io.github.anshuly315.gunjan.radio.local.LocalTagEditor.replayGain(app, trackId)
         }
+        // A station whose link stops working is tried on the directory's other links for it.
+        // Streams added by link have no directory entry, so they have nothing to fall back to.
+        com.maxrave.domain.data.radio.StationFallback.finder = { stationId ->
+            val uuid = stationId.removePrefix(com.maxrave.domain.data.radio.RadioStreams.PREFIX)
+            if (uuid.startsWith(CustomStreams.UUID_PREFIX)) {
+                emptyList()
+            } else {
+                runCatching { api.streamFallbacks(uuid, com.maxrave.domain.data.radio.RadioStreams.urlFor(stationId)) }.getOrDefault(emptyList())
+            }
+        }
 
         fun RadioStation.item() = RadioItem(uuid, name, subtitle, favicon.takeIf { it.startsWith("http") } ?: FallbackArt.uriFor(app, uuid, tags, language), streamUrl)
         RadioBrowse.provider =

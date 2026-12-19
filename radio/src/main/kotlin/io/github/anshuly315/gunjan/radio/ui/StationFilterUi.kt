@@ -28,18 +28,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anshuly315.gunjan.radio.data.CustomStreams
+import io.github.anshuly315.gunjan.radio.data.GenreFilter
 import io.github.anshuly315.gunjan.radio.data.MinBitrate
 import io.github.anshuly315.gunjan.radio.data.RadioStation
 import io.github.anshuly315.gunjan.radio.data.StationFilter
 import io.github.anshuly315.gunjan.radio.data.StreamFormat
 
-/** Quality and format choices for a station list, with how many of [total] stations they leave. */
+/**
+ * Quality, format and genre choices for a station list, with how many of [total] stations they
+ * leave. [genres] are the list's own commonest genres; the genre menu is hidden when there are none.
+ */
 @Composable
 internal fun StationFilterRow(
     filter: StationFilter,
     shown: Int,
     total: Int,
     onChange: (StationFilter) -> Unit,
+    genres: List<Pair<String, Int>> = emptyList(),
+    genreFilter: GenreFilter = GenreFilter(),
+    onGenres: (GenreFilter) -> Unit = {},
 ) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp),
@@ -52,14 +59,15 @@ internal fun StationFilterRow(
         FilterChoice(filter.format.label, filter.format != StreamFormat.Any, StreamFormat.values().toList(), { it.label }, filter.format) {
             onChange(filter.copy(format = it))
         }
-        if (filter.isActive) {
+        if (genres.isNotEmpty() || genreFilter.isActive) GenreChoice(genres, genreFilter, onGenres)
+        if (filter.isActive || genreFilter.isActive) {
             Text("$shown of $total", color = Muted, fontSize = 13.sp)
             Text(
                 "Clear",
                 color = Mint,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onChange(StationFilter()) }.padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onChange(StationFilter()); onGenres(GenreFilter()) }.padding(horizontal = 8.dp, vertical = 6.dp),
             )
         }
     }
@@ -89,6 +97,54 @@ private fun <T> FilterChoice(
                 DropdownMenuItem(
                     text = { Text(if (o == current) "✓ ${name(o)}" else name(o)) },
                     onClick = { onPick(o); open = false },
+                )
+            }
+        }
+    }
+}
+
+private fun genreLabel(tag: String): String = tag.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+
+/**
+ * Several genres at once: the menu stays open while genres are ticked, and "Any" / "All" decides
+ * whether a station needs one of them or every one.
+ */
+@Composable
+private fun GenreChoice(
+    genres: List<Pair<String, Int>>,
+    filter: GenreFilter,
+    onChange: (GenreFilter) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val picked = filter.picked.sorted()
+    val label =
+        when (picked.size) {
+            0 -> "Genre"
+            1 -> genreLabel(picked[0])
+            else -> genreLabel(picked[0]) + " +" + (picked.size - 1)
+        }
+    // Ticked genres stay listed even when the list's own top genres no longer include them.
+    val options = genres.map { it.first } + picked.filter { p -> genres.none { it.first == p } }
+    val counts = genres.toMap()
+    Box {
+        Box(
+            Modifier.clip(RoundedCornerShape(50))
+                .then(if (filter.isActive) Modifier.background(Mint) else Modifier.background(Wash))
+                .clickable { open = true }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        ) {
+            Text("$label ▾", color = if (filter.isActive) OnMint else Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+        JellyMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (picked.size > 1) {
+                DropdownMenuItem(text = { Text(if (!filter.all) "✓ Any of these" else "Any of these") }, onClick = { onChange(filter.copy(all = false)) })
+                DropdownMenuItem(text = { Text(if (filter.all) "✓ All of these" else "All of these") }, onClick = { onChange(filter.copy(all = true)) })
+            }
+            options.forEach { g ->
+                val n = counts[g]
+                DropdownMenuItem(
+                    text = { Text((if (g in filter.picked) "✓ " else "") + genreLabel(g) + (n?.let { "  ($it)" } ?: "")) },
+                    onClick = { onChange(filter.toggle(g)) },
                 )
             }
         }

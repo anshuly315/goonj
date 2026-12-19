@@ -145,6 +145,28 @@ internal fun isGenreTag(name: String): Boolean {
     return Regions.none { it in words }
 }
 
+/**
+ * More real genres, beyond the home page's short list, for a station list's genre menu. The menu
+ * offers only these and [KnownGenres]: a looser test let a network's own tags ("Estación",
+ * "Moi Merino", "Música") fill the menu, since one network can have hundreds of entries.
+ */
+private val MenuGenres =
+    setOf(
+        "hits", "top 40", "classic hits", "adult contemporary", "smooth jazz", "edm", "k-pop", "kpop", "j-pop", "rap", "chill",
+        "relax", "relaxing", "acoustic", "instrumental", "soundtrack", "new age", "lofi", "lo-fi", "electro", "deep house",
+        "drum and bass", "dubstep", "hard rock", "pop rock", "soft rock", "indian classical", "carnatic", "hindustani", "ghazal",
+        "sufi", "qawwali", "punjabi", "bhangra", "bhajan", "salsa", "bachata", "cumbia", "tango", "flamenco", "opera", "baroque",
+        "piano", "meditation", "christmas", "chanson", "schlager", "celtic", "bluegrass", "americana", "grunge", "progressive",
+        "psytrance", "minimal", "synthwave", "reggaeton", "afrobeat", "highlife", "bossa nova", "samba", "mpb", "fado", "arabic music",
+        "pop music", "dance music", "classical music", "rock music", "jazz music", "50s", "00s", "2000s", "2010s",
+    )
+
+/** Whether a station's tag is a genre the genre menu may offer (see [MenuGenres]). */
+internal fun isMenuGenre(name: String): Boolean {
+    val t = java.text.Normalizer.normalize(name.lowercase().trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    return t in KnownGenres || t in MenuGenres
+}
+
 /** "english,german" → "English, German". */
 internal fun prettyList(s: String): String =
     s.split(',').map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }

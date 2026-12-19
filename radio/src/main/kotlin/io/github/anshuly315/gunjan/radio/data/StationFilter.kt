@@ -37,6 +37,41 @@ data class StationFilter(
         (minBitrate == MinBitrate.Any || station.bitrate >= minBitrate.kbps) && format.matches(station.codec)
 }
 
+/**
+ * Genres picked on one station list. A station shows when it carries any picked genre, or every
+ * one of them with [all]. Kept per list rather than saved: each list offers its own genres.
+ */
+data class GenreFilter(
+    val picked: Set<String> = emptySet(),
+    val all: Boolean = false,
+) {
+    val isActive: Boolean get() = picked.isNotEmpty()
+
+    fun matches(station: RadioStation): Boolean {
+        if (picked.isEmpty()) return true
+        val tags = stationTags(station.tags)
+        return if (all) picked.all { it in tags } else picked.any { it in tags }
+    }
+
+    fun toggle(genre: String): GenreFilter = copy(picked = if (genre in picked) picked - genre else picked + genre)
+}
+
+/** Radio Browser's comma-separated tags, trimmed and lower-cased. */
+fun stationTags(tags: String): Set<String> = tags.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+
+/** The commonest genres among [stations] with how many carry each, most common first. */
+fun commonGenres(
+    stations: List<RadioStation>,
+    isGenre: (String) -> Boolean,
+    limit: Int = 24,
+): List<Pair<String, Int>> =
+    stations.flatMap { stationTags(it.tags) }
+        .filter(isGenre)
+        .groupingBy { it }.eachCount()
+        .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+        .take(limit)
+        .map { it.key to it.value }
+
 /** The filter every station list shares, kept across restarts. */
 object StationFilters {
     private const val PREFS = "radio_filter"

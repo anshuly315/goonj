@@ -458,6 +458,7 @@ private fun StationListPage(
     var sort by remember { mutableStateOf(StationSort.Default) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val filter by remember { io.github.anshuly315.gunjan.radio.data.StationFilters.current(context) }.collectAsState()
+    var genreFilter by remember(title) { mutableStateOf(io.github.anshuly315.gunjan.radio.data.GenreFilter()) }
     LaunchedEffect(title) { state = runCatching { Load.Ready(load()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
         PageHeader(title, back) {
@@ -471,8 +472,13 @@ private fun StationListPage(
                 if (s.value.isEmpty()) {
                     Text("No stations found.", color = Muted, modifier = Modifier.padding(20.dp))
                 } else {
-                    val sorted = remember(s.value, sort, filter) { s.value.filter(filter::matches).sortedBy(sort) }
-                    StationFilterRow(filter, sorted.size, s.value.size) { io.github.anshuly315.gunjan.radio.data.StationFilters.set(context, it) }
+                    val sorted = remember(s.value, sort, filter, genreFilter) { s.value.filter { filter.matches(it) && genreFilter.matches(it) }.sortedBy(sort) }
+                    val genres = remember(s.value) { io.github.anshuly315.gunjan.radio.data.commonGenres(s.value, ::isMenuGenre) }
+                    StationFilterRow(
+                        filter, sorted.size, s.value.size,
+                        onChange = { io.github.anshuly315.gunjan.radio.data.StationFilters.set(context, it) },
+                        genres = genres, genreFilter = genreFilter, onGenres = { genreFilter = it },
+                    )
                     if (sorted.isEmpty()) {
                         Text("No stations here match the filter.", color = Muted, modifier = Modifier.padding(20.dp))
                     } else {

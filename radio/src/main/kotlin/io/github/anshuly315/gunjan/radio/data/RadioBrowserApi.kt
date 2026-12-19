@@ -23,7 +23,10 @@ class RadioBrowserApi {
     @Volatile
     private var servers: List<String> = emptyList()
 
-    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+    // URLEncoder writes a space as "+", which only a query string reads as a space: in a path
+    // ("bytagexact/classic+rock") the server looks for a literal "+" and finds nothing. "%20" is
+    // a space in both places.
+    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
     private suspend fun serverList(): List<String> {
         if (servers.isNotEmpty()) return servers
@@ -106,6 +109,28 @@ class RadioBrowserApi {
         tag: String,
         limit: Int = 200,
     ) = stations("/json/stations/bytagexact/${enc(tag)}", "&limit=$limit&order=votes&reverse=true")
+
+    /**
+     * Other links for station [uuid], best first (see [fallbackStreams]), leaving out [failed].
+     * Playlist links (.pls, .m3u) are opened to the stream inside. Empty when offline.
+     */
+    suspend fun streamFallbacks(
+        uuid: String,
+        failed: String?,
+    ): List<String> {
+        fun entry(o: org.json.JSONObject) =
+            StreamEntry(o.optString("stationuuid"), o.optString("url"), o.optString("url_resolved"), o.optInt("votes"), o.optInt("lastcheckok") == 1)
+        fun entries(json: String) = JSONArray(json).let { a -> (0 until a.length()).map { entry(a.getJSONObject(it)) } }
+        val ownJson = runCatching { JSONArray(get("/json/stations/byuuid/${enc(uuid)}")).optJSONObject(0) }.getOrNull() ?: return emptyList()
+        val own = entry(ownJson)
+        val name = ownJson.optString("name").trim()
+        val twins =
+            if (name.isBlank()) emptyList()
+            else runCatching { entries(get("/json/stations/bynameexact/${enc(name)}?hidebroken=true&limit=20&order=votes&reverse=true")) }.getOrDefault(emptyList())
+        return fallbackStreams(own, twins, failed).mapNotNull { link ->
+            if (CustomStreams.isPlaylistFile(link)) runCatching { CustomStreams.resolve(link) }.getOrNull() else link
+        }.distinct()
+    }
 
     /** Stations within [radiusKm] of a point, for "Near me". */
     suspend fun near(
