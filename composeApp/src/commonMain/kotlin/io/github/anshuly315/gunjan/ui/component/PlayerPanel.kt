@@ -71,8 +71,12 @@ import kotlin.math.roundToInt
  * animation clock: Settings › Animation speed scales it, and "Off" makes it instant.
  */
 
-/** Zenith's figure: about 0.45s of response, no bounce, a long gentle settle. */
-private const val SLIDE_STIFFNESS = 150f
+/**
+ * Zenith's figure was 150: no bounce, but a long settle. Recorded on the phone it covered most of
+ * the screen in 0.3s and crept on for another 0.5s, which read as lag (Anshul, 2026-12-19). At 500
+ * the same no-bounce slide is about 90% there in 0.18s and settled by about 0.3s.
+ */
+private const val SLIDE_STIFFNESS = 500f
 private const val SLIDE_SETTLED_PX = 0.5f
 
 /** Until this much of the way open, the panel's black fill is still fading in over the mini player. */
