@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.positionInWindow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import com.kyant.backdrop.effects.vibrancy
@@ -455,6 +456,8 @@ private fun StationListPage(
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<Load<List<RadioStation>>>(Load.Loading) }
     var sort by remember { mutableStateOf(StationSort.Default) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val filter by remember { io.github.anshuly315.gunjan.radio.data.StationFilters.current(context) }.collectAsState()
     LaunchedEffect(title) { state = runCatching { Load.Ready(load()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
         PageHeader(title, back) {
@@ -468,8 +471,13 @@ private fun StationListPage(
                 if (s.value.isEmpty()) {
                     Text("No stations found.", color = Muted, modifier = Modifier.padding(20.dp))
                 } else {
-                    val sorted = remember(s.value, sort) { s.value.sortedBy(sort) }
-                    StationCollection(sorted, store, modeState, bottomPadding) { i -> scope.launch { player.play(sorted, i, title) } }
+                    val sorted = remember(s.value, sort, filter) { s.value.filter(filter::matches).sortedBy(sort) }
+                    StationFilterRow(filter, sorted.size, s.value.size) { io.github.anshuly315.gunjan.radio.data.StationFilters.set(context, it) }
+                    if (sorted.isEmpty()) {
+                        Text("No stations here match the filter.", color = Muted, modifier = Modifier.padding(20.dp))
+                    } else {
+                        StationCollection(sorted, store, modeState, bottomPadding) { i -> scope.launch { player.play(sorted, i, title) } }
+                    }
                 }
         }
     }
@@ -495,9 +503,27 @@ private fun FavouritesPage(
             SortButton(sort) { sort = it }
             RandomButton { playRandom(scope, api, player) }
         }
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        var adding by remember { mutableStateOf(false) }
+        Row(
+            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Chip("Favourites", !showHistory) { showHistory = false }
             Chip("Recently played", showHistory) { showHistory = true }
+            Chip("+ Add stream", false) { adding = true }
+        }
+        if (adding) {
+            AddStreamDialog(onDismiss = { adding = false }) { station ->
+                adding = false
+                showHistory = false
+                scope.launch {
+                    // A .pls or .m3u file is opened here for the stream inside it; the id stays the
+                    // one from the link typed, so adding it again finds the same station.
+                    val resolved = station.copy(streamUrl = io.github.anshuly315.gunjan.radio.data.CustomStreams.resolve(station.streamUrl))
+                    if (!store.isFavourite(resolved.uuid)) store.toggleFavourite(resolved)
+                    player.play(listOf(resolved), 0, "Favourites")
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         if (list.isEmpty()) {
@@ -677,7 +703,7 @@ internal fun Chip(
             .then(if (selected) Modifier else Modifier.background(Wash))
             .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
     ) {
-        Text(text, color = if (selected) OnMint else Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = if (selected) OnMint else Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
 

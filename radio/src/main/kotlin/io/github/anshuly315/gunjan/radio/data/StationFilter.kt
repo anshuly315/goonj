@@ -1,0 +1,131 @@
+package io.github.anshuly315.gunjan.radio.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** The lowest bitrate a station list shows. A station that reports no bitrate is left out once one is set. */
+enum class MinBitrate(val kbps: Int, val label: String) {
+    Any(0, "Any quality"),
+    K64(64, "64 kbps and up"),
+    K128(128, "128 kbps and up"),
+    K192(192, "192 kbps and up"),
+}
+
+/**
+ * The stream format a station list shows. Radio Browser's codec field is free text ("MP3", "AAC+",
+ * "AAC,H.264", "OGG", "UNKNOWN"), so each choice matches by what the field contains.
+ */
+enum class StreamFormat(val label: String, private val marks: List<String>) {
+    Any("Any format", emptyList()),
+    Mp3("MP3", listOf("MP3")),
+    Aac("AAC", listOf("AAC")),
+    Ogg("Ogg / Opus", listOf("OGG", "OPUS", "VORBIS")),
+    Flac("FLAC", listOf("FLAC")),
+    ;
+
+    fun matches(codec: String): Boolean = this == Any || marks.any { codec.uppercase().contains(it) }
+}
+
+data class StationFilter(
+    val minBitrate: MinBitrate = MinBitrate.Any,
+    val format: StreamFormat = StreamFormat.Any,
+) {
+    val isActive: Boolean get() = minBitrate != MinBitrate.Any || format != StreamFormat.Any
+
+    fun matches(station: RadioStation): Boolean =
+        (minBitrate == MinBitrate.Any || station.bitrate >= minBitrate.kbps) && format.matches(station.codec)
+}
+
+/** The filter every station list shares, kept across restarts. */
+object StationFilters {
+    private const val PREFS = "radio_filter"
+    private val state = MutableStateFlow(StationFilter())
+    private var loaded = false
+
+    fun current(context: Context): StateFlow<StationFilter> {
+        if (!loaded) {
+            val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            state.value =
+                StationFilter(
+                    minBitrate = runCatching { MinBitrate.valueOf(p.getString("min", "Any")!!) }.getOrDefault(MinBitrate.Any),
+                    format = runCatching { StreamFormat.valueOf(p.getString("format", "Any")!!) }.getOrDefault(StreamFormat.Any),
+                )
+            loaded = true
+        }
+        return state
+    }
+
+    fun set(
+        context: Context,
+        filter: StationFilter,
+    ) {
+        state.value = filter
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("min", filter.minBitrate.name).putString("format", filter.format.name).apply()
+    }
+}
+
+/** Stations the listener added by link rather than from the directory. */
+object CustomStreams {
+    const val UUID_PREFIX = "custom-"
+
+    fun isCustom(station: RadioStation): Boolean = station.uuid.startsWith(UUID_PREFIX)
+
+    /** True for a link to a .pls or .m3u playlist file (not HLS's .m3u8), which a player cannot open itself. */
+    fun isPlaylistFile(url: String): Boolean {
+        val path = runCatching { java.net.URI(url.trim()).path }.getOrNull()?.lowercase() ?: return false
+        return path.endsWith(".pls") || path.endsWith(".m3u")
+    }
+
+    /** The first stream link in a .pls ("File1=http://…") or .m3u (one link per line) file. */
+    fun firstStreamIn(playlist: String): String? =
+        playlist.lineSequence()
+            .map { it.trim() }
+            .map { line -> if (line.matches(Regex("(?i)^file\\d+=.*"))) line.substringAfter('=').trim() else line }
+            .firstOrNull { it.startsWith("http://", true) || it.startsWith("https://", true) }
+
+    /** Reads a playlist file and returns the stream inside it, or the link itself for anything else. */
+    suspend fun resolve(url: String): String {
+        val link = url.trim()
+        if (!isPlaylistFile(link)) return link
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URL(link).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 8000
+                c.readTimeout = 8000
+                c.instanceFollowRedirects = true
+                try {
+                    c.inputStream.bufferedReader().use { r -> firstStreamIn(r.readText().take(64_000)) }
+                } finally {
+                    c.disconnect()
+                }
+            }.getOrNull() ?: link
+        }
+    }
+
+    /**
+     * A station for a stream link, or null when the link cannot be a stream (not http or https, or
+     * no host). The id comes from the link itself, so adding the same link twice gives one station.
+     * HLS is recognised from the ".m3u8" ending, as the directory does.
+     */
+    fun station(
+        url: String,
+        name: String,
+    ): RadioStation? {
+        val link = url.trim()
+        val uri = runCatching { java.net.URI(link) }.getOrNull() ?: return null
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") return null
+        val host = uri.host?.takeIf { it.isNotBlank() } ?: return null
+        val id = UUID_PREFIX + java.util.UUID.nameUUIDFromBytes(link.toByteArray()).toString()
+        val path = (uri.path ?: "").lowercase()
+        return RadioStation(
+            uuid = id,
+            name = name.trim().ifBlank { host.removePrefix("www.") },
+            streamUrl = link,
+            tags = "custom",
+            isHls = path.endsWith(".m3u8"),
+        )
+    }
+}

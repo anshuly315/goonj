@@ -56,6 +56,8 @@ class RadioPlayer(
         handler.loadMediaItem(first, Config.PLAYLIST_CLICK, pos)
         store.addToHistory(chosen)
         // Tells the directory it was played, and refreshes the stream URL in case it moved.
+        // A stream added by link is not in the directory, so there is nothing to tell it.
+        if (CustomStreams.isCustom(chosen)) return
         api.registerClick(chosen.uuid)?.let { RadioStreams.register(RadioStreams.idFor(chosen.uuid), it) }
     }
 
