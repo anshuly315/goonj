@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import io.github.anshuly315.gunjan.radio.data.RadioStation
+import io.github.anshuly315.gunjan.radio.data.genre
 
 /**
  * Artwork for a station. Never a flat colour: the station's own logo when it has one, otherwise
@@ -31,13 +32,8 @@ fun StationArt(
     corner: Dp = 16.dp,
 ) {
     val context = LocalContext.current
-    val fallbackRes = remember(station.uuid) { io.github.anshuly315.gunjan.radio.data.FallbackArt.resFor(context, station.uuid, station.tags, station.language) }
     Box(modifier.clip(RoundedCornerShape(corner)).background(Brush.linearGradient(listOf(Color(0xFF2B2F6E), Color(0xFF6A2C7E))))) {
-        val fallback: @Composable () -> Unit = {
-            if (fallbackRes != 0) {
-                Image(painterResource(fallbackRes), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-        }
+        val fallback: @Composable () -> Unit = { MonogramArt(station.uuid, station.name, station = true, genre = station.genre()) }
         if (station.favicon.startsWith("http")) {
             SubcomposeAsyncImage(
                 model = station.favicon,

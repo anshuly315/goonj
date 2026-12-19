@@ -167,6 +167,12 @@ import io.github.anshuly315.gunjan.ui.icon.Person
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.component.IconChip
 import io.github.anshuly315.gunjan.ui.icon.Sensors
+import io.github.anshuly315.gunjan.ui.icon.Headphones
+import io.github.anshuly315.gunjan.ui.icon.Speed
+import io.github.anshuly315.gunjan.ui.icon.TipsAndUpdates
+import io.github.anshuly315.gunjan.ui.icon.BlurOn
+import io.github.anshuly315.gunjan.ui.icon.Insights
+import io.github.anshuly315.gunjan.ui.icon.Groups
 import io.github.anshuly315.gunjan.ui.icon.LibraryMusic
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.LibraryDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.MixForYouDestination
@@ -426,6 +432,8 @@ fun HomeScreen(
     // The floating chip row refracts the page scrolling under it, so the page is the glass source and
     // the row its sibling (nesting the row inside the source is the RuntimeShader feedback loop).
     val chipBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val bannerBackdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val pageGlows = io.github.anshuly315.gunjan.ui.theme.LocalPageGlows.current
 
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.firstVisibleItemIndex }
@@ -806,9 +814,11 @@ fun HomeScreen(
                                                     val placeable =
                                                         measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                                                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
+                                                }.then(
+                                                    if (pageGlows) Modifier.angledGradientBackground(listOf(animatedColor, pageBackground), 25f) else Modifier,
+                                                ),
                                     ) {
-                                        if (headerImage != null && !headerImageFailed) {
+                                        if (pageGlows && headerImage != null && !headerImageFailed) {
                                             AsyncImage(
                                                 model =
                                                     ImageRequest
@@ -831,7 +841,7 @@ fun HomeScreen(
                                                     .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.6f), pageBackground), 25f),
                                             )
                                         }
-                                        Box(
+                                        if (pageGlows) Box(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
@@ -860,6 +870,75 @@ fun HomeScreen(
                                     }
                                     // Android drops the 8dp over each section's title: the list's own 8dp
                                     // spacing already separates it from the shelf above.
+                                    if (index == 0 && !io.github.anshuly315.gunjan.isTabletLayout()) {
+                                        // Same page furniture as Radio and My Music: big title, then a fixed
+                                        // grid of glass tiles in place of the old scrolling chip row. The four
+                                        // mood tiles filter this feed (tap the lit one again for everything).
+                                        val rose = io.github.anshuly315.gunjan.ui.component.tabAccent(io.github.anshuly315.gunjan.ui.component.BottomNavScreen.Home)
+                                        fun mood(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, p: String) =
+                                            io.github.anshuly315.gunjan.ui.component.GlassTile(label, icon, tint, selected = params == p) {
+                                                viewModel.setParams(if (params == p) null else p)
+                                            }
+                                        // Khoj: one search for every tab, plus the Live bars quick settings.
+                                        val khoj = getPlatform() == Platform.Android
+                                        if (khoj) {
+                                            io.github.anshuly315.gunjan.ui.component.KhojBar(
+                                                navController,
+                                                rose,
+                                                Modifier.padding(start = 5.dp, end = 5.dp, bottom = 14.dp),
+                                            )
+                                        }
+                                        io.github.anshuly315.gunjan.ui.component.TabTitle(
+                                            "YouTube",
+                                            "Music, mixes and moods",
+                                            accent = rose,
+                                            modifier = Modifier.padding(horizontal = 5.dp),
+                                        ) {
+                                            // Its own backdrop: the banner sits inside the list that chipBackdrop records, and glass
+                                            // reading a layer that contains itself recurses until the RenderThread overflows.
+                                            // Without glass the + is a filled disc; on the banner that reads as a hole,
+                                            // so it takes a translucent white like the Radio banner's buttons.
+                                            MaterialTheme(
+                                                colorScheme =
+                                                    MaterialTheme.colorScheme.copy(
+                                                        surfaceContainerHigh = Color.White.copy(alpha = 0.22f),
+                                                        outlineVariant = Color.White.copy(alpha = 0.45f),
+                                                        onBackground = Color.White,
+                                                    ),
+                                            ) {
+                                                // Settings sits in every tab's banner, beside the tab's own actions.
+                                                CreateActions(
+                                                    backdrop = bannerBackdrop,
+                                                    navController = navController,
+                                                    onSettings = if (khoj) null else ({ navController.navigate(SettingsDestination) { launchSingleTop = true } }),
+                                                )
+                                            }
+                                            Spacer(Modifier.width(10.dp))
+                                            HomeAccountButton(
+                                                accountName = accountInfo?.first,
+                                                thumbnailUrl = accountInfo?.second,
+                                                navController = navController,
+                                            )
+                                        }
+                                        io.github.anshuly315.gunjan.ui.component.GlassTileGrid(
+                                            listOf(
+                                                io.github.anshuly315.gunjan.ui.component.GlassTile(stringResource(Res.string.mix), SimpIcons.Sensors, rose, opens = true) { navController.navigate(MixForYouDestination) },
+                                                io.github.anshuly315.gunjan.ui.component.GlassTile(stringResource(Res.string.library), SimpIcons.LibraryMusic, Color(0xFF8EC5FF), opens = true) { navController.navigate(LibraryDestination) },
+                                                io.github.anshuly315.gunjan.ui.component.GlassTile("Together", SimpIcons.Groups, Color(0xFF7FD6A5), opens = true) {
+                                                    navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.ListenTogetherDestination)
+                                                },
+                                                io.github.anshuly315.gunjan.ui.component.GlassTile("Your stats", SimpIcons.Insights, Color(0xFFC9A2FF), opens = true) {
+                                                    navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.AnalyticsDestination)
+                                                },
+                                                mood(stringResource(Res.string.relax), SimpIcons.BlurOn, Color(0xFF6EE7C8), HOME_PARAMS_RELAX),
+                                                mood(stringResource(Res.string.energize), SimpIcons.TipsAndUpdates, Color(0xFFFFD36B), HOME_PARAMS_ENERGIZE),
+                                                mood(stringResource(Res.string.workout), SimpIcons.Speed, Color(0xFFFF9A6B), HOME_PARAMS_WORKOUT),
+                                                mood(stringResource(Res.string.focus), SimpIcons.Headphones, Color(0xFF8EA8FF), HOME_PARAMS_FOCUS),
+                                            ),
+                                            horizontalPadding = 5.dp,
+                                        )
+                                        Spacer(Modifier.height(20.dp))
+                                    }
                                     if (getPlatform() != Platform.Android) Spacer(modifier = Modifier.height(8.dp))
                                     if (item.title == stringResource(Res.string.quick_picks)) {
                                         AnimatedVisibility(
@@ -1097,7 +1176,9 @@ fun HomeScreen(
                         onSettings = if (wideLayout) ({ navController.navigate(SettingsDestination) }) else null,
                     )
                 }
-                Row(
+                // On a phone the avatar and Create sit in the YouTube banner, like Radio's and My
+                // Music's actions in theirs, so the row above it is only needed on wide layouts.
+                if (wideLayout) Row(
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -1132,6 +1213,8 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                // On a phone the chips became the glass tile grid at the top of the feed.
+                                if (wideLayout) {
                                 Chip(
                                     isAnimated = loading,
                                     isSelected = params == null && !moodExpanded,
@@ -1158,7 +1241,8 @@ fun HomeScreen(
                                 // left the bottom bar for this row. They sit after Mood, which pushes
                                 // them along as it opens. Each opens its page on top of this one, so
                                 // Back returns here. The rail and the Desktop sidebar still list both.
-                                if (!wideLayout) {
+                                }
+                                if (false) {
                                     IconChip(
                                         icon = SimpIcons.Sensors,
                                         contentDescription = stringResource(Res.string.mix),

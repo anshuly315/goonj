@@ -60,6 +60,9 @@ import io.github.anshuly315.gunjan.radio.data.RadioNow
 import io.github.anshuly315.gunjan.radio.data.RadioPlayer
 import io.github.anshuly315.gunjan.radio.data.RadioStation
 import io.github.anshuly315.gunjan.radio.data.RadioStore
+import io.github.anshuly315.gunjan.radio.ui.icons.Favorite
+import io.github.anshuly315.gunjan.radio.ui.icons.FavoriteBorder
+import io.github.anshuly315.gunjan.radio.ui.icons.Info
 import io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons
 import io.github.anshuly315.gunjan.radio.ui.icons.Pause
 import io.github.anshuly315.gunjan.radio.ui.icons.PlayArrow
@@ -91,55 +94,63 @@ internal fun NowPlayingCard(
     handler: MediaPlayerHandler,
     store: RadioStore,
     modifier: Modifier = Modifier,
+    onOpen: (RadioStation) -> Unit = {},
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = rememberPlayingStation(handler) ?: return
     val control by handler.controlState.collectAsState()
     val media by handler.simpleMediaState.collectAsState()
-    val connecting = media is SimpleMediaState.Loading || media is SimpleMediaState.Buffering
-    var title by remember(s.uuid) { mutableStateOf<String?>(null) }
-    LaunchedEffect(s.uuid) {
-        while (true) {
-            if (store.showNowPlaying && !s.streamUrl.contains(".m3u8", true)) title = IcyReader.nowPlaying(s.streamUrl) ?: title
-            delay(20_000)
-        }
-    }
+    // A live stream reports Loading for as long as it downloads, which is always: only a real stall
+    // (Buffering), or loading before any sound, counts as connecting.
+    val connecting = media is SimpleMediaState.Buffering || (!control.isPlaying && (media is SimpleMediaState.Loading || media is SimpleMediaState.Initial))
+    val title = rememberStationTitle(s, store)
+    val favs by store.favourites.collectAsState()
+    val fav = favs.any { it.uuid == s.uuid }
     val status =
         when {
             connecting -> "CONNECTING"
             control.isPlaying -> "LIVE"
             else -> "PAUSED"
         }
-    Column(modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).padding(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StationArt(s, Modifier.size(52.dp), 12.dp)
-            Spacer(Modifier.width(12.dp))
+    Column(modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(16.dp)) {
+        Row(Modifier.clip(RoundedCornerShape(18.dp)).clickable { onOpen(s) }, verticalAlignment = Alignment.CenterVertically) {
+            StationArt(s, Modifier.size(72.dp), 18.dp)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LiveDot(live = status == "LIVE", connecting = connecting)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "$status · ${s.name}",
-                        color = if (status == "LIVE") LiveRed else Mint,
+                        listOf(status, s.quality).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = Mint,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(title ?: "Live radio", color = Ink, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (s.quality.isNotBlank()) Text(s.quality, color = Muted, fontSize = 11.sp, maxLines = 1)
+                Text(title ?: s.name, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (title != null) listOf(s.name, io.github.anshuly315.gunjan.radio.data.shortCountry(s.country)).filter { it.isNotBlank() }.joinToString(" · ") else s.subtitle,
+                    color = Muted,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Text("⇪", color = Ink, fontSize = 22.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { shareStation(context, s) }.padding(10.dp))
         }
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            TransportButton(LocalIcons.SkipPrevious, "Previous station") { scope.launch { handler.onPlayerEvent(PlayerEvent.Previous) } }
-            TransportButton(if (control.isPlaying) LocalIcons.Pause else LocalIcons.PlayArrow, if (control.isPlaying) "Pause" else "Play", big = true) {
-                scope.launch { handler.onPlayerEvent(PlayerEvent.PlayPause) }
+        Spacer(Modifier.height(14.dp))
+        LiveBars(playing = control.isPlaying && !connecting, color = Mint)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TransportButton(if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder, if (fav) "Remove from favourites" else "Add to favourites", tint = if (fav) Color(0xFFFF8FB1) else Ink) {
+                store.toggleFavourite(s)
             }
+            TransportButton(LocalIcons.SkipPrevious, "Previous station") { scope.launch { handler.onPlayerEvent(PlayerEvent.Previous) } }
+            AccentPlayButton(playing = control.isPlaying) { scope.launch { handler.onPlayerEvent(PlayerEvent.PlayPause) } }
             TransportButton(LocalIcons.SkipNext, "Next station") { scope.launch { handler.onPlayerEvent(PlayerEvent.Next) } }
+            TransportButton(LocalIcons.Info, "Station details") { onOpen(s) }
         }
     }
 }
@@ -170,6 +181,7 @@ private fun TransportButton(
     icon: ImageVector,
     label: String,
     big: Boolean = false,
+    tint: Color = Ink,
     onClick: () -> Unit,
 ) {
     val size = if (big) 52.dp else 42.dp
@@ -181,7 +193,7 @@ private fun TransportButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = Ink, modifier = Modifier.size(if (big) 30.dp else 26.dp))
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(if (big) 30.dp else 26.dp))
     }
 }
 
@@ -216,8 +228,8 @@ internal fun PresetRow(
 
     Column {
         Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Presets", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("Hold to save or clear", color = Muted, fontSize = 11.sp)
+            Text("Presets", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("Hold to save or clear", color = Muted, fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -229,7 +241,7 @@ internal fun PresetRow(
                         Modifier
                             .size(64.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .border(if (on) 2.dp else 1.dp, if (on) LiveRed else Ink.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                            .then(if (station == null) Modifier.glass(RoundedCornerShape(18.dp)) else Modifier.border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, RoundedCornerShape(18.dp)))
                             .combinedClickable(
                                 onClick = {
                                     if (station == null) {
@@ -257,7 +269,7 @@ internal fun PresetRow(
                         }
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(station?.name ?: "Empty", color = if (station == null) Muted else Ink, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(station?.name ?: "Empty", color = if (station == null) Muted else Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -64,7 +64,7 @@ internal fun VybePage(
     }
 
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
-        PageHeader("VYBE", back)
+        PageHeader("Vybe", back)
         when (val s = status) {
             VybeStatus.NoModel ->
                 Column(Modifier.fillMaxWidth().padding(24.dp)) {

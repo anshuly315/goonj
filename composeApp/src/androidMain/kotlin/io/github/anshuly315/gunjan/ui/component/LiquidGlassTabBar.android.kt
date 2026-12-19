@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.drawBackdrop
@@ -213,7 +214,13 @@ fun LiquidGlassTabBar(
                     .size(fullWidth, BarHeight),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                // 2) Frosted blob selection indicator — slides behind the icons.
+                // 2) Frosted blob selection indicator — slides behind the icons. It is the ONLY selection
+                // shape here: it carries the active tab's colour itself, so the icon gets no pill of its own
+                // (a coloured pill inside the pale capsule read as two stacked indicators).
+                val blobTint by androidx.compose.animation.animateColorAsState(
+                    targetValue = tabs.getOrNull(currentIndex)?.let { tabAccent(it) } ?: Color.Transparent,
+                    label = "blobTint",
+                )
                 Box(
                     Modifier
                         .graphicsLayer {
@@ -266,6 +273,8 @@ fun LiquidGlassTabBar(
                                 val darken =
                                     if (isDark) lerp(0.22f, 0.55f, lumNorm) else lerp(0.06f, 0.14f, lumNorm)
                                 drawRect(Color.Black.copy(alpha = darken))
+                                // The tab's own colour washes the whole capsule, so selection is one tinted glass.
+                                drawRect(blobTint.copy(alpha = if (isDark) 0.30f else 0.22f))
                             },
                         ).width(tabWidth)
                         .height(BlobHeight),
@@ -337,7 +346,9 @@ private fun LiquidGlassTab(
     width: Dp,
     onClick: () -> Unit,
 ) {
-    val color = if (selected) tabAccent(screen) else MaterialTheme.colorScheme.onSurface
+    // The label stays in the text colour: on the glass blob, which carries the artwork's colours behind
+    // it, an accent-coloured label disappeared into the same hue. The icon carries the tab's colour.
+    val color = MaterialTheme.colorScheme.onSurface
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     Column(
@@ -359,11 +370,17 @@ private fun LiquidGlassTab(
             selected = selected,
             pressed = pressed,
             restColor = MaterialTheme.colorScheme.onSurface,
+            showPill = false,
         )
         CompositionLocalProvider(LocalContentColor provides color) {
             Text(
                 text = stringResource(screen.title),
-                style = typo().bodySmall,
+                style =
+                    if (selected) {
+                        typo().bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    } else {
+                        typo().bodySmall
+                    }.copy(fontFamily = io.github.anshuly315.gunjan.ui.theme.tabLabelFontFamily(), letterSpacing = 0.2.sp),
                 color = color,
                 maxLines = 1,
             )

@@ -22,3 +22,11 @@ actual fun LocalTabScreen(innerPadding: PaddingValues) {
         Text("Local music scanning is available in the Android app.")
     }
 }
+
+@Composable
+actual fun KhojTabScreen(
+    innerPadding: PaddingValues,
+    navController: androidx.navigation.NavController,
+) {
+    io.github.anshuly315.gunjan.ui.screen.other.SearchScreen(navController = navController)
+}

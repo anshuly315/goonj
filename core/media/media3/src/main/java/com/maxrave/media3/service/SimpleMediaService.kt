@@ -27,6 +27,7 @@ import com.maxrave.media3.utils.sizeLimitedForSession
 import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.koin.core.component.get
 import org.koin.core.qualifier.named
 import kotlin.system.exitProcess
 
@@ -86,6 +87,10 @@ internal class SimpleMediaService :
                 setSmallIcon(R.drawable.mono)
             },
         )
+
+        // Starts the Cast handoff watcher now that the session player exists; kept out of app
+        // start-up so Cast setup never delays the first screen.
+        get<com.maxrave.media3.cast.CastHandoffManager>()
 
         if (mediaSession == null) {
             mediaSession =

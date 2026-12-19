@@ -128,10 +128,16 @@ class RadioBrowserApi {
             RadioFacet(o.optString("name"), o.optString("name"), o.optInt("stationcount"))
         }
 
+    /**
+     * Genres. Radio Browser's tags are free text, so its most used ones include places ("usa",
+     * "united states", "south-america"), languages and words like "music" or "fm". Those are cut
+     * here, so the Genres page lists only kinds of music and talk; places and languages have their
+     * own pages.
+     */
     suspend fun tags(): List<RadioFacet> =
-        facets("/json/tags?hidebroken=true&order=stationcount&reverse=true&limit=200") { o ->
+        facets("/json/tags?hidebroken=true&order=stationcount&reverse=true&limit=300") { o ->
             RadioFacet(o.optString("name"), o.optString("name"), o.optInt("stationcount"))
-        }
+        }.filter { isGenreTag(it.name) }.take(200)
 
     private suspend fun facets(
         path: String,
@@ -156,4 +162,38 @@ class RadioBrowserApi {
     private companion object {
         const val USER_AGENT = "Goonj/1.0 (+https://github.com/anshuly315/gunjan)"
     }
+}
+
+private fun normaliseTag(tag: String): String =
+    tag.lowercase(java.util.Locale.ROOT).replace('-', ' ').replace('_', ' ').replace(Regex("\\s+"), " ").trim()
+
+/** Places and languages, by their English names, plus common short forms seen in Radio Browser's tags. */
+private val notGenreTags: Set<String> by lazy {
+    val en = java.util.Locale.ENGLISH
+    val countries = java.util.Locale.getISOCountries().map { java.util.Locale("", it).getDisplayCountry(en) }
+    val languages = java.util.Locale.getISOLanguages().map { java.util.Locale(it).getDisplayLanguage(en) }
+    val extra =
+        listOf(
+            "usa", "us", "uk", "u.s.a", "united states", "united states of america", "america",
+            "north america", "south america", "latin america", "central america", "europe", "asia",
+            "africa", "oceania", "middle east", "caribbean", "scandinavia", "balkan", "world",
+            "england", "scotland", "wales", "ireland", "bavaria", "catalonia", "quebec", "california",
+            "texas", "new york", "london", "paris", "berlin", "moscow",
+            "music", "radio", "fm", "am", "fm radio", "am radio", "online", "online radio", "internet",
+            "internet radio", "webradio", "web radio", "stream", "streaming", "station", "local",
+            "local radio", "local music", "community", "community radio", "public radio", "public",
+            "college radio", "university", "student radio", "various", "variety", "other", "misc",
+            "free", "live", "24/7", "non stop", "nonstop", "hd", "128k", "mp3", "aac",
+        )
+    // "Latin" is a language too, but as a tag it almost always means the music.
+    (countries + languages + extra).map(::normaliseTag).filter { it.isNotBlank() && it != "latin" }.toSet()
+}
+
+/** True for a tag that names a kind of music or talk, false for a place, a language or filler. */
+internal fun isGenreTag(tag: String): Boolean {
+    val t = normaliseTag(tag)
+    if (t.length < 2 || t in notGenreTags) return false
+    // Frequencies and call numbers ("101.1", "98.5 fm").
+    if (Regex("^[0-9 .,/]+( ?[a-z]{1,2})?$").matches(t)) return false
+    return true
 }

@@ -1,8 +1,13 @@
 package io.github.anshuly315.gunjan.radio.ui
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.positionInWindow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.colorControls
@@ -58,6 +63,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.anshuly315.gunjan.radio.ui.icons.ArrowBack
+import io.github.anshuly315.gunjan.radio.ui.icons.Shuffle
+import io.github.anshuly315.gunjan.radio.ui.icons.Favorite
+import io.github.anshuly315.gunjan.radio.ui.icons.Category
+import io.github.anshuly315.gunjan.radio.ui.icons.QueueMusic
 import kotlinx.coroutines.launch
 import io.github.anshuly315.gunjan.radio.data.RadioBrowserApi
 import io.github.anshuly315.gunjan.radio.data.RadioFacet
@@ -81,6 +91,12 @@ data class RadioTheme(
     val glass: Boolean = true,
     /** 0 clear .. 1 frosted (Settings > Glass strength); 0.5 is the stock look. */
     val glassStrength: Float = 0.5f,
+    /** Radio's own look: warm amber light and three coloured glows behind the glass, after SolCube and Zenith. */
+    val warm: Boolean = false,
+    /** False draws the page on its plain colour, with no glows (Settings → Background → Flat). */
+    val ambient: Boolean = true,
+    /** The three glows behind the glass in the warm look, top-left, mid-right, bottom-left. */
+    val glows: List<Color> = listOf(Color(0xFFFF9A45), Color(0xFFC0508F), Color(0xFF4F78FF)),
 )
 
 val LocalRadioTheme = androidx.compose.runtime.staticCompositionLocalOf { RadioTheme() }
@@ -109,8 +125,11 @@ internal fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape): Modifier
     val edge = if (theme.dark) Color.White else Color.Black
     val rim = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(edge.copy(alpha = if (theme.dark) 0.4f else 0.18f), edge.copy(alpha = 0.06f)))
     if (backdrop == null || !theme.glass) {
+        // No glass: a light frosted wash rather than a solid grey slab, so tiles and buttons keep
+        // the page's colour showing through, like the YouTube tab's tiles.
+        val fill = if (theme.surface.alpha < 1f) theme.surface else if (theme.dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.6f)
         return this.clip(shape)
-            .background(theme.surface.copy(alpha = 0.8f))
+            .background(fill)
             .border(1.dp, rim, shape)
     }
     return this.drawBackdrop(
@@ -143,6 +162,16 @@ internal fun GlassPage(modifier: Modifier = Modifier, content: @androidx.compose
 @androidx.compose.runtime.Composable
 internal fun Modifier.ambientBackdrop(): Modifier {
     val t = LocalRadioTheme.current
+    if (!t.ambient) return this.background(t.bg)
+    if (t.warm) {
+        val amber = t.glows[0].copy(alpha = if (t.dark) 0.42f else 0.34f)
+        val plum = t.glows[1].copy(alpha = if (t.dark) 0.28f else 0.22f)
+        val blue = t.glows[2].copy(alpha = if (t.dark) 0.22f else 0.18f)
+        return this.background(t.bg)
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(amber, Color.Transparent), center = androidx.compose.ui.geometry.Offset(120f, 160f), radius = 1100f))
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(plum, Color.Transparent), center = androidx.compose.ui.geometry.Offset(1250f, 1300f), radius = 1000f))
+            .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(blue, Color.Transparent), center = androidx.compose.ui.geometry.Offset(100f, 2600f), radius = 1100f))
+    }
     val glowA = t.accent.copy(alpha = if (t.dark) 0.2f else 0.28f)
     val glowB = androidx.compose.ui.graphics.lerp(t.accent, Color(0xFF607CFF), 0.6f).copy(alpha = if (t.dark) 0.2f else 0.24f)
     return this.background(t.bg).background(
@@ -184,7 +213,11 @@ private fun playRandom(scope: kotlinx.coroutines.CoroutineScope, api: RadioBrows
 
 @Composable
 private fun RandomButton(onClick: () -> Unit) {
-    Text("🎲", fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = onClick).padding(10.dp))
+    Box(Modifier.padding(start = 8.dp)) {
+        GlassCircleButton("Play a random station", size = 40.dp, onClick = onClick) {
+            androidx.compose.material3.Icon(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Shuffle, null, tint = Ink, modifier = Modifier.size(18.dp))
+        }
+    }
 }
 
 @Composable
@@ -213,13 +246,14 @@ private fun SortButton(
     }
 }
 
-private sealed interface Page {
+internal sealed interface Page {
     data object Home : Page
     data class Stations(val title: String, val load: suspend () -> List<RadioStation>) : Page
     data class Facets(val title: String, val kind: String) : Page
     data object Favourites : Page
     data object Near : Page
     data object Podcasts : Page
+    data class Station(val station: RadioStation) : Page
 }
 
 internal sealed interface Load<out T> {
@@ -242,16 +276,45 @@ fun RadioScreen(
     val modeState = rememberViewMode(store)
     val page = stack.last()
     BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
+    val flight = remember { TileFlight() }
+    val badge = remember(page) { radioBadgeFor(page) }
+    var hostPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     GlassPage(modifier) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalTileFlight provides flight, LocalHeaderBadge provides badge) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { hostPos = it.positionInWindow() }) {
+        Box(Modifier.fillMaxSize().unfurl(flight)) {
         when (page) {
             Page.Home -> HomePage(api, store, player, bottomPadding) { stack.add(it) }
             is Page.Stations -> StationListPage(page.title, page.load, api, store, player, modeState, bottomPadding) { stack.removeAt(stack.lastIndex) }
-            is Page.Facets -> FacetPage(page.title, page.kind, api, bottomPadding, { stack.removeAt(stack.lastIndex) }) { stack.add(it) }
+            is Page.Facets -> FacetBrowsePage(page.title, page.kind, api, store, bottomPadding, { stack.removeAt(stack.lastIndex) }) { stack.add(it) }
             Page.Favourites -> FavouritesPage(api, store, player, modeState, bottomPadding) { stack.removeAt(stack.lastIndex) }
             Page.Near -> NearMePage(api, store, player, modeState, bottomPadding) { stack.removeAt(stack.lastIndex) }
             Page.Podcasts -> PodcastsPage(player, bottomPadding) { stack.removeAt(stack.lastIndex) }
+            is Page.Station -> StationPage(page.station, api, store, player, bottomPadding, { stack.removeAt(stack.lastIndex) }) { stack.add(Page.Station(it)) }
+        }
+        }
+        TileFlightOverlay(flight, badge, hostPos)
+        }
         }
     }
+}
+
+/** The banner a Radio page gets, matching the tile that opens it. */
+private fun radioBadgeFor(page: Page): HeaderBadge? = when (page) {
+    Page.Favourites -> HeaderBadge("Favourites", io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Favorite, Color(0xFFFF8FB1))
+    Page.Near -> HeaderBadge("Near me", null, Color(0xFFFFB25E), Glyphs.Pin)
+    Page.Podcasts -> HeaderBadge("Podcasts", null, Color(0xFFFF9A6B), Glyphs.Mic)
+    is Page.Facets -> when (page.kind) {
+        "tag" -> HeaderBadge("Genres", io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Category, Color(0xFFC9A2FF))
+        "country" -> HeaderBadge("Countries", null, Color(0xFF8EC5FF), Glyphs.Globe)
+        else -> HeaderBadge("Languages", null, Color(0xFF7FD6A5), Glyphs.Letters)
+    }
+    is Page.Stations -> when (page.title) {
+        "Trending now" -> HeaderBadge("Trending", null, Color(0xFFFFD36B), Glyphs.Trend)
+        "All stations" -> HeaderBadge("All stations", io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.QueueMusic, Color(0xFFE9DCCB))
+        else -> null
+    }
+    else -> null
 }
 
 @Composable
@@ -266,80 +329,115 @@ private fun HomePage(
     var query by remember { mutableStateOf("") }
     var popular by remember { mutableStateOf<Load<List<RadioStation>>>(Load.Loading) }
     var trending by remember { mutableStateOf<Load<List<RadioStation>>>(Load.Loading) }
+    var tags by remember { mutableStateOf<List<RadioFacet>>(emptyList()) }
+    var countries by remember { mutableStateOf<List<RadioFacet>>(emptyList()) }
+    var languages by remember { mutableStateOf<List<RadioFacet>>(emptyList()) }
+    var attempt by remember { mutableStateOf(0) }
     val history by store.history.collectAsState()
     var tools by remember { mutableStateOf(false) }
     if (tools) ToolsDialog(player.handler, store) { tools = false }
-    LaunchedEffect(Unit) {
-        popular = runCatching { Load.Ready(api.popular()) }.getOrElse { Load.Failed(it.message ?: "Offline") }
-        trending = runCatching { Load.Ready(api.trending()) }.getOrElse { Load.Failed(it.message ?: "Offline") }
+    // Everything loads side by side: one slow list no longer holds up the others.
+    LaunchedEffect(attempt) {
+        if (popular !is Load.Ready) popular = Load.Loading
+        if (trending !is Load.Ready) trending = Load.Loading
+        launch { if (popular !is Load.Ready) popular = runCatching { Load.Ready(api.popular()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
+        launch { if (trending !is Load.Ready) trending = runCatching { Load.Ready(api.trending()) }.getOrElse { Load.Failed(it.message ?: "Offline") } }
+        launch { if (tags.isEmpty()) tags = runCatching { api.tags() }.getOrDefault(emptyList()) }
+        launch { if (countries.isEmpty()) countries = runCatching { api.countries() }.getOrDefault(emptyList()) }
+        launch { if (languages.isEmpty()) languages = runCatching { api.languages() }.getOrDefault(emptyList()) }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 48.dp, bottom = bottomPadding)) {
-        item {
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Radio", color = Ink, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Live stations from around the world", color = Muted, fontSize = 13.sp)
-                    }
-                    Text("⏲", color = Ink, fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable { tools = true }.padding(10.dp))
-                    RandomButton { playRandom(scope, api, player) }
+    val openStation: (RadioStation) -> Unit = { open(Page.Station(it)) }
+    fun openFacet(kind: String, f: RadioFacet) {
+        open(
+            Page.Stations(f.name.replaceFirstChar { it.uppercase() }) {
+                when (kind) {
+                    "country" -> api.byCountry(f.code)
+                    "language" -> api.byLanguage(f.code)
+                    else -> api.byTag(f.code)
                 }
-                Spacer(Modifier.height(12.dp))
-                NowPlayingCard(player.handler, store)
-                Spacer(Modifier.height(12.dp))
-                SearchBox(query, { query = it }) {
-                    if (query.isNotBlank()) open(Page.Stations("\"$query\"") { api.search(query.trim()) })
+            },
+        )
+    }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 44.dp, bottom = bottomPadding)) {
+        item {
+            RadioHeader(onTools = { tools = true }, onRandom = { playRandom(scope, api, player) })
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.padding(horizontal = 20.dp)) { NowPlayingCard(player.handler, store, onOpen = openStation) }
+            Spacer(Modifier.height(14.dp))
+            // With Khoj at the top of the tab, station search lives there.
+            if (LocalKhojBar.current == null) {
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    SearchBox(query, { query = it }, hint = "Stations, cities, genres, languages") {
+                        if (query.isNotBlank()) open(Page.Stations("\"$query\"") { api.search(query.trim()) })
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            var moreFilters by rememberSaveable { mutableStateOf(false) }
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Chip("Near me", true) { open(Page.Near) } }
-                item { Chip("Favourites", false) { open(Page.Favourites) } }
-                item { Chip("Trending", false) { open(Page.Stations("Trending now") { api.trending(120) }) } }
-                item { MoreChip("Filters", moreFilters) { moreFilters = !moreFilters } }
-                if (moreFilters) {
-                    item { Chip("Podcasts", false) { open(Page.Podcasts) } }
-                    item { Chip("Countries", false) { open(Page.Facets("Countries", "country")) } }
-                    item { Chip("Languages", false) { open(Page.Facets("Languages", "language")) } }
-                    item { Chip("Genres", false) { open(Page.Facets("Genres", "tag")) } }
-                    item { Chip("All stations", false) { open(Page.Stations("All stations") { api.popular(1000) }) } }
+            QuickTileGrid(
+                listOf(
+                    QuickTile("Near me", Color(0xFFFFB25E), Glyphs.Pin) { open(Page.Near) },
+                    QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Favorite)) { open(Page.Favourites) },
+                    QuickTile("Trending", Color(0xFFFFD36B), Glyphs.Trend) { open(Page.Stations("Trending now") { api.trending(120) }) },
+                    QuickTile("Genres", Color(0xFFC9A2FF), IconGlyph(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.Category)) { open(Page.Facets("Genres", "tag")) },
+                    QuickTile("Countries", Color(0xFF8EC5FF), Glyphs.Globe) { open(Page.Facets("Countries", "country")) },
+                    QuickTile("Languages", Color(0xFF7FD6A5), Glyphs.Letters) { open(Page.Facets("Languages", "language")) },
+                    QuickTile("Podcasts", Color(0xFFFF9A6B), Glyphs.Mic) { open(Page.Podcasts) },
+                    QuickTile("All stations", Color(0xFFE9DCCB), IconGlyph(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.QueueMusic)) { open(Page.Stations("All stations") { api.popular(1000) }) },
+                ),
+            )
+            Spacer(Modifier.height(24.dp))
+        }
+        item {
+            when (val p = popular) {
+                Load.Loading -> { SectionHeader("Featured"); LoadingRow(196.dp) }
+                is Load.Failed -> FailedRow(p.message) { attempt++ }
+                is Load.Ready -> {
+                    val featured = p.value.take(6)
+                    FeaturedCarousel(featured, onPlay = { i -> scope.launch { player.play(featured, i, "Featured") } }, onOpen = openStation)
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(24.dp))
+        }
+        item {
             PresetRow(store, player)
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
         }
         if (history.isNotEmpty()) {
             item {
-                SectionTitle("Recently played")
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(history.take(15)) { i, s -> StationTile(s) { scope.launch { player.play(history.take(15), i, "Recently played") } } }
-                }
-                Spacer(Modifier.height(20.dp))
+                SectionHeader("Jump back in", "All") { open(Page.Favourites) }
+                val recent = history.take(15)
+                StationShelf(recent, onPlay = { i -> scope.launch { player.play(recent, i, "Recently played") } }, onOpen = openStation)
+                Spacer(Modifier.height(24.dp))
             }
         }
-        item { SectionTitle("Popular now") }
-        item { StationRow(popular, scope, player, "Popular") }
-        item { Spacer(Modifier.height(20.dp)); SectionTitle("Trending") }
-        item { StationRow(trending, scope, player, "Trending") }
-    }
-}
-
-@Composable
-private fun StationRow(
-    state: Load<List<RadioStation>>,
-    scope: kotlinx.coroutines.CoroutineScope,
-    player: RadioPlayer,
-    queueName: String,
-) {
-    when (state) {
-        Load.Loading -> Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) { CircularProgressIndicator(color = Mint) }
-        is Load.Failed -> Text("Couldn't load stations (${state.message}). Check your connection.", color = Muted, modifier = Modifier.padding(20.dp))
-        is Load.Ready ->
-            LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(state.value) { i, s -> StationTile(s) { scope.launch { player.play(state.value, i, queueName) } } }
+        val genres = tags.genres(6)
+        if (genres.isNotEmpty()) {
+            item {
+                SectionHeader("Browse by genre", "All") { open(Page.Facets("Genres", "tag")) }
+                GenreGrid(genres) { openFacet("tag", it) }
+                Spacer(Modifier.height(24.dp))
             }
+        }
+        item {
+            SectionHeader("Trending now", "Top 100") { open(Page.Stations("Trending now") { api.trending(120) }) }
+            when (val t = trending) {
+                Load.Loading -> LoadingRow()
+                is Load.Failed -> FailedRow(t.message) { attempt++ }
+                is Load.Ready -> {
+                    val top = t.value.take(5)
+                    RankedList(top, onPlay = { i -> scope.launch { player.play(t.value, i, "Trending") } }, onOpen = openStation)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+        (popular as? Load.Ready)?.value?.drop(6)?.takeIf { it.isNotEmpty() }?.let { rest ->
+            item {
+                SectionHeader("Most loved", "More") { open(Page.Stations("Most loved") { api.popular(200) }) }
+                StationShelf(rest, onPlay = { i -> scope.launch { player.play(rest, i, "Most loved") } }, onOpen = openStation)
+                Spacer(Modifier.height(24.dp))
+            }
+        }
+        // Languages has its own tile at the top, so no second Languages row down here.
     }
 }
 
@@ -410,86 +508,106 @@ private fun FavouritesPage(
     }
 }
 
-@Composable
-private fun FacetPage(
-    title: String,
-    kind: String,
-    api: RadioBrowserApi,
-    bottomPadding: androidx.compose.ui.unit.Dp,
-    back: () -> Unit,
-    open: (Page) -> Unit,
-) {
-    var state by remember { mutableStateOf<Load<List<RadioFacet>>>(Load.Loading) }
-    var filter by remember { mutableStateOf("") }
-    // Countries read well as a list with their flag code, genres as a grid of their pictures.
-    val (facetLevel, setFacetLevel) = rememberPrefLevel("facet_$kind", if (kind == "country") 2 else 4)
-    LaunchedEffect(kind) {
-        state = runCatching {
-            Load.Ready(
-                when (kind) {
-                    "country" -> api.countries()
-                    "language" -> api.languages()
-                    else -> api.tags()
-                },
-            )
-        }.getOrElse { Load.Failed(it.message ?: "Offline") }
-    }
-    Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
-        PageHeader(title, back)
-        Box(Modifier.padding(horizontal = 20.dp)) { SearchBox(filter, { filter = it }, hint = "Filter $title") {} }
-        when (val s = state) {
-            Load.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(color = Mint) }
-            is Load.Failed -> Text("Couldn't load the list (${s.message}).", color = Muted, modifier = Modifier.padding(20.dp))
-            is Load.Ready -> {
-                val list = s.value.filter { it.name.contains(filter, true) }
-                PinchCollection(
-                    items = list,
-                    level = facetLevel,
-                    bottomPadding = bottomPadding,
-                    onLevel = setFacetLevel,
-                    title = { it.name.replaceFirstChar { c -> c.uppercase() } },
-                    subtitle = { if (it.count == 1) "1 station" else "${it.count} stations" },
-                    art = { f, m, c -> FacetArt(f.name, f.code, kind, m, c) },
-                    onClick = { i ->
-                        val f = list[i]
-                        open(
-                            Page.Stations(f.name) {
-                                when (kind) {
-                                    "country" -> api.byCountry(f.code)
-                                    "language" -> api.byLanguage(f.code)
-                                    else -> api.byTag(f.code)
-                                }
-                            },
-                        )
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StationTile(
-    s: RadioStation,
-    onClick: () -> Unit,
-) {
-    Column(Modifier.width(148.dp).clickable(onClick = onClick)) {
-        StationArt(s, Modifier.size(148.dp), 20.dp)
-        Spacer(Modifier.height(8.dp))
-        Text(s.name, color = Ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(s.subtitle, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(text, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, bottom = 12.dp))
-}
-
 /** The round Local shortcut shown in a page header in place of its title; [bounds] is where it sits in the window. */
-internal class HeaderBadge(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: Color) {
+internal class HeaderBadge(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    val tint: Color,
+    val glyph: (@Composable (Color) -> Unit)? = null,
+) {
     var bounds by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
     var arrived by mutableStateOf(true)
+}
+
+@Composable
+private fun BadgeGlyph(badge: HeaderBadge, size: androidx.compose.ui.unit.Dp) {
+    val ink = Color(0xFF10161A)
+    when {
+        badge.glyph != null -> badge.glyph.invoke(ink)
+        badge.icon != null -> androidx.compose.material3.Icon(badge.icon, contentDescription = null, tint = ink, modifier = Modifier.size(size))
+    }
+}
+
+/**
+ * A tile on My Music's or Radio's grid opening its page: the tapped tile (window [start]) rises
+ * into the page's header banner, its name sliding over beside the icon, while the page unfurls
+ * from the top behind it. [progress] runs 0 to 1; 1 when nothing is flying.
+ */
+internal class TileFlight {
+    var start by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    var progress by androidx.compose.runtime.mutableFloatStateOf(1f)
+    fun launch(from: androidx.compose.ui.geometry.Rect?) {
+        if (from == null) return
+        start = from
+        progress = 0f
+    }
+}
+
+internal val LocalTileFlight = androidx.compose.runtime.compositionLocalOf<TileFlight?> { null }
+
+/** The page unfurling from the top while a tile flies into its header. */
+internal fun Modifier.unfurl(flight: TileFlight?): Modifier =
+    if (flight == null) this else this.drawWithContent {
+        val k = flight.progress
+        if (k >= 1f) drawContent()
+        else clipRect(bottom = size.height * (0.12f + 0.88f * k)) { this@drawWithContent.drawContent() }
+    }.graphicsLayer { alpha = (0.35f + flight.progress * 0.65f).coerceAtMost(1f) }
+
+/** Draws the flying tile; place it last in the page host, whose window position is [hostPos]. */
+@Composable
+internal fun TileFlightOverlay(flight: TileFlight, badge: HeaderBadge?, hostPos: androidx.compose.ui.geometry.Offset) {
+    val start = flight.start ?: return
+    if (badge == null) {
+        // The page has no banner to land on: nothing to fly, so just let it show.
+        LaunchedEffect(start) { flight.start = null; flight.progress = 1f }
+        return
+    }
+    val end = badge.bounds ?: return
+    val anim = remember(start) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(start) {
+        try {
+            anim.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 210f)) { flight.progress = value.coerceIn(0f, 1f) }
+        } finally {
+            // In a finally: an interrupted flight still has to land, or the banner stays hidden.
+            flight.progress = 1f
+            flight.start = null
+            badge.arrived = true
+        }
+    }
+    val k = anim.value
+    fun lerpF(a: Float, b: Float) = a + (b - a) * k
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val shape = RoundedCornerShape(22.dp)
+    val dark = LocalRadioTheme.current.dark
+    val tint = badge.tint
+    Box(
+        Modifier
+            .offset { androidx.compose.ui.unit.IntOffset((lerpF(start.left, end.left) - hostPos.x).toInt(), (lerpF(start.top, end.top) - hostPos.y).toInt()) }
+            .size(with(d) { lerpF(start.width, end.width).toDp() }, with(d) { lerpF(start.height, end.height).toDp() })
+            .shadow(12.dp, shape, ambientColor = tint, spotColor = tint)
+            .clip(shape)
+            .background(if (dark) Color(0xFF15110D) else Color.White.copy(alpha = 0.9f))
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tint.copy(alpha = 0.2f + 0.18f * k), tint.copy(alpha = 0.3f - 0.24f * k))))
+            .border(1.dp, tint.copy(alpha = 0.45f), shape),
+    ) {
+        // The icon moves from the tile's centre-top to the banner's left edge, the name from under
+        // it to beside it, growing from the tile's label size to the banner's title size.
+        Box(
+            Modifier.align(androidx.compose.ui.BiasAlignment(lerpF(0f, -1f), lerpF(-0.42f, 0f)))
+                .padding(start = (10f * k).dp)
+                .size(38.dp).clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color.White, 0.25f), tint))),
+            contentAlignment = Alignment.Center,
+        ) { BadgeGlyph(badge, 20.dp) }
+        Text(
+            badge.label,
+            color = Ink,
+            fontSize = lerpF(12.5f, 20f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            modifier = Modifier.align(androidx.compose.ui.BiasAlignment(lerpF(0f, -1f), lerpF(0.62f, 0f))).padding(start = (60f * k).dp),
+        )
+    }
 }
 
 internal val LocalHeaderBadge = androidx.compose.runtime.compositionLocalOf<HeaderBadge?> { null }
@@ -501,27 +619,46 @@ internal fun PageHeader(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) Text("←", color = Ink, fontSize = 24.sp, modifier = Modifier.clip(CircleShape).clickable(onClick = back).padding(12.dp))
-        else Spacer(Modifier.width(8.dp))
-        val badge = LocalHeaderBadge.current
-        if (badge != null) {
-            // Local's round shortcut lands here as the page's title: the circle in its own colour, no text.
-            Box(Modifier.weight(1f)) {
-                Box(
-                    Modifier.size(44.dp)
-                        .onGloballyPositioned { badge.bounds = it.boundsInWindow() }
-                        .graphicsLayer { alpha = if (badge.arrived) 1f else 0f }
-                        .clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Brush.radialGradient(
-                            listOf(androidx.compose.ui.graphics.lerp(badge.tint, Color.White, 0.25f), badge.tint),
-                            center = androidx.compose.ui.geometry.Offset(15f, 14f), radius = 70f * 1.5f,
-                        ))
-                        .semantics { contentDescription = title },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    androidx.compose.material3.Icon(badge.icon, contentDescription = null, tint = Color(0xFF10161A), modifier = Modifier.size(24.dp))
+        if (back != null) {
+            Box(Modifier.padding(start = 8.dp, end = 12.dp)) {
+                GlassCircleButton("Back", size = 42.dp, onClick = back) {
+                    androidx.compose.material3.Icon(io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons.ArrowBack, null, tint = Ink, modifier = Modifier.size(20.dp))
                 }
             }
+        } else {
+            Spacer(Modifier.width(8.dp))
+        }
+        val badge = LocalHeaderBadge.current
+        val flying = LocalTileFlight.current?.start != null
+        if (badge != null) {
+            // A My Music section page: its tile's icon and colour on a small banner, the same card
+            // for every section (Songs, Albums, Artists, Genres, Playlists, Favourites, Folders).
+            val shape = RoundedCornerShape(22.dp)
+            Row(
+                Modifier.weight(1f).height(56.dp)
+                    .onGloballyPositioned { badge.bounds = it.boundsInWindow() }
+                    .graphicsLayer { alpha = if (flying) 0f else 1f }
+                    .shadow(12.dp, shape, ambientColor = badge.tint, spotColor = badge.tint)
+                    .clip(shape)
+                    .background(if (LocalRadioTheme.current.dark) Color(0xFF15110D) else Color.White.copy(alpha = 0.75f))
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(badge.tint.copy(alpha = 0.38f), badge.tint.copy(alpha = 0.06f))))
+                    .border(1.dp, badge.tint.copy(alpha = 0.45f), shape)
+                    .semantics { contentDescription = title }
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(38.dp).clip(CircleShape).background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.lerp(badge.tint, Color.White, 0.25f), badge.tint)),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BadgeGlyph(badge, 20.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(title.replaceFirstChar { it.uppercase() }, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.width(8.dp))
         } else {
             Text(title.replaceFirstChar { it.uppercase() }, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
@@ -641,7 +778,21 @@ private fun LocalMusicPage(
     val loadedSongs = songs
     if (showVybe && loadedSongs != null) {
         androidx.activity.compose.BackHandler { showVybe = false }
-        VybePage(loadedSongs, player, bottomPadding) { showVybe = false }
+        // The same coloured banner as the other My Music pages, with the Vybe tile's boombox.
+        val vybeBadge =
+            remember {
+                HeaderBadge("Vybe", null, Color(0xFFFF9A6B)) { c ->
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(io.github.anshuly315.gunjan.radio.R.drawable.ic_vybe_boombox),
+                        null,
+                        tint = c,
+                        modifier = Modifier.size(width = 20.dp, height = 14.dp),
+                    )
+                }
+            }
+        androidx.compose.runtime.CompositionLocalProvider(LocalHeaderBadge provides vybeBadge) {
+            VybePage(loadedSongs, player, bottomPadding) { showVybe = false }
+        }
         return
     }
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
@@ -712,33 +863,7 @@ private fun LocalMusicPage(
             },
             sortMenu = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                // VYBE, erhu's on-device "describe what you want to hear", with erhu's boombox icon.
-                Row(
-                    Modifier.glass(RoundedCornerShape(50)).clickable { showVybe = true }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.ui.res.painterResource(io.github.anshuly315.gunjan.radio.R.drawable.ic_vybe_boombox),
-                        contentDescription = null,
-                        tint = Ink,
-                        modifier = Modifier.size(width = 18.dp, height = 12.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("Vybe", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Folders", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                    // Tap opens the Folders page; a long press opens the folder picker as before.
-                    modifier =
-                        Modifier
-                            .glass(RoundedCornerShape(50))
-                            .combinedClickable(
-                                onClick = { LocalNav.request.value = LocalNavTarget.Folders },
-                                onLongClick = { foldersOpen = true },
-                            ).padding(horizontal = 14.dp, vertical = 8.dp),
-                )
-                Spacer(Modifier.width(8.dp))
+                // Vybe and Folders are tiles on the My Music grid now; only Sort stays up here.
                 Box {
                     Row(
                         Modifier.glass(RoundedCornerShape(50)).clickable { sortOpen = true }.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -773,12 +898,8 @@ internal fun LocalArt(
     modifier: Modifier,
     corner: androidx.compose.ui.unit.Dp = 14.dp,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val res = remember(song.id) { io.github.anshuly315.gunjan.radio.data.FallbackArt.songResFor(context, song.albumId.toString()) }
     Box(modifier.clip(RoundedCornerShape(corner)).background(Surface)) {
-        val fallback: @Composable () -> Unit = {
-            if (res != 0) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        }
+        val fallback: @Composable () -> Unit = { MonogramArt(song.title, song.title, station = false, artist = song.artist) }
         coil3.compose.SubcomposeAsyncImage(
             model = song.albumArt,
             contentDescription = null,

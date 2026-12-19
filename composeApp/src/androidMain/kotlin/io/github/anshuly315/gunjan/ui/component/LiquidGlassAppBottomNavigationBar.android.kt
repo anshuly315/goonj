@@ -74,8 +74,10 @@ private const val TAG = "LiquidGlassAppBottomNavigationBar"
 private const val BAR_SPRING_DAMPING = 0.62f
 private const val BAR_SPRING_STIFFNESS = 320f
 private val BarEdgePadding = 16.dp
-private val SearchGap = 12.dp
-private val SearchSize = 56.dp
+// Khoj replaced the Search circle: search now sits at the top of each tab, so the bar holds just
+// the three tabs. The slot stays in the layout at zero size so both shapes keep their constraints.
+private val SearchGap = 0.dp
+private val SearchSize = 0.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -176,6 +178,17 @@ actual fun LiquidGlassAppBottomNavigationBar(
         currentBackStackEntry?.destination?.let { current ->
             Logger.d(TAG, "LiquidGlassAppBottomNavigationBar: current route: ${current.route}")
             isInSearchDestination = current.hasRoute(SearchDestination::class)
+            // Follow the page actually on screen. Back from Radio to My Music left the bar still
+            // pointing at Radio, so neither tab looked selected.
+            val shown =
+                bottomNavScreens.firstOrNull { screen ->
+                    current.hierarchy.any { it.hasRoute(screen.destination::class) }
+                }?.let {
+                    // Mix and Library open from the YouTube page, so that tab stays lit for them.
+                    if (it == BottomNavScreen.MixForYou || it == BottomNavScreen.Library) BottomNavScreen.Home else it
+                }
+            // Khoj is not a tab: the one it was opened from stays lit, so the folded bar leads back there.
+            if (shown != null && shown != BottomNavScreen.Search && shown.ordinal != selectedIndex) selectedIndex = shown.ordinal
         }
     }
 
@@ -340,7 +353,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                         .neighbourPull({ pull.value }, 1f),
                 contentAlignment = Alignment.Center,
             ) {
-                if (liquidGlass) {
+                if (ShowSearchCircle && liquidGlass) {
                     Box(
                         modifier =
                             Modifier
@@ -361,7 +374,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
                     ) {
                         SearchSettingsIcon(searchSettings.showSettings)
                     }
-                } else {
+                } else if (ShowSearchCircle) {
                     FlatSearchButton(
                         selected = selectedIndex == BottomNavScreen.Search.ordinal,
                         searchSettings = searchSettings,
@@ -415,7 +428,7 @@ private fun decoupledConstraints(
                 end.linkTo(parent.end, margin = BarEdgePadding)
                 top.linkTo(toolbar.top)
                 bottom.linkTo(toolbar.bottom)
-                width = Dimension.value(CollapsedBarSize)
+                width = Dimension.value(if (ShowSearchCircle) CollapsedBarSize else 0.dp)
                 height = Dimension.value(CollapsedBarSize)
             }
             constrain(miniPlayer) {
@@ -455,6 +468,8 @@ private fun decoupledConstraints(
             }
         }
     }
+
+private const val ShowSearchCircle = false
 
 private val PULL_LIFT = 28.dp
 private const val PULL_IN_MS = 190

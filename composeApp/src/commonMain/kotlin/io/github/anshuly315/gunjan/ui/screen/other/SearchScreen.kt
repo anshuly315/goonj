@@ -184,6 +184,7 @@ fun SearchScreen(
     searchViewModel: SearchViewModel = koinInject(),
     sharedViewModel: SharedViewModel = koinInject(),
     navController: NavController,
+    initialQuery: String = "",
 ) {
     val uriHandler = LocalUriHandler.current
     val focusManager = LocalFocusManager.current
@@ -202,6 +203,16 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
 
     var isFocused by rememberSaveable { mutableStateOf(false) }
+
+    // Opened from Khoj with a query: run it straight away.
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank() && !isSearchSubmitted) {
+            searchText = initialQuery
+            isSearchSubmitted = true
+            searchViewModel.insertSearchHistory(initialQuery)
+            searchViewModel.searchAll(initialQuery)
+        }
+    }
 
     val isSearchPanelVisible =
         searchUIType == SearchUIType.SEARCH_HISTORY || searchUIType == SearchUIType.SEARCH_SUGGESTIONS
@@ -669,35 +680,14 @@ fun SearchScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            // Breathing room on both sides of this block: above it
-                                            // sits the floating search bar, below it the tile grid.
-                                            .padding(top = 36.dp, bottom = 20.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.everything_you_need),
-                                        style = typo().titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Text(
-                                        text = stringResource(Res.string.search_for_songs_artists_albums_playlists_and_more),
-                                        style = typo().bodyMedium,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    SimpMusicChartButton(
-                                        modifier = Modifier.padding(top = 10.dp),
-                                    ) {
-                                        uriHandler.openUri("https://chart.simpmusic.org")
-                                    }
-                                }
+                                // The banner every tab opens with, in Search's own colour. The old
+                                // centred heading and the link out to a third-party chart site are gone.
+                                io.github.anshuly315.gunjan.ui.component.TabTitle(
+                                    title = "Search",
+                                    summary = stringResource(Res.string.search_for_songs_artists_albums_playlists_and_more),
+                                    accent = Color(0xFF3FBFA3),
+                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                                )
                             }
                             mood.sections.forEachIndexed { index, section ->
                                 // First section runs straight on from the header block above it,

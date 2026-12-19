@@ -1680,10 +1680,10 @@ private val CARDS_SWITCH_SIZE = 34.dp
 private val CARDS_MIN_HEIGHT = 180.dp
 
 /**
- * The front card's share of the page width. erhu draws its card at 80% with the title inside it;
- * here the title row lives below the cards, so the card is the artwork alone and can take more.
+ * The front card's share of the page width. 0.9 left only a sliver of the cards either side; at
+ * 0.76 the previous and next cards show clearly beside it, as in erhu's carousel.
  */
-private const val CARDS_FRONT_WIDTH_FRACTION = 0.9f
+private const val CARDS_FRONT_WIDTH_FRACTION = 0.76f
 
 /** Share of a landscape page the cards take; the controls get the rest. */
 private const val CARDS_LANDSCAPE_FRACTION = 0.46f

@@ -71,7 +71,7 @@ enum class AppFont(
     val key: String,
     val label: String,
 ) {
-    LOOK("LOOK", "Follow App look"),
+    LOOK("LOOK", "Match the style"),
     SYSTEM("SYSTEM", "System font"),
     INTER("INTER", "Inter"),
     MANROPE("MANROPE", "Manrope"),
@@ -116,6 +116,19 @@ internal fun appFontFamily(font: AppFont): FontFamily? =
         AppFont.SORA -> threeCuts(Res.font.sora_400, Res.font.sora_600, Res.font.sora_700)
         AppFont.HIND -> threeCuts(Res.font.hind_400, Res.font.hind_600, Res.font.hind_700)
         AppFont.LORA -> threeCuts(Res.font.lora_400, Res.font.lora_600, Res.font.lora_700)
+    }
+
+/**
+ * The face for the three source tabs' labels (My Music, Radio, YouTube). It is deliberately not the
+ * app's own type, so the navigation reads as its own element: Space Grotesk, or Sora when the user
+ * has set the whole app in Space Grotesk. Both SIL OFL 1.1, already bundled.
+ */
+@Composable
+fun tabLabelFontFamily(): FontFamily =
+    if (LocalAppFont.current == AppFont.SPACE_GROTESK) {
+        threeCuts(Res.font.sora_400, Res.font.sora_600, Res.font.sora_700)
+    } else {
+        threeCuts(Res.font.space_grotesk_400, Res.font.space_grotesk_600, Res.font.space_grotesk_700)
     }
 
 /** Regular for Normal and Medium, SemiBold for SemiBold, Bold for Bold and heavier. */

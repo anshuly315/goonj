@@ -36,6 +36,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.clickable
+import io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons
+import io.github.anshuly315.gunjan.radio.ui.icons.MoreHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +62,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.anshuly315.gunjan.radio.data.RadioStation
+import io.github.anshuly315.gunjan.radio.ui.icons.MusicNote
+import io.github.anshuly315.gunjan.radio.ui.icons.Audiotrack
+import io.github.anshuly315.gunjan.radio.ui.icons.Album
+import io.github.anshuly315.gunjan.radio.ui.icons.Category
+import io.github.anshuly315.gunjan.radio.ui.icons.Artist
+import io.github.anshuly315.gunjan.radio.ui.icons.AlbumOutline
+import io.github.anshuly315.gunjan.radio.ui.icons.Info
+import io.github.anshuly315.gunjan.radio.ui.icons.GraphicEq
+import io.github.anshuly315.gunjan.radio.ui.icons.Piano
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import io.github.anshuly315.gunjan.radio.data.RadioStore
 
 internal fun shareStation(
@@ -84,29 +100,83 @@ internal fun rememberPrefLevel(key: String, default: Int): Pair<androidx.compose
     return state to set
 }
 
-/** Artwork for a genre, language or country list entry: the bundled genre picture, with the country code on it. */
+/**
+ * Artwork for a genre, language or country list entry, in the same neon glow as the station
+ * placeholders (colours picked from the name), with one clear mark in a lit disc: the flag for a
+ * country, a letter of the language's own script, or the genre's symbol.
+ */
 @Composable
 internal fun FacetArt(name: String, code: String, kind: String, modifier: Modifier, corner: Dp) {
-    val context = LocalContext.current
-    val res = remember(name, kind) {
-        when (kind) {
-            "language" -> io.github.anshuly315.gunjan.radio.data.FallbackArt.resFor(context, name, language = name)
-            else -> io.github.anshuly315.gunjan.radio.data.FallbackArt.resFor(context, name, tags = name)
+    val dark = LocalRadioTheme.current.dark
+    if (kind == "country") {
+        // Just the flag, large, on a quiet glass tile.
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner))
+                .background(if (dark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.75f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            val side = minOf(maxWidth, maxHeight)
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            Text(flagOf(code), fontSize = with(d) { (side * 0.6f).toSp() })
+        }
+        return
+    }
+    val glow = remember(name) { io.github.anshuly315.gunjan.radio.data.Monogram.glowFor(name).map { Color(it) } }
+    val spots = remember(name) { io.github.anshuly315.gunjan.radio.data.Monogram.spotsFor(name) }
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).drawBehind { drawGlow(glow, spots, dark) },
+        contentAlignment = Alignment.Center,
+    ) {
+        val side = minOf(maxWidth, maxHeight)
+        val disc = side * 0.52f
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        Box(
+            Modifier.size(disc)
+                .shadow(14.dp, CircleShape, ambientColor = glow[0], spotColor = glow[0])
+                .clip(CircleShape)
+                .background(if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.7f))
+                .border(1.dp, Color.White.copy(alpha = if (dark) 0.35f else 0.95f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            val ink = if (dark) Color.White else Color(0xFF1D1712)
+            when (kind) {
+                "country" -> Text(flagOf(code), fontSize = with(d) { (disc * 0.5f).toSp() })
+                "language" -> Text(scriptLetter(name), color = ink, fontWeight = FontWeight.ExtraBold, fontSize = with(d) { (disc * 0.44f).toSp() })
+                else -> androidx.compose.material3.Icon(genreIcon(name), null, tint = ink, modifier = Modifier.size(disc * 0.48f))
+            }
         }
     }
-    Box(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(corner)).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF2B2F6E), Color(0xFF6A2C7E)))), contentAlignment = Alignment.Center) {
-        if (res != 0) {
-            androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(res), null, Modifier.fillMaxSize(),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            )
-        }
-        if (kind == "country") {
-            Text(
-                code.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                modifier = Modifier.background(Color(0x66000000), CircleShape).padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
+}
+
+/** A letter of the language's own script, so the tile says which language it is at a glance. */
+internal fun scriptLetter(language: String): String {
+    val l = language.lowercase()
+    val map = listOf(
+        "hindi" to "अ", "marathi" to "म", "nepali" to "न", "sanskrit" to "ॐ", "bengali" to "অ", "bangla" to "অ", "punjabi" to "ੳ",
+        "gujarati" to "અ", "tamil" to "த", "telugu" to "అ", "kannada" to "ಅ", "malayalam" to "അ", "odia" to "ଅ", "urdu" to "ا",
+        "arabic" to "ع", "persian" to "ف", "farsi" to "ف", "hebrew" to "א", "chinese" to "中", "mandarin" to "中", "cantonese" to "粵",
+        "japanese" to "あ", "korean" to "한", "thai" to "ก", "russian" to "Я", "ukrainian" to "Ї", "greek" to "Ω", "bulgarian" to "Ж",
+        "serbian" to "Ђ", "georgian" to "ა", "armenian" to "Ա", "vietnamese" to "Ư", "turkish" to "Ğ", "german" to "ß", "french" to "Ç",
+        "spanish" to "Ñ", "portuguese" to "Ã", "polish" to "Ł", "czech" to "Ř", "swedish" to "Å", "norwegian" to "Ø", "danish" to "Æ",
+        "icelandic" to "Þ", "hungarian" to "Ő", "romanian" to "Ș", "croatian" to "Ž", "dutch" to "IJ", "italian" to "È", "english" to "Aa",
+    )
+    return map.firstOrNull { l.contains(it.first) }?.second ?: language.trim().take(1).uppercase().ifEmpty { "Aa" }
+}
+
+/** The symbol for a genre tag. */
+internal fun genreIcon(tag: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val t = tag.lowercase()
+    val i = io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons
+    return when {
+        listOf("classical", "piano", "orchestra", "opera", "symphon", "baroque", "instrumental").any { it in t } -> i.Piano
+        listOf("electro", "dance", "house", "techno", "trance", "edm", "club", "dubstep", "synth").any { it in t } -> i.GraphicEq
+        listOf("news", "talk", "sport", "politic", "comedy", "podcast", "information").any { it in t } -> i.Info
+        listOf("rock", "metal", "punk", "grunge", "alternative", "indie").any { it in t } -> BadgeBolt
+        listOf("hip", "rap", "r&b", "rnb", "urban").any { it in t } -> i.Artist
+        listOf("world", "latin", "african", "folk", "ethnic", "international").any { it in t } -> i.Category
+        listOf("oldies", "80s", "90s", "70s", "60s", "classic", "retro").any { it in t } -> BadgeRadio
+        listOf("pop", "hits", "top", "chart").any { it in t } -> BadgeStar
+        else -> i.MusicNote
     }
 }
 
@@ -163,6 +233,7 @@ private fun <T> PinchCell(
     menu: @Composable (T, Boolean, () -> Unit) -> Unit,
     onClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    moreButton: Boolean = false,
 ) {
     var open by remember(t) { mutableStateOf(false) }
     val click = Modifier.combinedClickable(onClick = { onClick(i) }, onLongClick = { open = true })
@@ -175,6 +246,13 @@ private fun <T> PinchCell(
                     if (sub) Text(subtitle(t), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 trailing(t)
+                // The item menu on show, not only behind a long press most people never try.
+                if (moreButton) {
+                    Icon(
+                        LocalIcons.MoreHoriz, "More", tint = Muted,
+                        modifier = Modifier.clip(CircleShape).clickable { open = true }.padding(10.dp).size(20.dp),
+                    )
+                }
             }
         } else {
             Column(Modifier.fillMaxWidth().then(click)) {
@@ -204,6 +282,8 @@ internal fun <T> PinchCollection(
     trailing: @Composable (T) -> Unit = {},
     menu: @Composable (T, Boolean, () -> Unit) -> Unit = { _, _, _ -> },
     key: ((T) -> Any)? = null,
+    // A ⋮ button at the end of each list row that opens [menu]; off for collections without one.
+    moreButton: Boolean = false,
     onClick: (Int) -> Unit,
 ) {
     val l = level.intValue.coerceIn(0, LEVEL_MAX)
@@ -213,7 +293,7 @@ internal fun <T> PinchCollection(
     Box(Modifier.fillMaxSize().pinchLevel(level, onLevel)) {
         @Composable
         fun cell(i: Int, t: T, artSize: Dp?, corner: Dp, sub: Boolean, row: Boolean) =
-            PinchCell(i, t, l, artSize, corner, sub, row, title, subtitle, art, trailing, menu, onClick)
+            PinchCell(i, t, l, artSize, corner, sub, row, title, subtitle, art, trailing, menu, onClick, moreButton = moreButton)
         when (l) {
             0 ->
                 LazyVerticalGrid(GridCells.Fixed(scaledColumns(2, cols)), contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)) {
@@ -258,6 +338,7 @@ internal fun <T> androidx.compose.foundation.lazy.LazyListScope.pinchItems(
     trailing: @Composable (T) -> Unit = {},
     menu: @Composable (T, Boolean, () -> Unit) -> Unit = { _, _, _ -> },
     columnScale: Float = 1f,
+    moreButton: Boolean = false,
     onClick: (Int) -> Unit,
 ) {
     val l = level.coerceIn(0, LEVEL_MAX)
@@ -265,9 +346,9 @@ internal fun <T> androidx.compose.foundation.lazy.LazyListScope.pinchItems(
         1, 2, 3 ->
             itemsIndexed(items) { i, t ->
                 when (l) {
-                    1 -> PinchCell(i, t, l, null, 0.dp, true, true, title, subtitle, art, trailing, menu, onClick)
-                    2 -> PinchCell(i, t, l, 44.dp, 10.dp, true, true, title, subtitle, art, trailing, menu, onClick)
-                    else -> PinchCell(i, t, l, 84.dp, 14.dp, true, true, title, subtitle, art, trailing, menu, onClick)
+                    1 -> PinchCell(i, t, l, null, 0.dp, true, true, title, subtitle, art, trailing, menu, onClick, moreButton = moreButton)
+                    2 -> PinchCell(i, t, l, 44.dp, 10.dp, true, true, title, subtitle, art, trailing, menu, onClick, moreButton = moreButton)
+                    else -> PinchCell(i, t, l, 84.dp, 14.dp, true, true, title, subtitle, art, trailing, menu, onClick, moreButton = moreButton)
                 }
             }
         else -> {
@@ -280,9 +361,9 @@ internal fun <T> androidx.compose.foundation.lazy.LazyListScope.pinchItems(
                 ) {
                     idx.forEach { i ->
                         if (l == 0) {
-                            PinchCell(i, items[i], l, null, 0.dp, false, true, title, subtitle, art, trailing, menu, onClick, Modifier.weight(1f))
+                            PinchCell(i, items[i], l, null, 0.dp, false, true, title, subtitle, art, trailing, menu, onClick, Modifier.weight(1f), moreButton = moreButton)
                         } else {
-                            PinchCell(i, items[i], l, null, if (l == 4) 14.dp else 20.dp, true, false, title, subtitle, art, trailing, menu, onClick, Modifier.weight(1f))
+                            PinchCell(i, items[i], l, null, if (l == 4) 14.dp else 20.dp, true, false, title, subtitle, art, trailing, menu, onClick, Modifier.weight(1f), moreButton = moreButton)
                         }
                     }
                     repeat(per - idx.size) { Spacer(Modifier.weight(1f)) }
@@ -342,3 +423,15 @@ internal fun gridColumnScale(): Float =
     (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 400f).coerceAtLeast(1f)
 
 internal fun scaledColumns(base: Int, scale: Float): Int = (base * scale).toInt().coerceAtLeast(base)
+
+/** Material Symbols Rounded (filled) glyphs for the genre badges, drawn from their SVG path data. */
+private fun symbol(name: String, path: String): androidx.compose.ui.graphics.vector.ImageVector =
+    androidx.compose.ui.graphics.vector.ImageVector.Builder(name, 24.dp, 24.dp, 960f, 960f)
+        .addGroup(translationY = 960f)
+        .addPath(androidx.compose.ui.graphics.vector.PathParser().parsePathString(path).toNodes(), fill = androidx.compose.ui.graphics.SolidColor(Color.Black))
+        .clearGroup()
+        .build()
+
+private val BadgeBolt by lazy { symbol("Bolt", "M360-360H236q-24 0-35.5-21.5T203-423l299-430q10-14 26-19.5t33 .5q17 6 25 21t6 32l-32 259h155q26 0 36.5 23t-6.5 43L416-100q-11 13-27 17t-31-3q-15-7-23.5-21.5T328-139l32-221Z") }
+private val BadgeRadio by lazy { symbol("Radio", "M160-80q-33 0-56.5-23.5T80-160v-534l523-213q14-5 27.5.5T649-887q5 14-.5 27.5T629-841L332-720h468q33 0 56.5 23.5T880-640v480q0 33-23.5 56.5T800-80H160Zm231-149q29-29 29-71t-29-71q-29-29-71-29t-71 29q-29 29-29 71t29 71q29 29 71 29t71-29ZM160-520h480v-40q0-17 11.5-28.5T680-600q17 0 28.5 11.5T720-560v40h80v-120H160v120Z") }
+private val BadgeStar by lazy { symbol("Star", "M480-269 314-169q-11 7-23 6t-21-8q-9-7-14-17.5t-2-23.5l44-189-147-127q-10-9-12.5-20.5T140-571q4-11 12-18t22-9l194-17 75-178q5-12 15.5-18t21.5-6q11 0 21.5 6t15.5 18l75 178 194 17q14 2 22 9t12 18q4 11 1.5 22.5T809-528L662-401l44 189q3 13-2 23.5T690-171q-9 7-21 8t-23-6L480-269Z") }

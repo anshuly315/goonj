@@ -15,6 +15,7 @@ import io.github.anshuly315.gunjan.radio.ui.icons.Album
 import io.github.anshuly315.gunjan.radio.ui.icons.Person
 import io.github.anshuly315.gunjan.radio.ui.icons.Folder
 import androidx.compose.material3.Icon
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -142,10 +143,11 @@ internal fun LocalHome(
     val favIds by library.favourites.collectAsState()
     val playlists by library.playlists.collectAsState()
     val stack = remember { mutableStateListOf<LPage>(LPage.Home) }
+    val lastDepth = remember { androidx.compose.runtime.mutableIntStateOf(1) }
     val page = stack.last()
     // The tapped shortcut's circle (window bounds), flying up to become the next page's header.
-    var fly by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val badge = remember(page) { headerBadgeFor(page)?.also { it.arrived = fly == null } }
+    val flight = remember { TileFlight() }
+    val badge = remember(page) { headerBadgeFor(page) }
     var hostPos by remember { mutableStateOf(Offset.Zero) }
     BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
     // "Go to album / artist / folder" from the Now Playing menu lands here.
@@ -194,20 +196,44 @@ internal fun LocalHome(
     // Each kind of list keeps its own pinch level: songs read well as a list, albums as a grid.
     val level = remember { mutableIntStateOf(viewPrefs.getInt("level", 2).coerceIn(0, LEVEL_MAX)) }
     fun setLevel(l: Int) { level.intValue = l; viewPrefs.edit().putInt("level", l).apply() }
+    // Every section page opens in the same grid (pinch to change it, which is remembered per page).
     val albumLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_albums", 4).coerceIn(0, LEVEL_MAX)) }
     fun setAlbumLevel(l: Int) { albumLevel.intValue = l; viewPrefs.edit().putInt("level_albums", l).apply() }
-    val artistLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_artists", 3).coerceIn(0, LEVEL_MAX)) }
+    val artistLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_artists", 4).coerceIn(0, LEVEL_MAX)) }
     fun setArtistLevel(l: Int) { artistLevel.intValue = l; viewPrefs.edit().putInt("level_artists", l).apply() }
     val playlistLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_playlists", 4).coerceIn(0, LEVEL_MAX)) }
     fun setPlaylistLevel(l: Int) { playlistLevel.intValue = l; viewPrefs.edit().putInt("level_playlists", l).apply() }
-    val folderLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_folders", 2).coerceIn(0, LEVEL_MAX)) }
+    val folderLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_folders", 4).coerceIn(0, LEVEL_MAX)) }
     fun setFolderLevel(l: Int) { folderLevel.intValue = l; viewPrefs.edit().putInt("level_folders", l).apply() }
-    val genreLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_genres", 2).coerceIn(0, LEVEL_MAX)) }
+    val genreLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_genres", 4).coerceIn(0, LEVEL_MAX)) }
     fun setGenreLevel(l: Int) { genreLevel.intValue = l; viewPrefs.edit().putInt("level_genres", l).apply() }
 
     ProvideLocalDeleter(library, { ids -> player.removeFromQueue(ids); onDeleted(ids) }) {
-    CompositionLocalProvider(LocalActionsLocal provides actions, LocalHeaderBadge provides badge) {
+    CompositionLocalProvider(LocalActionsLocal provides actions, LocalHeaderBadge provides badge, LocalTileFlight provides flight) {
     Box(Modifier.fillMaxSize().onGloballyPositioned { hostPos = it.positionInWindow() }) {
+    // One transition for every section page: forward slides in from the right with a fade, back
+    // returns the other way, the same whether it is Songs, Albums or Folders.
+    val depth = stack.size
+    androidx.compose.animation.AnimatedContent(
+        targetState = page,
+        modifier = Modifier.unfurl(flight),
+        transitionSpec = {
+            if (flight.start != null) {
+                return@AnimatedContent androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
+                    .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)))
+            }
+            val forward = depth >= lastDepth.intValue
+            val dir = if (forward) 1 else -1
+            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(280)) { it / 6 * dir })
+                .togetherWith(
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
+                        androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(280)) { -it / 8 * dir },
+                )
+        },
+        label = "localPage",
+    ) { page ->
+    SideEffect { lastDepth.intValue = depth }
     when (page) {
         LPage.Home -> {
             // Pinching anywhere on Local home switches the Tracks section's view (same level as the
@@ -215,9 +241,12 @@ internal fun LocalHome(
             val columnScale = gridColumnScale()
             LazyColumn(Modifier.fillMaxSize().pinchLevel(level, ::setLevel), contentPadding = PaddingValues(bottom = bottomPadding)) {
                 item {
-                    PageHeader("Local", null) { sortMenu() }
-                    Box(Modifier.padding(horizontal = 20.dp)) { SearchBox(query, { query = it }, "Search songs, albums, artists") {} }
-                    Spacer(Modifier.height(12.dp))
+                    MyMusicTitle(remember(all, albums) { librarySummary(all, albums.size) }) { sortMenu() }
+                    // With Khoj at the top of the tab, library search lives there.
+                    if (LocalKhojBar.current == null) {
+                        Box(Modifier.padding(horizontal = 20.dp)) { SearchBox(query, { query = it }, "Search songs, albums, artists") {} }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
                 if (query.isNotBlank()) {
                     val q = query.trim().lowercase()
@@ -226,20 +255,54 @@ internal fun LocalHome(
                     itemsIndexed(hits) { i, s -> SongRow(s, library, favIds, playlists, hits, onClick = { play(hits, i, "Search") }) }
                     return@LazyColumn
                 }
-                if (mixes.isNotEmpty()) item { MixHero(mixes, onOpen = { go(LPage.Mix(it.key)) }, onPlay = { play(it.songs, 0, it.title) }) }
+                if (recent.isNotEmpty()) item {
+                    LastPlayedCard(recent.first(), onPlay = { play(recent, 0, "Recently played") }, onShuffleAll = { play(all.shuffled(), 0, "My music") })
+                    Spacer(Modifier.height(20.dp))
+                }
                 item {
-                    val shortcuts = buildList {
-                        add(Shortcut("Songs", LocalIcons.Audiotrack, LocalIcons.Audiotrack, Color(0xFF6EE7C8)) { r -> fly = r; go(LPage.Songs) })
-                        add(Shortcut("Albums", LocalIcons.AlbumOutline, LocalIcons.Album, Color(0xFFFFB86B)) { r -> fly = r; go(LPage.Albums) })
-                        add(Shortcut("Artists", LocalIcons.ArtistOutline, LocalIcons.Artist, Color(0xFF8EC5FF)) { r -> fly = r; go(LPage.Artists) })
-                        // Folders lives on the Folders pill at the top (tap: this page, long press: the picker).
-                        if (genres.isNotEmpty()) add(Shortcut("Genres", LocalIcons.Piano, LocalIcons.Piano, Color(0xFFC9A2FF)) { r -> fly = r; go(LPage.Genres) })
-                        add(Shortcut("Playlists", LocalIcons.PlaylistPlay, LocalIcons.PlaylistPlay, Color(0xFF7FD6A5)) { r -> fly = r; go(LPage.Playlists) })
-                        add(Shortcut("Favourites", LocalIcons.FavoriteBorder, LocalIcons.Favorite, Color(0xFFFF8FB1)) { r -> fly = r; go(LPage.Favourites) })
-                        // VYBE is a pill beside Folders and Sort at the top, as in erhu.
-                    }
-                    ShortcutGrid(shortcuts)
+                    // The same glass tile grid as Radio's, each section in its own colour.
+                    QuickTileGrid(
+                        buildList {
+                            add(QuickTile("Songs", Color(0xFF6EE7C8), IconGlyph(LocalIcons.Audiotrack)) { go(LPage.Songs) })
+                            add(QuickTile("Albums", Color(0xFFFFB86B), IconGlyph(LocalIcons.Album)) { go(LPage.Albums) })
+                            add(QuickTile("Artists", Color(0xFF8EC5FF), IconGlyph(LocalIcons.Artist)) { go(LPage.Artists) })
+                            if (genres.isNotEmpty()) add(QuickTile("Genres", Color(0xFFC9A2FF), IconGlyph(LocalIcons.Piano)) { go(LPage.Genres) })
+                            add(QuickTile("Playlists", Color(0xFF7FD6A5), IconGlyph(LocalIcons.PlaylistPlay)) { go(LPage.Playlists) })
+                            add(QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(LocalIcons.Favorite)) { go(LPage.Favourites) })
+                            // Tap opens the Folders page; a long press opens the folder picker, as the old pill did.
+                            add(QuickTile("Folders", Color(0xFFFFD36B), IconGlyph(LocalIcons.Folder), onLongClick = onChooseFolders) { go(LPage.Folders) })
+                            add(
+                                QuickTile("Vybe", Color(0xFFFF9A6B), { c ->
+                                    Icon(androidx.compose.ui.res.painterResource(io.github.anshuly315.gunjan.radio.R.drawable.ic_vybe_boombox), null, tint = c, modifier = Modifier.size(width = 20.dp, height = 14.dp))
+                                }) { onVybe() },
+                            )
+                        },
+                    )
+                    Spacer(Modifier.height(24.dp))
+                }
+                if (mixes.isNotEmpty()) item {
+                    Heading("Made for you")
+                    MixHero(mixes, onOpen = { go(LPage.Mix(it.key)) }, onPlay = { play(it.songs, 0, it.title) })
                     Spacer(Modifier.height(16.dp))
+                }
+                if (recent.size > 1) item {
+                    Shelf("Jump back in", { go(LPage.Recent) }) {
+                        itemsIndexed(recent.take(15)) { i, s ->
+                            Tile({ LocalArt(s, Modifier.fillMaxWidth().aspectRatio(1f), 18.dp) }, s.title, s.artist, { o, c -> SongMenu(s, o, c, library, favIds, playlists, recent) }, onClick = { play(recent, i, "Recently played") })
+                        }
+                    }
+                }
+                if (artists.isNotEmpty()) item {
+                    val top = remember(artists, recent) { artists.sortedByDescending { a -> a.songs.sumOf { stats.count(it.id) } * 1000 + a.songs.size }.take(15) }
+                    Heading("Your artists") { go(LPage.Artists) }
+                    ArtistCircles(top) { go(LPage.Artist(it.name)) }
+                    Spacer(Modifier.height(22.dp))
+                }
+                val mostPlayed = all.map { it to stats.count(it.id) }.filter { it.second > 0 }.sortedByDescending { it.second }.take(5)
+                if (mostPlayed.isNotEmpty()) item {
+                    Heading("Most played")
+                    MostPlayedCard(mostPlayed, onPlay = { i -> play(mostPlayed.map { it.first }, i, "Most played") })
+                    Spacer(Modifier.height(22.dp))
                 }
                 item {
                     Shelf("Playlists", { go(LPage.Playlists) }) {
@@ -253,24 +316,10 @@ internal fun LocalHome(
                         items(newest, key = { it.albumId }) { a -> AlbumTile(a, Modifier.width(140.dp), { o, c -> GroupMenu(o, c, a.songs, a.title, library, playlists, ::play, subtitle = a.artist, artist = a.artist) }) { go(LPage.Album(a.albumId)) } }
                     }
                 }
-                if (artists.isNotEmpty()) item {
-                    Shelf("Artists", { go(LPage.Artists) }) {
-                        items(artists.take(15), key = { it.name }) { a ->
-                            Tile({ LocalArt(a.songs.first(), Modifier.fillMaxWidth().aspectRatio(1f), 70.dp) }, a.name, "${songsLabel(a.songs.size)}", { o, c -> GroupMenu(o, c, a.songs, a.name, library, playlists, ::play) }, onClick = { go(LPage.Artist(a.name)) })
-                        }
-                    }
-                }
                 if (folders.isNotEmpty()) item {
                     Shelf("Folders", { go(LPage.Folders) }) {
                         items(folders.sortedByDescending { it.songs.size }.take(15), key = { it.path }) { f ->
                             Tile({ LocalArt(f.songs.first(), Modifier.fillMaxWidth().aspectRatio(1f), 14.dp) }, f.name, "${songsLabel(f.songs.size)}", { o, c -> GroupMenu(o, c, f.songs, f.name, library, playlists, ::play, subtitle = "/" + f.path, folder = f.path) }, onClick = { go(LPage.Folder(f.path)) })
-                        }
-                    }
-                }
-                if (recent.isNotEmpty()) item {
-                    Shelf("Recently played", { go(LPage.Recent) }) {
-                        itemsIndexed(recent.take(15)) { i, s ->
-                            Tile({ LocalArt(s, Modifier.fillMaxWidth().aspectRatio(1f), 14.dp) }, s.title, s.artist, { o, c -> SongMenu(s, o, c, library, favIds, playlists, recent) }, onClick = { play(recent, i, "Recently played") })
                         }
                     }
                 }
@@ -283,8 +332,9 @@ internal fun LocalHome(
                 }
                 val sorted = sorter(all)
                 item {
-                    Heading("Tracks")
-                    TrackActions(sorted, "My music", ::play)
+                    Heading("All songs · ${songsLabel(sorted.size)}")
+                    PlayShuffleButtons(onPlay = { play(sorted, 0, "My music") }, onShuffle = { play(sorted.shuffled(), 0, "My music") })
+                    Spacer(Modifier.height(12.dp))
                 }
                 pinchItems(
                     items = sorted,
@@ -295,6 +345,7 @@ internal fun LocalHome(
                     trailing = { s -> if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 8.dp)) },
                     menu = { s, open, close -> SongMenu(s, open, close, library, favIds, playlists, sorted) },
                     columnScale = columnScale,
+                    moreButton = true,
                     onClick = { i -> play(sorted, i, "My music") },
                 )
             }
@@ -303,7 +354,7 @@ internal fun LocalHome(
             val sorted = sorter(all)
             SongListPage("Songs", "${songsLabel(all.size)}", sorted, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "My music")
         }
-        LPage.Favourites -> SongListPage("Favourites", "${songsLabel(favourites.size)}", favourites, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Favourites", emptyText = "Tap ♡ on a song to keep it here.")
+        LPage.Favourites -> SongListPage("Favourites", "${songsLabel(favourites.size)}", favourites, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Favourites", emptyTitle = "No favourites yet", emptyText = "Tap ♡ on any song, here or in the player, and it lands on this page.", emptyIcon = LocalIcons.Favorite, emptyTint = Color(0xFFFF8FB1))
         LPage.Recent -> SongListPage("Recently played", "${songsLabel(recent.size)}", recent, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Recently played")
         is LPage.Mix -> {
             val m = mixes.firstOrNull { it.key == page.key }
@@ -354,6 +405,16 @@ internal fun LocalHome(
                 PageHeader("Playlists", ::back) {
                     Text("+ New", color = Mint, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { creating = true }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
+                if (playlists.isEmpty()) {
+                    EmptyState(
+                        icon = LocalIcons.PlaylistAdd,
+                        tint = Color(0xFF7FD6A5),
+                        title = "No playlists yet",
+                        text = "Make one here, or add songs to a playlist from any song's ⋮ menu.",
+                        action = "Create playlist",
+                        onAction = { creating = true },
+                    )
+                }
                 PinchCollection(
                     items = playlists, level = playlistLevel, bottomPadding = bottomPadding, onLevel = ::setPlaylistLevel,
                     title = { it.name }, subtitle = { "${songsLabel(it.songIds.size)}" },
@@ -403,30 +464,8 @@ internal fun LocalHome(
             SongListPage(page.name, "${songsLabel(songs.size)}", songs, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, page.name, art = songs.firstOrNull())
         }
     }
-    val start = fly
-    val end = badge?.bounds
-    if (start != null && badge != null && end != null) {
-        val t = remember(start) { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(start) {
-            t.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.72f, stiffness = 170f))
-            badge.arrived = true
-            fly = null
-        }
-        val k = t.value
-        val x = start.left + (end.left - start.left) * k - hostPos.x
-        val y = start.top + (end.top - start.top) * k - hostPos.y
-        val w = start.width + (end.width - start.width) * k
-        val d = androidx.compose.ui.platform.LocalDensity.current
-        Box(
-            Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), y.toInt()) }
-                .size(with(d) { w.toDp() })
-                .clip(CircleShape)
-                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(lerp(badge.tint, Color.White, 0.25f), badge.tint), center = Offset(w * 0.35f, w * 0.3f), radius = w * 0.75f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(badge.icon, contentDescription = null, tint = Color(0xFF10161A), modifier = Modifier.size(with(d) { (w * 0.5f).toDp() }))
-        }
     }
+    TileFlightOverlay(flight, badge, hostPos)
     }
     }
     }
@@ -435,8 +474,8 @@ internal fun LocalHome(
 @Composable
 private fun Heading(text: String, more: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (more != null) Text("More →", color = Mint, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = more).padding(horizontal = 10.dp, vertical = 6.dp))
+        Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (more != null) Text("See all", color = Mint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = more).padding(horizontal = 10.dp, vertical = 6.dp))
     }
 }
 
@@ -452,7 +491,7 @@ private fun Shelf(title: String, onMore: () -> Unit, content: LazyListScope.() -
 @OptIn(ExperimentalFoundationApi::class)
 private fun Tile(art: @Composable () -> Unit, title: String, subtitle: String, menu: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> }, onClick: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.width(130.dp).clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
+    Column(Modifier.width(146.dp).clip(RoundedCornerShape(18.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
         menu(open) { open = false }
         art()
         Spacer(Modifier.height(6.dp))
@@ -681,6 +720,7 @@ private fun SongPinch(
             if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 8.dp))
         },
         menu = { s, open, close -> SongMenu(s, open, close, library, favIds, playlists, songs) { c -> extra(s, c) } },
+        moreButton = true,
         onClick = { i -> play(songs, i, queueName) },
     )
 }
@@ -701,6 +741,9 @@ private fun SongListPage(
     queueName: String,
     art: LocalSong? = null,
     emptyText: String = "Nothing here yet.",
+    emptyTitle: String = "Nothing here yet",
+    emptyIcon: androidx.compose.ui.graphics.vector.ImageVector = LocalIcons.Audiotrack,
+    emptyTint: Color = Color(0xFF6EE7C8),
     mixKey: String? = null,
     menu: (@Composable (Boolean, () -> Unit) -> Unit)? = null,
 ) {
@@ -720,7 +763,7 @@ private fun SongListPage(
             Text(subtitle, color = Muted, fontSize = 13.sp)
         }
         if (songs.isEmpty()) {
-            Text(emptyText, color = Muted, modifier = Modifier.padding(20.dp))
+            EmptyState(icon = emptyIcon, tint = emptyTint, title = emptyTitle, text = emptyText)
         } else {
             TrackActions(songs, queueName, play, showCount = false)
             Box(Modifier.weight(1f)) { SongPinch(songs, library, favIds, playlists, level, onLevel, bottomPadding, queueName, play) }
@@ -1110,6 +1153,7 @@ private fun headerBadgeFor(page: LPage): HeaderBadge? = when (page) {
     LPage.Genres -> HeaderBadge("Genres", LocalIcons.Piano, Color(0xFFC9A2FF))
     LPage.Playlists -> HeaderBadge("Playlists", LocalIcons.PlaylistPlay, Color(0xFF7FD6A5))
     LPage.Favourites -> HeaderBadge("Favourites", LocalIcons.Favorite, Color(0xFFFF8FB1))
+    LPage.Folders -> HeaderBadge("Folders", LocalIcons.Folder, Color(0xFFFFD36B))
     else -> null
 }
 
@@ -1220,5 +1264,48 @@ private fun ShortcutButton(sc: Shortcut, modifier: Modifier) {
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
         )
+    }
+}
+
+/**
+ * What an empty page shows: a lit disc with the page's icon, a short title, one line on how to fill
+ * it, and the button that does, when there is one. Replaces a lone grey sentence at the top.
+ */
+@Composable
+private fun EmptyState(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    title: String,
+    text: String,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(84.dp)
+                .clip(CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), tint.copy(alpha = 0.12f)))),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(38.dp))
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Spacer(Modifier.height(6.dp))
+        Text(text, color = Muted, fontSize = 14.sp, lineHeight = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (action != null) {
+            Spacer(Modifier.height(20.dp))
+            Text(
+                action,
+                color = Color(0xFF14110F),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(tint).clickable(onClick = onAction).padding(horizontal = 22.dp, vertical = 11.dp),
+            )
+        }
     }
 }

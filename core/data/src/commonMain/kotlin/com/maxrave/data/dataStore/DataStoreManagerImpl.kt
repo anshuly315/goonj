@@ -530,7 +530,9 @@ internal class DataStoreManagerImpl(
 
     override val watchVideoInsteadOfPlayingAudio =
         settingsDataStore.data.map { preferences ->
-            preferences[WATCH_VIDEO_INSTEAD_OF_PLAYING_AUDIO] ?: FALSE
+            // Goonj plays YouTube as audio only: the setting is gone and video never starts,
+            // whatever an older build stored here.
+            FALSE
         }
 
     override suspend fun setWatchVideoInsteadOfPlayingAudio(watch: Boolean) {
@@ -549,7 +551,8 @@ internal class DataStoreManagerImpl(
 
     override val radioAudioOnly =
         settingsDataStore.data.map { preferences ->
-            preferences[RADIO_AUDIO_ONLY] ?: FALSE
+            // Audio only: radio queues always swap music videos for their song versions.
+            TRUE
         }
 
     override suspend fun setRadioAudioOnly(audioOnly: Boolean) {
@@ -807,7 +810,8 @@ internal class DataStoreManagerImpl(
 
     override val spotifyLyrics: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[SPOTIFY_LYRICS] ?: FALSE
+            // Spotify is no longer part of Goonj.
+            FALSE
         }
 
     override suspend fun setSpotifyLyrics(spotifyLyrics: Boolean) {
@@ -826,7 +830,8 @@ internal class DataStoreManagerImpl(
 
     override val spotifyCanvas: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[SPOTIFY_CANVAS] ?: FALSE
+            // Spotify is no longer part of Goonj; animated artwork comes from Apple Music instead.
+            FALSE
         }
 
     override suspend fun setSpotifyCanvas(spotifyCanvas: Boolean) {
@@ -1748,7 +1753,8 @@ internal class DataStoreManagerImpl(
 
     override val richPresenceEnabled: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[RICH_PRESENCE] ?: FALSE
+            // Discord is no longer part of Goonj.
+            FALSE
         }
 
     override suspend fun setRichPresenceEnabled(enabled: Boolean) {

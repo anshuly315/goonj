@@ -3350,7 +3350,12 @@ internal class CrossfadeExoPlayerAdapter(
                         // (a radio repeats songs), and a second insert would overwrite the first player
                         // without releasing it. A live broadcast is not precached: buffered ahead, it
                         // would start behind the live edge by however long it waited in the queue.
-                        if (precachedPlayers.containsKey(mediaItem.mediaId) || LiveStreamRegistry.isLive(mediaItem.mediaId)) {
+                        // A radio station is the same: worse, its stream never ends, so a precached one
+                        // downloads for as long as it waits in the queue.
+                        if (precachedPlayers.containsKey(mediaItem.mediaId) ||
+                            LiveStreamRegistry.isLive(mediaItem.mediaId) ||
+                            com.maxrave.domain.data.radio.RadioStreams.isStation(mediaItem.mediaId)
+                        ) {
                             continue
                         }
 

@@ -2,7 +2,6 @@ package io.github.anshuly315.gunjan.ui.component
 
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
-import io.github.anshuly315.gunjan.ui.icon.Album
 import io.github.anshuly315.gunjan.ui.icon.SmartDisplay
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -20,6 +19,7 @@ import io.github.anshuly315.gunjan.ui.navigation.destination.library.LibraryDest
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.MixForYouDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.RadioDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.LocalDestination
+import io.github.anshuly315.gunjan.ui.icon.Album
 import io.github.anshuly315.gunjan.ui.icon.MusicNote
 import io.github.anshuly315.gunjan.ui.icon.Radio
 import io.github.anshuly315.gunjan.ui.navigation.destination.search.SearchDestination

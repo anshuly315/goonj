@@ -48,6 +48,37 @@ import io.github.anshuly315.gunjan.extension.greyScale
 import io.github.anshuly315.gunjan.getPlatform
 import io.github.anshuly315.gunjan.ui.theme.LocalIsDarkTheme
 import io.github.anshuly315.gunjan.ui.theme.typo
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import io.github.anshuly315.gunjan.ui.icon.Layers
+import io.github.anshuly315.gunjan.ui.icon.PlayCircle
+import io.github.anshuly315.gunjan.ui.icon.Album
+import io.github.anshuly315.gunjan.ui.icon.Radio
+import io.github.anshuly315.gunjan.ui.icon.PlayArrow
+import io.github.anshuly315.gunjan.ui.icon.Tune
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
+import io.github.anshuly315.gunjan.ui.icon.Lyrics
+import io.github.anshuly315.gunjan.ui.icon.SmartDisplay
+import io.github.anshuly315.gunjan.ui.icon.Download
+import io.github.anshuly315.gunjan.ui.icon.MusicNote
+import io.github.anshuly315.gunjan.ui.icon.FastForward
+import io.github.anshuly315.gunjan.ui.icon.TipsAndUpdates
+import io.github.anshuly315.gunjan.ui.icon.Groups
+import io.github.anshuly315.gunjan.ui.icon.RssFeed
+import io.github.anshuly315.gunjan.ui.icon.History
+import io.github.anshuly315.gunjan.ui.icon.DownloadForOffline
+import io.github.anshuly315.gunjan.ui.icon.Smartphone
+import io.github.anshuly315.gunjan.ui.icon.Sync
+import io.github.anshuly315.gunjan.ui.icon.Sensors
+import io.github.anshuly315.gunjan.ui.icon.Info
+import io.github.anshuly315.gunjan.ui.icon.LogoDev
+import io.github.anshuly315.gunjan.ui.icon.Settings
+import io.github.anshuly315.gunjan.ui.icon.Search
+import io.github.anshuly315.gunjan.ui.icon.ArrowForwardIos
+import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 
 @Composable
 fun SettingItem(
@@ -173,7 +204,7 @@ fun SettingItem(
  */
 /** Which part of the app a settings group belongs to. */
 enum class SettingsScope(val label: String) {
-    Local("Local"),
+    Local("My Music"),
     Radio("Radio"),
     YouTube("YouTube"),
     General("General"),
@@ -208,6 +239,15 @@ fun SettingsSearchBar(modifier: Modifier = Modifier) {
             singleLine = true,
             shape = RoundedCornerShape(50),
             modifier = Modifier.fillMaxWidth(),
+            // The tabs' frosted search pill rather than a bare outline.
+            leadingIcon = { Icon(SimpIcons.Search, null, modifier = Modifier.size(20.dp)) },
+            colors =
+                androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                    focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                    focusedBorderColor = Color(0xFF9B8CFF).copy(alpha = 0.7f),
+                ),
             trailingIcon = {
                 if (SettingsSearch.query.isNotEmpty()) {
                     Text(
@@ -226,6 +266,13 @@ fun SettingsSearchBar(modifier: Modifier = Modifier) {
                     selected = SettingsSearch.scope == null,
                     onClick = { SettingsSearch.scope = null },
                     label = { Text("All") },
+                    shape = RoundedCornerShape(50),
+                    colors =
+                        androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                            selectedContainerColor = Color(0xFF9B8CFF).copy(alpha = 0.3f),
+                        ),
+                    border = null,
                 )
             }
             SettingsScope.values().forEach { sc ->
@@ -234,6 +281,13 @@ fun SettingsSearchBar(modifier: Modifier = Modifier) {
                         selected = SettingsSearch.scope == sc,
                         onClick = { SettingsSearch.scope = if (SettingsSearch.scope == sc) null else sc },
                         label = { Text(sc.label) },
+                        shape = RoundedCornerShape(50),
+                        colors =
+                            androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
+                                selectedContainerColor = Color(0xFF9B8CFF).copy(alpha = 0.3f),
+                            ),
+                        border = null,
                     )
                 }
             }
@@ -275,24 +329,59 @@ fun SettingGroup(
                         layout(0, 0) {}
                     }
                 } else {
-                    Modifier.padding(top = 24.dp)
+                    // Tiles sit close together, as a list of places to go; an open group gets its
+                    // breathing room from the gap under its card instead.
+                    Modifier.padding(top = 4.dp)
                 },
             ),
     ) {
+        // Each group opens from a tile in the tabs' style: a lit disc in the group's own colour,
+        // its name, and a chevron that turns as it opens.
+        val (groupIcon, groupTint) = settingGroupLook(title)
+        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, label = "groupChevron")
+        val dark = LocalIsDarkTheme.current
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = !searching && collapsible) { expanded = !expanded }
-                .padding(start = SettingRowPaddingHorizontal, end = SettingRowPaddingHorizontal, bottom = 8.dp),
+                .padding(bottom = 8.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(groupTint.copy(alpha = if (dark) 0.16f else 0.14f), MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)),
+                    ),
+                ).border(
+                    1.dp,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = if (dark) 0.14f else 0.6f), Color.White.copy(alpha = if (dark) 0.04f else 0.2f)),
+                    ),
+                    RoundedCornerShape(22.dp),
+                ).clickable(enabled = !searching && collapsible) { expanded = !expanded }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(groupTint.copy(alpha = 0.95f), groupTint.copy(alpha = 0.55f)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(groupIcon, null, tint = Color(0xFF14110F), modifier = Modifier.size(20.dp))
+            }
             Text(
-                text = title.toUpperCase(Locale.current),
-                // The headers' size from before the groups; only the weight drops, so they step back.
-                style = typo().labelMedium.copy(fontWeight = FontWeight.Normal),
-                modifier = Modifier.weight(1f),
+                text = title,
+                style = typo().titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).padding(start = 14.dp),
             )
-            if (!searching && collapsible) Text(if (open) "▾" else "▸", style = typo().labelMedium)
+            if (!searching && collapsible) {
+                Icon(
+                    SimpIcons.ArrowForwardIos,
+                    contentDescription = if (open) "Close" else "Open",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn },
+                )
+            }
         }
         if (open) {
             CompositionLocalProvider(LocalGroupSearch provides groupSearch) {
@@ -315,6 +404,7 @@ fun SettingGroup(
                     footer()
                 }
             }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
         }
     }
 }
@@ -339,3 +429,33 @@ private fun settingGroupShape() =
     }
 private val SettingRowPaddingHorizontal = 16.dp
 private val SettingDividerThickness = 0.5.dp
+
+/** A Settings group's icon and colour, matched from its title, in the tabs' palette. */
+private fun settingGroupLook(title: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color> {
+    val t = title.lowercase()
+    return when {
+        "appearance" in t -> SimpIcons.Layers to Color(0xFFC9A2FF)
+        "now playing" in t -> SimpIcons.PlayCircle to Color(0xFFFF8FB1)
+        "local" in t || "my music" in t -> SimpIcons.Album to Color(0xFFFFD36B)
+        "radio" in t -> SimpIcons.Radio to Color(0xFFFFB25E)
+        "playback" in t -> SimpIcons.PlayArrow to Color(0xFF6EE7C8)
+        "equalizer" in t || "effects" in t -> SimpIcons.Tune to Color(0xFF8EC5FF)
+        "sound" in t -> SimpIcons.GraphicEq to Color(0xFF7FD6A5)
+        "lyric" in t -> SimpIcons.Lyrics to Color(0xFFFFD36B)
+        "youtube" in t -> SimpIcons.SmartDisplay to Color(0xFFFF7A90)
+        "stream" in t || "download" in t -> SimpIcons.Download to Color(0xFF8EC5FF)
+        "spotify" in t -> SimpIcons.MusicNote to Color(0xFF7FD6A5)
+        "sponsor" in t -> SimpIcons.FastForward to Color(0xFFFFB25E)
+        t == "ai" || "ai " in t -> SimpIcons.TipsAndUpdates to Color(0xFFC9A2FF)
+        "discord" in t -> SimpIcons.Groups to Color(0xFF8EC5FF)
+        "last.fm" in t || "lastfm" in t -> SimpIcons.RssFeed to Color(0xFFFF7A90)
+        "history" in t -> SimpIcons.History to Color(0xFF6EE7C8)
+        "storage" in t -> SimpIcons.DownloadForOffline to Color(0xFFFFB25E)
+        "device" in t -> SimpIcons.Smartphone to Color(0xFF8EC5FF)
+        "backup" in t || "restore" in t -> SimpIcons.Sync to Color(0xFF7FD6A5)
+        "network" in t || "proxy" in t -> SimpIcons.Sensors to Color(0xFFFFD36B)
+        "about" in t -> SimpIcons.Info to Color(0xFFE9DCCB)
+        "developer" in t -> SimpIcons.LogoDev to Color(0xFFB8B0A6)
+        else -> SimpIcons.Settings to Color(0xFFE9DCCB)
+    }
+}

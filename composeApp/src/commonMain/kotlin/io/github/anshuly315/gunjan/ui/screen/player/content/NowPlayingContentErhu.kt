@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -131,7 +132,9 @@ internal fun ErhuCardDeck(
 ) {
     val pager = state.artworkPagerState
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pad = 10.dp
+        // With the title row below the deck (showInfo off) the card is the artwork itself, edge to
+        // edge: a padded frame with a rim around a lone cover read as a border, not as glass.
+        val pad = if (showInfo) 10.dp else 0.dp
         val showAlbum = showInfo && maxHeight >= 340.dp
         val metaH = if (showInfo) (62.dp + if (showAlbum) 18.dp else 0.dp) else 0.dp
         // Room for the card stacked behind, which is drawn larger, so it is never cut off top or bottom.
@@ -192,7 +195,9 @@ internal fun ErhuCardDeck(
                     .fillMaxWidth()
                     .zIndex(if (inFront) 1f else 0f)
                     .graphicsLayer { depthCard(signed(), stack(), hideLeft) }
-                    .then(if (glass) Modifier.liquidGlass(backdrop, shape, interactive = false) else Modifier)
+                    // A lone cover lifts off the page with a soft glow in its own colour instead of a rim.
+                    .then(if (!showInfo) Modifier.shadow(22.dp, shape, ambientColor = cardColors.card.first(), spotColor = cardColors.card.first()) else Modifier)
+                    .then(if (glass && showInfo) Modifier.liquidGlass(backdrop, shape, interactive = false) else Modifier)
                     .clip(shape)
                     .erhuCardSurface(cardColors, shape, glass)
                     .combinedClickable(
@@ -371,6 +376,7 @@ private fun Modifier.erhuCardSurface(
     colors: ErhuColors,
     shape: androidx.compose.ui.graphics.Shape,
     glass: Boolean,
+    rim: Boolean = true,
 ): Modifier =
     drawWithCache {
         val light = colors.card.first().muted()
@@ -385,13 +391,16 @@ private fun Modifier.erhuCardSurface(
                 end = Offset(size.width * 0.7f, size.height),
             )
         val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent), startY = 0f, endY = 36.dp.toPx())
-        val edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.04f)))
+        // A thin, crisp rim: bright along the top where light catches it, fading but never gone below.
+        val edge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.10f)))
         val outline = shape.createOutline(size, layoutDirection, this)
-        val hairline = 0.8.dp.toPx()
-        onDrawBehind {
+        val hairline = 1.6.dp.toPx() // half of it falls outside the clip
+        // The rim goes over the content: with no padding the artwork reaches the edge and would hide it.
+        onDrawWithContent {
             drawRect(body)
             drawRect(sheen)
-            drawOutline(outline, edge, style = Stroke(width = hairline))
+            drawContent()
+            if (rim) drawOutline(outline, edge, style = Stroke(width = hairline))
         }
     }
 

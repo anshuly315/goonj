@@ -22,6 +22,8 @@ enum class AppBackground(
     SONG_GRADIENT("SONG_GRADIENT"),
     ACCENT_GRADIENT("ACCENT_GRADIENT"),
     AMOLED("AMOLED"),
+    /** The page colour with no coloured glows at all, not even the tab pages' own (My Music, Radio, YouTube). */
+    FLAT("FLAT"),
     ;
 
     companion object {

@@ -35,7 +35,11 @@ class RadioPlayer(
         val chosen = stations.getOrNull(index) ?: return
         val pos = playable.indexOfFirst { it.uuid == chosen.uuid }.coerceAtLeast(0)
         playable.forEach { RadioStreams.register(RadioStreams.idFor(it.uuid), it.streamUrl) }
-        val tracks = playable.map { it.toTrack(FallbackArt.uriFor(context, it.uuid, it.tags, it.language)) }
+        // Stations with no logo get their monogram placeholder, written to the cache off the main thread.
+        val tracks =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                playable.map { s -> s.toTrack(if (s.favicon.startsWith("http")) null else Monogram.fileUri(context, s.uuid, s.name, station = true, genre = s.genre())) }
+            }
         val first = tracks[pos]
         handler.setQueueData(
             QueueData.Data(

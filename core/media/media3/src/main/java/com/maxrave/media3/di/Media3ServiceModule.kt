@@ -227,7 +227,11 @@ private val mediaServiceModule =
 
         // Local ↔ Cast receiver handoff. No-op when wrapWithCastPlayer returned the plain
         // ForwardingPlayer (FOSS build or no GMS on the device).
-        single<CastHandoffManager>(createdAtStart = true) {
+        // Not created at start: it pulls in MAIN_PLAYER, whose Cast setup talks to Play services
+        // and the media router over binder. Done in Application.onCreate that held up the first
+        // frame by seconds (and froze the launch outright when the router was slow). The playback
+        // service creates it instead, alongside the session player it already needs.
+        single<CastHandoffManager> {
             CastHandoffManager(
                 adapter = get<MediaPlayerInterface>() as CrossfadeExoPlayerAdapter,
                 sessionPlayer = get(qualifier = named(MAIN_PLAYER)),

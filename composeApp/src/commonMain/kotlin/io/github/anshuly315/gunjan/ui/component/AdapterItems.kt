@@ -118,6 +118,7 @@ import io.github.anshuly315.gunjan.ui.navigation.destination.list.BrowseDestinat
 import io.github.anshuly315.gunjan.ui.navigation.destination.list.PlaylistDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.list.PodcastDestination
 import io.github.anshuly315.gunjan.ui.icon.PlayArrow
+import io.github.anshuly315.gunjan.ui.icon.KeyboardArrowDown
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.theme.ArtworkShape
 import io.github.anshuly315.gunjan.ui.theme.LocalForceDarkText
@@ -295,11 +296,25 @@ fun HomeSectionHeader(
             )
         }
         if (onToggleCollapse != null) {
-            Text(
-                text = if (collapsed) "▸" else "▾",
-                style = typo().bodySmall,
-                modifier = Modifier.clickable { onToggleCollapse() }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+            // Fold or unfold the shelf. A drawn chevron in a soft disc: the old "▾" character
+            // rendered as a stray dot at this size and read as a mistake.
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (collapsed) -90f else 0f, label = "shelfChevron")
+            Box(
+                Modifier
+                    .padding(start = 6.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .clickable { onToggleCollapse() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = SimpIcons.KeyboardArrowDown,
+                    contentDescription = if (collapsed) "Show section" else "Hide section",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+                )
+            }
         }
         if (moreEndpoint != null) {
             SectionHeaderButton(
@@ -333,9 +348,13 @@ fun SectionHeaderButton(
             colors =
                 ButtonDefaults
                     .textButtonColors()
-                    .copy(contentColor = MaterialTheme.colorScheme.onSurface),
+                    .copy(
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        // A soft pill, so "More" and "Play all" read as buttons rather than faint captions.
+                        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    ),
         ) {
-            Text(text, style = typo().bodySmall)
+            Text(text, style = typo().bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
         }
     }
 }

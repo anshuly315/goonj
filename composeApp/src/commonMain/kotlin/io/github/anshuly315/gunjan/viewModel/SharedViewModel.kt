@@ -534,7 +534,10 @@ class SharedViewModel(
                                     it.copy(
                                         bufferedPercent = mediaState.bufferedPercentage,
                                         total = mediaState.duration,
-                                        loading = true,
+                                        // A live stream never stops loading, so the 500 ms buffer poll
+                                        // would hold a spinner over a station that is playing. Its real
+                                        // stalls arrive as Buffering, and moving progress clears them.
+                                        loading = if (it.isLive) it.loading else true,
                                     )
                                 }
                             }
@@ -591,7 +594,9 @@ class SharedViewModel(
                     // A track is only known to be live once its stream has been resolved, so this
                     // follows the registry as well as the track itself.
                     combine(mediaPlayerHandler.nowPlayingState, LiveStreamRegistry.liveVideoIds) { state, liveVideoIds ->
-                        state.mediaItem.mediaId in liveVideoIds
+                        // A radio station is live by what it is, not by anything a stream resolver records.
+                        state.mediaItem.mediaId in liveVideoIds ||
+                            com.maxrave.domain.data.radio.RadioStreams.isStation(state.mediaItem.mediaId)
                     }.distinctUntilChanged()
                         .collect { isLive -> _timeline.update { it.copy(isLive = isLive) } }
                 }

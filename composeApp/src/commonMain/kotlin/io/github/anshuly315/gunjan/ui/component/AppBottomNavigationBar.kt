@@ -197,8 +197,7 @@ internal fun FlatTabBar(
 ) {
     // AMOLED black (after Lede): a black bar that keeps its shadow and a hairline edge, so it still floats.
     val amoled = io.github.anshuly315.gunjan.ui.theme.LocalAmoled.current
-    val capsuleColor = if (amoled) Color.Black else MaterialTheme.colorScheme.surfaceContainer
-    val indicatorColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val capsuleColor = if (amoled) Color.Black else flatSurface()
     val tabWidth = flatTabWidth(tabs.size, availableWidth)
     val fullWidth = tabWidth * tabs.size + CapsuleInset * 2
     val selectedPosition = tabs.indexOfFirst { it.ordinal == selectedIndex }
@@ -212,6 +211,11 @@ internal fun FlatTabBar(
     )
     // The tab under the indicator lights up as it is dragged across.
     val activePosition = dragPosition?.roundToInt() ?: selectedPosition
+    // The indicator takes a soft wash of the lit tab's own colour, as the glass bar's blob does.
+    val indicatorColor by androidx.compose.animation.animateColorAsState(
+        tabs.getOrNull(activePosition)?.let { tabAccent(it).copy(alpha = 0.2f) } ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+        label = "flatIndicatorColour",
+    )
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     Box(
         modifier =
@@ -221,7 +225,10 @@ internal fun FlatTabBar(
                 .amoledFloat(amoled, RoundedCornerShape(FlatBarHeight / 2))
                 // Also what cuts the full-width tabs down to the surface while the bar is folding.
                 .clip(RoundedCornerShape(FlatBarHeight / 2))
-                .background(capsuleColor),
+                .background(capsuleColor)
+                // A faint light along the top, so the flat capsule has some depth instead of reading as a cut-out.
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (amoled) 0.03f else 0.06f), Color.Transparent)))
+                .border(1.dp, flatRim(), RoundedCornerShape(FlatBarHeight / 2)),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, clipShape = null)) {
@@ -262,7 +269,8 @@ internal fun FlatTabBar(
                                 .offset(x = indicatorOffset)
                                 .size(width = tabWidth, height = FlatIndicatorHeight)
                                 .clip(RoundedCornerShape(FlatIndicatorHeight / 2))
-                                .background(indicatorColor),
+                                .background(indicatorColor)
+                                .border(1.dp, indicatorColor.copy(alpha = (indicatorColor.alpha * 1.8f).coerceAtMost(1f)), RoundedCornerShape(FlatIndicatorHeight / 2)),
                     )
                 }
                 Row {
@@ -291,10 +299,12 @@ internal fun FlatTabBar(
                                 selected = selected,
                                 pressed = pressed,
                                 restColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // The sliding indicator is already the selection; a second pill inside it doubled up.
+                                showPill = false,
                             )
                             Text(
                                 stringResource(screen.title),
-                                style = typo().bodySmall,
+                                style = typo().bodySmall.copy(fontFamily = io.github.anshuly315.gunjan.ui.theme.tabLabelFontFamily()),
                                 color = contentColor,
                                 maxLines = 1,
                             )
@@ -335,12 +345,12 @@ internal fun FlatSearchButton(
                     } else if (amoled) {
                         Color.Black
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainer
+                        flatSurface()
                     },
                 ).combinedClickable(
                     onClick = searchSettings.onClick,
                     onLongClick = searchSettings.onLongClick,
-                ),
+                ).border(1.dp, flatRim(), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(
@@ -579,7 +589,7 @@ fun AppNavigationRail(
                                 typo().bodySmall
                             } else {
                                 typo().bodySmall.greyScale()
-                            },
+                            }.copy(fontFamily = io.github.anshuly315.gunjan.ui.theme.tabLabelFontFamily()),
                     )
                 },
                 selected = selectedIndex == screen.ordinal,
@@ -651,6 +661,8 @@ internal fun TabIconHighlight(
     selected: Boolean,
     pressed: Boolean,
     restColor: Color,
+    // False where the bar already draws its own selection shape (the liquid glass bar's sliding capsule).
+    showPill: Boolean = true,
 ) {
     val accent = tabAccent(screen)
     val lit by androidx.compose.animation.core.animateFloatAsState(
@@ -658,7 +670,10 @@ internal fun TabIconHighlight(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "tabHighlight",
     )
-    val iconColor = androidx.compose.ui.graphics.lerp(restColor, accent, (lit / 0.8f).coerceAtMost(1f))
+    // Without its own pill the icon sits on a capsule already washed in the same colour, so it is drawn
+    // a shade deeper (towards the text colour) to stay readable, gold on gold especially.
+    val litColor = if (showPill) accent else androidx.compose.ui.graphics.lerp(accent, restColor, 0.35f)
+    val iconColor = androidx.compose.ui.graphics.lerp(restColor, litColor, (lit / 0.8f).coerceAtMost(1f))
     // A held tab swells and springs back with a little overshoot; the selected one sits slightly raised.
     val pop by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (pressed) 1.2f else if (selected) 1.06f else 1f,
@@ -666,6 +681,7 @@ internal fun TabIconHighlight(
         label = "tabPop",
     )
     Box(contentAlignment = Alignment.Center) {
+        if (showPill) {
         // Glow: a soft halo of the tab's colour behind the pill, strongest while held.
         Box(
             Modifier
@@ -692,10 +708,29 @@ internal fun TabIconHighlight(
                     ),
                 ).border(0.8.dp, accent.copy(alpha = 0.40f), RoundedCornerShape(16.dp)),
         )
+        }
         Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) {
             CompositionLocalProvider(LocalContentColor provides iconColor) {
                 screen.icon()
             }
         }
     }
+}
+
+/** The hairline edge every flat floating surface shares (bar, Search, mini player), so they read as one set. */
+@Composable
+internal fun flatRim(): androidx.compose.ui.graphics.Brush {
+    val dark = io.github.anshuly315.gunjan.ui.theme.LocalIsDarkTheme.current
+    val edge = if (dark) Color.White else Color.Black
+    return androidx.compose.ui.graphics.Brush.verticalGradient(listOf(edge.copy(alpha = if (dark) 0.16f else 0.08f), edge.copy(alpha = if (dark) 0.05f else 0.04f)))
+}
+
+/**
+ * The flat floating surfaces' fill (bar, Search, mini player with glass off): see-through, so the
+ * page shows behind them, with just enough tint to keep their labels readable over it.
+ */
+@Composable
+internal fun flatSurface(): Color {
+    val dark = io.github.anshuly315.gunjan.ui.theme.LocalIsDarkTheme.current
+    return if (dark) Color(0xFF0E0C0B).copy(alpha = 0.9f) else Color.White.copy(alpha = 0.9f)
 }

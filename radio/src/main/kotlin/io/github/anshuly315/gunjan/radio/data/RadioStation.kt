@@ -21,7 +21,7 @@ data class RadioStation(
     val lon: Double? = null,
 ) {
     val subtitle: String
-        get() = listOf(country, tags.split(',').firstOrNull { it.isNotBlank() }?.trim().orEmpty())
+        get() = listOf(shortCountry(country), genre().orEmpty())
             .filter { it.isNotBlank() }
             .joinToString(" · ")
 
@@ -93,3 +93,26 @@ data class RadioFacet(
     val code: String,
     val count: Int,
 )
+
+/** Tags that say nothing about the music ("music", "radio", "fm"...). */
+internal val NotGenres = setOf("music", "radio", "fm", "am", "online", "internet", "web", "community radio", "public radio", "variety", "various", "misc", "local", "free", "entertainment", "hits")
+
+/** The first of a station's tags that says something about the music. */
+fun RadioStation.genre(): String? =
+    tags.split(',').map { it.trim() }.firstOrNull { it.isNotBlank() && it.lowercase() !in NotGenres }
+
+/** Radio Browser uses official names ("The United States Of America"); these read better on a tile. */
+fun shortCountry(name: String): String =
+    when (name.trim().lowercase()) {
+        "the united states of america" -> "USA"
+        "the united kingdom of great britain and northern ireland" -> "UK"
+        "the russian federation" -> "Russia"
+        "the netherlands" -> "Netherlands"
+        "the philippines" -> "Philippines"
+        "korea, republic of", "republic of korea", "the republic of korea" -> "South Korea"
+        "iran (islamic republic of)", "the islamic republic of iran" -> "Iran"
+        "the united arab emirates" -> "UAE"
+        "türkiye" -> "Turkey"
+        else -> name.removePrefix("The ").trim()
+    }
+

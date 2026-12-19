@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -717,17 +718,32 @@ fun SettingScreen(
                 // 64dp item 0 would have switched branches while the glow was still half-visible.
                 // The toolbar's in-list copy, stretched across the list's side margin so it sits exactly
                 // where the pinned copy appears; the list's top padding already clears the status bar.
-                SettingTopBar(
-                    onBack = { navController.navigateUp() },
-                    windowInsets = WindowInsets(0),
-                    modifier =
-                        Modifier.layout { measurable, constraints ->
-                            val bleed = listSidePadding.roundToPx()
-                            val width = constraints.maxWidth + 2 * bleed
-                            val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                            layout(constraints.maxWidth, placeable.height) { placeable.place(-bleed, 0) }
-                        },
-                )
+                // The same banner the three tabs open with, beside a round back button, so Settings
+                // reads as part of the app rather than a plain system page.
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .padding(bottom = 16.dp)
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CircleShape)
+                            .clickable { navController.navigateUp() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(SimpIcons.ArrowBackIosNew, "Back", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    io.github.anshuly315.gunjan.ui.component.TabTitle(
+                        title = stringResource(Res.string.settings),
+                        summary = "Make Goonj yours",
+                        accent = Color(0xFF9B8CFF),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
                 SettingGroup(title = "Appearance") {
                     SettingItem(
@@ -845,17 +861,17 @@ fun SettingScreen(
                         .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN)
                     val appLookLabels =
                         listOf(
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN to "Goonj · Material You, colour from your theme",
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.ERHU to "erhu · graphite, monochrome",
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.ZENITH to "Zenith · Apple Music black, one accent colour",
+                            io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN to "Goonj · colours from your theme",
+                            io.github.anshuly315.gunjan.ui.theme.AppLook.ERHU to "Graphite · calm greys, no colour",
+                            io.github.anshuly315.gunjan.ui.theme.AppLook.ZENITH to "Midnight · plain pages with one accent colour",
                         )
                     SettingItem(
-                        title = "App look",
+                        title = "Style",
                         subtitle = appLookLabels.firstOrNull { it.first == appLook }?.second ?: "",
                         onClick = {
                             viewModel.setAlertData(
                                 SettingAlertState(
-                                    title = "App look",
+                                    title = "Style",
                                     selectOne =
                                         SettingAlertState.SelectData(
                                             listSelect = appLookLabels.map { (it.first == appLook) to it.second },
@@ -881,6 +897,7 @@ fun SettingScreen(
                             io.github.anshuly315.gunjan.ui.theme.AppBackground.SONG_GRADIENT to "Song gradient · from the playing song's colours",
                             io.github.anshuly315.gunjan.ui.theme.AppBackground.ACCENT_GRADIENT to "Accent gradient · from the theme colour",
                             io.github.anshuly315.gunjan.ui.theme.AppBackground.AMOLED to "AMOLED black · pure black pages, tabs and sheets (dark theme)",
+                            io.github.anshuly315.gunjan.ui.theme.AppBackground.FLAT to "Flat · no colour glows on My Music, Radio and YouTube",
                         )
                     SettingItem(
                         title = "Background",
@@ -1091,6 +1108,13 @@ fun SettingScreen(
                             },
                         )
                     }
+                    // The album's moving cover behind the player, from Apple Music (no account needed).
+                    SettingItem(
+                        title = stringResource(Res.string.enable_animated_artwork),
+                        subtitle = stringResource(Res.string.animated_artwork_info),
+                        smallSubtitle = true,
+                        switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
+                    )
                     // Poweramp-style player gestures: what a double tap and a long press on the open player do.
                     io.github.anshuly315.gunjan.ui.screen.player.PlayerGestureSettings()
                 }
@@ -1554,32 +1578,6 @@ fun SettingScreen(
                     isEnable = true,
                 )
                 SettingItem(
-                    title = stringResource(Res.string.youtube_subtitle_language),
-                    subtitle = youtubeSubtitleLanguage,
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.youtube_subtitle_language) },
-                                textField =
-                                    SettingAlertState.TextFieldData(
-                                        label = runBlocking { getString(Res.string.youtube_subtitle_language) },
-                                        value = youtubeSubtitleLanguage,
-                                        verifyCodeBlock = {
-                                            (it.length == 2 && it.isTwoLetterCode()) to
-                                                runBlocking { getString(Res.string.invalid_language_code) }
-                                        },
-                                    ),
-                                message = runBlocking { getString(Res.string.youtube_subtitle_language_message) },
-                                confirm =
-                                    runBlocking { getString(Res.string.change) } to { state ->
-                                        viewModel.setYoutubeSubtitleLanguage(state.textField?.value ?: "")
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                SettingItem(
                     title = stringResource(Res.string.help_build_lyrics_database),
                     subtitle = stringResource(Res.string.help_build_lyrics_database_description),
                     switch = (helpBuildLyricsDatabase to { viewModel.setHelpBuildLyricsDatabase(it) }),
@@ -1707,18 +1705,6 @@ fun SettingScreen(
                     switch = (explicitContentEnabled to { viewModel.setExplicitContentEnabled(it) }),
                 )
                 SettingItem(
-                    title = stringResource(Res.string.play_video_for_video_track_instead_of_audio_only),
-                    subtitle = stringResource(Res.string.such_as_music_video_lyrics_video_podcasts_and_more),
-                    smallSubtitle = true,
-                    switch = (playVideo to { viewModel.setPlayVideoInsteadOfAudio(it) }),
-                )
-                SettingItem(
-                    title = stringResource(Res.string.radio_audio_only),
-                    subtitle = stringResource(Res.string.radio_audio_only_description),
-                    smallSubtitle = true,
-                    switch = (radioAudioOnly to { viewModel.setRadioAudioOnly(it) }),
-                )
-                SettingItem(
                     title = stringResource(Res.string.sync_follow_to_youtube),
                     subtitle = stringResource(Res.string.sync_follow_to_youtube_description),
                     smallSubtitle = true,
@@ -1804,52 +1790,6 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
-                    title = stringResource(Res.string.video_quality),
-                    subtitle = videoQuality ?: "",
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.video_quality) },
-                                selectOne =
-                                    SettingAlertState.SelectData(
-                                        listSelect =
-                                            VIDEO_QUALITY.items.map { item ->
-                                                (item.toString() == videoQuality) to item.toString()
-                                            },
-                                    ),
-                                confirm =
-                                    runBlocking { getString(Res.string.change) } to { state ->
-                                        viewModel.changeVideoQuality(state.selectOne?.getSelected() ?: "")
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.video_download_quality),
-                    subtitle = videoDownloadQuality ?: "",
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.video_download_quality) },
-                                selectOne =
-                                    SettingAlertState.SelectData(
-                                        listSelect =
-                                            VIDEO_QUALITY.items.map { item ->
-                                                (item.toString() == videoDownloadQuality) to item.toString()
-                                            },
-                                    ),
-                                confirm =
-                                    runBlocking { getString(Res.string.change) } to { state ->
-                                        viewModel.setVideoDownloadQuality(state.selectOne?.getSelected() ?: "")
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                SettingItem(
                     title = stringResource(Res.string.auto_download_liked_songs),
                     subtitle = stringResource(Res.string.auto_download_liked_songs_description),
                     smallSubtitle = true,
@@ -1899,384 +1839,6 @@ fun SettingScreen(
                             },
                         )
                     }
-                }
-            }
-        }
-        item(key = "spotify") {
-            SettingGroup(title = stringResource(Res.string.spotify), scope = SettingsScope.YouTube) {
-                SettingItem(
-                    // The title follows the state: a row that still reads "Log in" while logged in
-                    // gives no clue that tapping it signs you out.
-                    title =
-                        if (spotifyLoggedIn) {
-                            stringResource(Res.string.log_out_from_spotify)
-                        } else {
-                            stringResource(Res.string.log_in_to_spotify)
-                        },
-                    subtitle =
-                        if (spotifyLoggedIn) {
-                            stringResource(Res.string.logged_in)
-                        } else {
-                            stringResource(Res.string.intro_login_to_spotify)
-                        },
-                    onClick = {
-                        if (spotifyLoggedIn) {
-                            viewModel.confirmLogOut(
-                                confirmLabel = runBlocking { getString(Res.string.log_out_from_spotify) },
-                            ) { viewModel.setSpotifyLogIn(false) }
-                        } else {
-                            navController.navigate(SpotifyLoginDestination)
-                        }
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.enable_spotify_lyrics),
-                    subtitle = stringResource(Res.string.spotify_lyrícs_info),
-                    switch = (spotifyLyrics to { viewModel.setSpotifyLyrics(it) }),
-                    isEnable = spotifyLoggedIn,
-                )
-                SettingItem(
-                    title = stringResource(Res.string.enable_canvas),
-                    subtitle = stringResource(Res.string.canvas_info),
-                    switch = (spotifyCanvas to { viewModel.setSpotifyCanvas(it) }),
-                    isEnable = spotifyLoggedIn,
-                )
-                // Sits with the canvas because it replaces it, but carries no isEnable: the two
-                // rows above need a Spotify session and this one needs no account at all, so
-                // gating it on spotifyLoggedIn would lock it away from the users it works for.
-                SettingItem(
-                    title = stringResource(Res.string.enable_animated_artwork),
-                    subtitle = stringResource(Res.string.animated_artwork_info),
-                    switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
-                )
-            }
-        }
-        item(key = "sponsor_block") {
-            SettingGroup(
-                title = stringResource(Res.string.sponsorBlock),
-                scope = SettingsScope.YouTube,
-                // The project's note sits under the card, where a grouped list keeps its explanations.
-                footer = {
-                    val beforeUrl = stringResource(Res.string.sponsor_block_intro).substringBefore("https://sponsor.ajay.app/")
-                    val afterUrl = stringResource(Res.string.sponsor_block_intro).substringAfter("https://sponsor.ajay.app/")
-                    Text(
-                        buildAnnotatedString {
-                            append(beforeUrl)
-                            withLink(
-                                LinkAnnotation.Url(
-                                    "https://sponsor.ajay.app/",
-                                    TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary)),
-                                ),
-                            ) {
-                                append("https://sponsor.ajay.app/")
-                            }
-                            append(afterUrl)
-                        },
-                        style = typo().bodySmall,
-                    )
-                },
-            ) {
-                SettingItem(
-                    title = stringResource(Res.string.enable_sponsor_block),
-                    subtitle = stringResource(Res.string.skip_sponsor_part_of_video),
-                    switch = (enableSponsorBlock to { viewModel.setSponsorBlockEnabled(it) }),
-                )
-                val listName =
-                    SponsorBlockType.toList().map { it.displayString() }
-                SettingItem(
-                    title = stringResource(Res.string.categories_sponsor_block),
-                    subtitle = stringResource(Res.string.what_segments_will_be_skipped),
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.categories_sponsor_block) },
-                                multipleSelect =
-                                    SettingAlertState.SelectData(
-                                        listSelect =
-                                            listName
-                                                .mapIndexed { index, item ->
-                                                    (
-                                                        skipSegments?.contains(
-                                                            SponsorBlockType.toList().getOrNull(index)?.value,
-                                                        ) == true
-                                                    ) to item
-                                                }.also {
-                                                    Logger.w("SettingScreen", "SettingAlertState: $skipSegments")
-                                                    Logger.w("SettingScreen", "SettingAlertState: $it")
-                                                },
-                                    ),
-                                confirm =
-                                    runBlocking { getString(Res.string.save) } to { state ->
-                                        viewModel.setSponsorBlockCategories(
-                                            state.multipleSelect
-                                                ?.getListSelected()
-                                                ?.map { selected ->
-                                                    listName.indexOf(selected)
-                                                }?.mapNotNull { s ->
-                                                    SponsorBlockType.toList().getOrNull(s).let {
-                                                        it?.value
-                                                    }
-                                                }?.toCollection(ArrayList()) ?: arrayListOf(),
-                                        )
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                    isEnable = enableSponsorBlock,
-                )
-            }
-        }
-        item(key = "AI") {
-            SettingGroup(title = stringResource(Res.string.ai)) {
-                SettingItem(
-                    title = stringResource(Res.string.ai_provider),
-                    subtitle =
-                        when (aiProvider) {
-                            DataStoreManager.AI_PROVIDER_OPENAI -> stringResource(Res.string.openai)
-                            DataStoreManager.AI_PROVIDER_GEMINI -> stringResource(Res.string.gemini)
-                            DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI -> stringResource(Res.string.openai_api_compatible)
-                            else -> stringResource(Res.string.unknown)
-                        },
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.ai_provider) },
-                                selectOne =
-                                    SettingAlertState.SelectData(
-                                        listSelect =
-                                            listOf(
-                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_OPENAI) to
-                                                    runBlocking { getString(Res.string.openai) },
-                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_GEMINI) to
-                                                    runBlocking { getString(Res.string.gemini) },
-                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI) to
-                                                    runBlocking { getString(Res.string.openai_api_compatible) },
-                                            ),
-                                    ),
-                                confirm =
-                                    runBlocking { getString(Res.string.change) } to { state ->
-                                        viewModel.setAIProvider(
-                                            when (state.selectOne?.getSelected()) {
-                                                runBlocking { getString(Res.string.openai) } -> DataStoreManager.AI_PROVIDER_OPENAI
-                                                runBlocking { getString(Res.string.gemini) } -> DataStoreManager.AI_PROVIDER_GEMINI
-                                                runBlocking {
-                                                    getString(
-                                                        Res.string.openai_api_compatible,
-                                                    )
-                                                },
-                                                -> DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI
-
-                                                else -> DataStoreManager.AI_PROVIDER_OPENAI
-                                            },
-                                        )
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.ai_api_key),
-                    subtitle = if (isHasApiKey) "XXXXXXXXXX" else "N/A",
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.ai_api_key) },
-                                textField =
-                                    SettingAlertState.TextFieldData(
-                                        label = runBlocking { getString(Res.string.ai_api_key) },
-                                        value = "",
-                                        verifyCodeBlock = {
-                                            (it.isNotEmpty()) to runBlocking { getString(Res.string.invalid_api_key) }
-                                        },
-                                    ),
-                                message = "",
-                                confirm =
-                                    runBlocking { getString(Res.string.set) } to { state ->
-                                        viewModel.setAIApiKey(state.textField?.value ?: "")
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.custom_ai_model_id),
-                    subtitle = customModelId.ifEmpty { stringResource(Res.string.default_models) },
-                    onClick = {
-                        viewModel.setAlertData(
-                            SettingAlertState(
-                                title = runBlocking { getString(Res.string.custom_ai_model_id) },
-                                textField =
-                                    SettingAlertState.TextFieldData(
-                                        label = runBlocking { getString(Res.string.custom_ai_model_id) },
-                                        value = "",
-                                        verifyCodeBlock = {
-                                            (it.isNotEmpty() && !it.contains(" ")) to runBlocking { getString(Res.string.invalid) }
-                                        },
-                                    ),
-                                message = runBlocking { getString(Res.string.custom_model_id_messages) },
-                                confirm =
-                                    runBlocking { getString(Res.string.set) } to { state ->
-                                        viewModel.setCustomModelId(state.textField?.value ?: "")
-                                    },
-                                dismiss = runBlocking { getString(Res.string.cancel) },
-                            ),
-                        )
-                    },
-                )
-                // Custom OpenAI Base URL - only show when Custom OpenAI is selected
-                if (aiProvider == DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI) {
-                    val defaultBaseUrl = "https://api.openai.com/v1/"
-                    val customBaseUrlTitle = stringResource(Res.string.custom_base_url)
-                    val baseUrlLabel = stringResource(Res.string.base_url)
-                    val invalidUrlFormat = stringResource(Res.string.invalid_url_format)
-                    val customBaseUrlMessage = stringResource(Res.string.custom_base_url_message, defaultBaseUrl)
-                    val customHeadersJsonTitle = stringResource(Res.string.custom_headers_json)
-                    val headersJsonLabel = stringResource(Res.string.headers_json)
-                    val invalidJsonFormat = stringResource(Res.string.invalid_json_format)
-                    // The example JSON stays out of the translated text, so no translation can break it.
-                    val customHeadersMessage =
-                        stringResource(Res.string.custom_headers_message) + "\n{\"key1\":\"value1\",\"key2\":\"value2\"}"
-                    SettingItem(
-                        title = customBaseUrlTitle,
-                        subtitle = customOpenAIBaseUrl.ifEmpty { defaultBaseUrl },
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = customBaseUrlTitle,
-                                    textField =
-                                        SettingAlertState.TextFieldData(
-                                            label = baseUrlLabel,
-                                            value = customOpenAIBaseUrl,
-                                            verifyCodeBlock = {
-                                                (it.isEmpty() || it.startsWith("http")) to invalidUrlFormat
-                                            },
-                                        ),
-                                    message = customBaseUrlMessage,
-                                    confirm =
-                                        runBlocking { getString(Res.string.set) } to { state ->
-                                            val baseUrl = state.textField?.value ?: ""
-                                            viewModel.setCustomOpenAIBaseUrl(baseUrl)
-                                            localNetworkPermission.requestIfNeeded(baseUrl)
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.custom_headers),
-                        subtitle = stringResource(if (customOpenAIHeaders.isNotEmpty()) Res.string.configured else Res.string.not_set),
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = customHeadersJsonTitle,
-                                    textField =
-                                        SettingAlertState.TextFieldData(
-                                            label = headersJsonLabel,
-                                            value = customOpenAIHeaders,
-                                            verifyCodeBlock = { input ->
-                                                if (input.isEmpty()) {
-                                                    true to null
-                                                } else {
-                                                    try {
-                                                        // Simple validation: check if it looks like JSON
-                                                        val trimmed = input.trim()
-                                                        (trimmed.startsWith("{") && trimmed.endsWith("}")) to invalidJsonFormat
-                                                    } catch (e: Exception) {
-                                                        false to invalidJsonFormat
-                                                    }
-                                                }
-                                            },
-                                        ),
-                                    message = customHeadersMessage,
-                                    confirm =
-                                        runBlocking { getString(Res.string.set) } to { state ->
-                                            viewModel.setCustomOpenAIHeaders(state.textField?.value ?: "")
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                }
-                SettingItem(
-                    title = stringResource(Res.string.use_ai_translation),
-                    subtitle = stringResource(Res.string.use_ai_translation_description),
-                    switch = (useAITranslation to { viewModel.setAITranslation(it) }),
-                    isEnable = isHasApiKey,
-                )
-            }
-        }
-        item(key = "discord") {
-            SettingGroup(title = "Discord") {
-                SettingItem(
-                    title =
-                        if (discordLoggedIn) {
-                            stringResource(Res.string.log_out_from_discord)
-                        } else {
-                            stringResource(Res.string.log_in_to_discord)
-                        },
-                    subtitle =
-                        if (discordLoggedIn) {
-                            stringResource(Res.string.logged_in)
-                        } else {
-                            stringResource(Res.string.intro_login_to_discord)
-                        },
-                    onClick = {
-                        if (discordLoggedIn) {
-                            viewModel.confirmLogOut(
-                                confirmLabel = runBlocking { getString(Res.string.log_out_from_discord) },
-                            ) { viewModel.logOutDiscord() }
-                        } else {
-                            navController.navigate(DiscordLoginDestination)
-                        }
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.enable_rich_presence),
-                    subtitle = stringResource(Res.string.rich_presence_info),
-                    switch = (richPresenceEnabled to { viewModel.setDiscordRichPresenceEnabled(it) }),
-                    isEnable = discordLoggedIn,
-                )
-            }
-        }
-        // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
-        // build whose local.properties has no key.
-        if (viewModel.lastfmAvailable) {
-            item(key = "lastfm") {
-                SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
-                    SettingItem(
-                        title =
-                            if (lastfmLoggedIn) {
-                                stringResource(Res.string.log_out_from_lastfm)
-                            } else {
-                                stringResource(Res.string.log_in_to_lastfm)
-                            },
-                        subtitle =
-                            if (lastfmLoggedIn) {
-                                stringResource(Res.string.logged_in_as, lastfmUsername)
-                            } else {
-                                stringResource(Res.string.intro_login_to_lastfm)
-                            },
-                        onClick = {
-                            if (lastfmLoggedIn) {
-                                viewModel.confirmLogOut(
-                                    confirmLabel = runBlocking { getString(Res.string.log_out_from_lastfm) },
-                                ) { viewModel.logOutLastfm() }
-                            } else {
-                                navController.navigate(LastfmLoginDestination)
-                            }
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.enable_scrobbling),
-                        subtitle = stringResource(Res.string.scrobbling_info),
-                        switch = (lastfmScrobbleEnabled to { viewModel.setLastfmScrobbleEnabled(it) }),
-                        isEnable = lastfmLoggedIn,
-                    )
                 }
             }
         }
@@ -2620,52 +2182,6 @@ fun SettingScreen(
                 }
             }
         }
-        item(key = "devices") {
-            SettingGroup(
-                title = stringResource(Res.string.login_sync_section),
-            ) {
-                val syncPeer = librarySyncState.peers.firstOrNull()
-                SettingItem(
-                    title =
-                        stringResource(
-                            if (getPlatform() == Platform.Android) Res.string.login_sync_android_title else Res.string.login_sync_desktop_title,
-                        ),
-                    subtitle =
-                        when {
-                            getPlatform() != Platform.Android -> stringResource(Res.string.login_sync_desktop_description)
-                            syncPeer != null -> stringResource(Res.string.library_sync_send_logins_paired, syncPeer.name)
-                            else -> stringResource(Res.string.login_sync_android_description)
-                        },
-                    onClick = { showLoginSyncDialog = true },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.library_sync_title),
-                    subtitle =
-                        when {
-                            librarySyncState.problem == LibrarySyncProblem.WINDOWS_PUBLIC_NETWORK -> {
-                                stringResource(Res.string.library_sync_windows_public)
-                            }
-
-                            syncPeer == null -> {
-                                stringResource(
-                                    if (getPlatform() == Platform.Android) {
-                                        Res.string.library_sync_not_paired_android
-                                    } else {
-                                        Res.string.library_sync_not_paired_desktop
-                                    },
-                                )
-                            }
-
-                            else -> {
-                                val names = librarySyncState.peers.joinToString { it.name }
-                                librarySyncState.lastSyncAt?.let { stringResource(Res.string.library_sync_peer_synced, names, syncedAgo(it)) }
-                                    ?: stringResource(Res.string.library_sync_peer_not_synced, names)
-                            }
-                        },
-                    onClick = { showLibrarySyncDialog = true },
-                )
-            }
-        }
         item(key = "backup") {
             SettingGroup(
                 title = "Backup & restore",
@@ -2827,6 +2343,365 @@ fun SettingScreen(
                             importLauncher.launch()
                         }
                     },
+                )
+            }
+        }
+        item(key = "about_us") {
+            SettingGroup(title = "About") {
+                SettingItem(
+                    title = stringResource(Res.string.version),
+                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
+                    onClick = {
+                        navController.navigate(CreditDestination)
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.auto_check_for_update),
+                    subtitle = stringResource(Res.string.auto_check_for_update_description),
+                    switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
+                )
+                SettingItem(
+                    title = stringResource(Res.string.check_for_update),
+                    subtitle = checkForUpdateSubtitle,
+                    onClick = {
+                        sharedViewModel.checkForUpdate()
+                    },
+                )
+                // Gunjan's own links; the projects it is built from keep their credit here and in
+                // the Version page's credits.
+                SettingItem(
+                    title = "Source code",
+                    subtitle = "github.com/anshuly315/gunjan · GPL-3.0",
+                    onClick = {
+                        uriHandler.openUri("https://github.com/anshuly315/gunjan")
+                    },
+                )
+                SettingItem(
+                    title = "Built on",
+                    subtitle = "SimpMusic by maxrave-dev, with parts of erhu and Zenith",
+                    onClick = {
+                        uriHandler.openUri("https://github.com/maxrave-dev/SimpMusic")
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.third_party_libraries),
+                    subtitle = stringResource(Res.string.description_and_licenses),
+                    onClick = {
+                        showThirdPartyLibraries = true
+                    },
+                )
+            }
+        }
+        // Everything past here is for connected services and tools most people never open. They
+        // stay one tap away, under their own heading, instead of mixed in with the everyday settings.
+        item(key = "advanced_heading") {
+            Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 28.dp, bottom = 6.dp)) {
+                Text(
+                    "Advanced",
+                    style = typo().titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    "Connected services and tools for tinkerers",
+                    style = typo().bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
+        // build whose local.properties has no key.
+        if (viewModel.lastfmAvailable) {
+            item(key = "lastfm") {
+                SettingGroup(title = stringResource(Res.string.lastfm_integration)) {
+                    SettingItem(
+                        title =
+                            if (lastfmLoggedIn) {
+                                stringResource(Res.string.log_out_from_lastfm)
+                            } else {
+                                stringResource(Res.string.log_in_to_lastfm)
+                            },
+                        subtitle =
+                            if (lastfmLoggedIn) {
+                                stringResource(Res.string.logged_in_as, lastfmUsername)
+                            } else {
+                                stringResource(Res.string.intro_login_to_lastfm)
+                            },
+                        onClick = {
+                            if (lastfmLoggedIn) {
+                                viewModel.confirmLogOut(
+                                    confirmLabel = runBlocking { getString(Res.string.log_out_from_lastfm) },
+                                ) { viewModel.logOutLastfm() }
+                            } else {
+                                navController.navigate(LastfmLoginDestination)
+                            }
+                        },
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.enable_scrobbling),
+                        subtitle = stringResource(Res.string.scrobbling_info),
+                        switch = (lastfmScrobbleEnabled to { viewModel.setLastfmScrobbleEnabled(it) }),
+                        isEnable = lastfmLoggedIn,
+                    )
+                }
+            }
+        }
+        item(key = "sponsor_block") {
+            SettingGroup(
+                title = stringResource(Res.string.sponsorBlock),
+                scope = SettingsScope.YouTube,
+                // The project's note sits under the card, where a grouped list keeps its explanations.
+                footer = {
+                    val beforeUrl = stringResource(Res.string.sponsor_block_intro).substringBefore("https://sponsor.ajay.app/")
+                    val afterUrl = stringResource(Res.string.sponsor_block_intro).substringAfter("https://sponsor.ajay.app/")
+                    Text(
+                        buildAnnotatedString {
+                            append(beforeUrl)
+                            withLink(
+                                LinkAnnotation.Url(
+                                    "https://sponsor.ajay.app/",
+                                    TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary)),
+                                ),
+                            ) {
+                                append("https://sponsor.ajay.app/")
+                            }
+                            append(afterUrl)
+                        },
+                        style = typo().bodySmall,
+                    )
+                },
+            ) {
+                SettingItem(
+                    title = stringResource(Res.string.enable_sponsor_block),
+                    subtitle = stringResource(Res.string.skip_sponsor_part_of_video),
+                    switch = (enableSponsorBlock to { viewModel.setSponsorBlockEnabled(it) }),
+                )
+                val listName =
+                    SponsorBlockType.toList().map { it.displayString() }
+                SettingItem(
+                    title = stringResource(Res.string.categories_sponsor_block),
+                    subtitle = stringResource(Res.string.what_segments_will_be_skipped),
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.categories_sponsor_block) },
+                                multipleSelect =
+                                    SettingAlertState.SelectData(
+                                        listSelect =
+                                            listName
+                                                .mapIndexed { index, item ->
+                                                    (
+                                                        skipSegments?.contains(
+                                                            SponsorBlockType.toList().getOrNull(index)?.value,
+                                                        ) == true
+                                                    ) to item
+                                                }.also {
+                                                    Logger.w("SettingScreen", "SettingAlertState: $skipSegments")
+                                                    Logger.w("SettingScreen", "SettingAlertState: $it")
+                                                },
+                                    ),
+                                confirm =
+                                    runBlocking { getString(Res.string.save) } to { state ->
+                                        viewModel.setSponsorBlockCategories(
+                                            state.multipleSelect
+                                                ?.getListSelected()
+                                                ?.map { selected ->
+                                                    listName.indexOf(selected)
+                                                }?.mapNotNull { s ->
+                                                    SponsorBlockType.toList().getOrNull(s).let {
+                                                        it?.value
+                                                    }
+                                                }?.toCollection(ArrayList()) ?: arrayListOf(),
+                                        )
+                                    },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                    isEnable = enableSponsorBlock,
+                )
+            }
+        }
+        item(key = "AI") {
+            SettingGroup(title = stringResource(Res.string.ai)) {
+                SettingItem(
+                    title = stringResource(Res.string.ai_provider),
+                    subtitle =
+                        when (aiProvider) {
+                            DataStoreManager.AI_PROVIDER_OPENAI -> stringResource(Res.string.openai)
+                            DataStoreManager.AI_PROVIDER_GEMINI -> stringResource(Res.string.gemini)
+                            DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI -> stringResource(Res.string.openai_api_compatible)
+                            else -> stringResource(Res.string.unknown)
+                        },
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.ai_provider) },
+                                selectOne =
+                                    SettingAlertState.SelectData(
+                                        listSelect =
+                                            listOf(
+                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_OPENAI) to
+                                                    runBlocking { getString(Res.string.openai) },
+                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_GEMINI) to
+                                                    runBlocking { getString(Res.string.gemini) },
+                                                (mainLyricsProvider == DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI) to
+                                                    runBlocking { getString(Res.string.openai_api_compatible) },
+                                            ),
+                                    ),
+                                confirm =
+                                    runBlocking { getString(Res.string.change) } to { state ->
+                                        viewModel.setAIProvider(
+                                            when (state.selectOne?.getSelected()) {
+                                                runBlocking { getString(Res.string.openai) } -> DataStoreManager.AI_PROVIDER_OPENAI
+                                                runBlocking { getString(Res.string.gemini) } -> DataStoreManager.AI_PROVIDER_GEMINI
+                                                runBlocking {
+                                                    getString(
+                                                        Res.string.openai_api_compatible,
+                                                    )
+                                                },
+                                                -> DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI
+
+                                                else -> DataStoreManager.AI_PROVIDER_OPENAI
+                                            },
+                                        )
+                                    },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.ai_api_key),
+                    subtitle = if (isHasApiKey) "XXXXXXXXXX" else "N/A",
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.ai_api_key) },
+                                textField =
+                                    SettingAlertState.TextFieldData(
+                                        label = runBlocking { getString(Res.string.ai_api_key) },
+                                        value = "",
+                                        verifyCodeBlock = {
+                                            (it.isNotEmpty()) to runBlocking { getString(Res.string.invalid_api_key) }
+                                        },
+                                    ),
+                                message = "",
+                                confirm =
+                                    runBlocking { getString(Res.string.set) } to { state ->
+                                        viewModel.setAIApiKey(state.textField?.value ?: "")
+                                    },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.custom_ai_model_id),
+                    subtitle = customModelId.ifEmpty { stringResource(Res.string.default_models) },
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.custom_ai_model_id) },
+                                textField =
+                                    SettingAlertState.TextFieldData(
+                                        label = runBlocking { getString(Res.string.custom_ai_model_id) },
+                                        value = "",
+                                        verifyCodeBlock = {
+                                            (it.isNotEmpty() && !it.contains(" ")) to runBlocking { getString(Res.string.invalid) }
+                                        },
+                                    ),
+                                message = runBlocking { getString(Res.string.custom_model_id_messages) },
+                                confirm =
+                                    runBlocking { getString(Res.string.set) } to { state ->
+                                        viewModel.setCustomModelId(state.textField?.value ?: "")
+                                    },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+                // Custom OpenAI Base URL - only show when Custom OpenAI is selected
+                if (aiProvider == DataStoreManager.AI_PROVIDER_CUSTOM_OPENAI) {
+                    val defaultBaseUrl = "https://api.openai.com/v1/"
+                    val customBaseUrlTitle = stringResource(Res.string.custom_base_url)
+                    val baseUrlLabel = stringResource(Res.string.base_url)
+                    val invalidUrlFormat = stringResource(Res.string.invalid_url_format)
+                    val customBaseUrlMessage = stringResource(Res.string.custom_base_url_message, defaultBaseUrl)
+                    val customHeadersJsonTitle = stringResource(Res.string.custom_headers_json)
+                    val headersJsonLabel = stringResource(Res.string.headers_json)
+                    val invalidJsonFormat = stringResource(Res.string.invalid_json_format)
+                    // The example JSON stays out of the translated text, so no translation can break it.
+                    val customHeadersMessage =
+                        stringResource(Res.string.custom_headers_message) + "\n{\"key1\":\"value1\",\"key2\":\"value2\"}"
+                    SettingItem(
+                        title = customBaseUrlTitle,
+                        subtitle = customOpenAIBaseUrl.ifEmpty { defaultBaseUrl },
+                        onClick = {
+                            viewModel.setAlertData(
+                                SettingAlertState(
+                                    title = customBaseUrlTitle,
+                                    textField =
+                                        SettingAlertState.TextFieldData(
+                                            label = baseUrlLabel,
+                                            value = customOpenAIBaseUrl,
+                                            verifyCodeBlock = {
+                                                (it.isEmpty() || it.startsWith("http")) to invalidUrlFormat
+                                            },
+                                        ),
+                                    message = customBaseUrlMessage,
+                                    confirm =
+                                        runBlocking { getString(Res.string.set) } to { state ->
+                                            val baseUrl = state.textField?.value ?: ""
+                                            viewModel.setCustomOpenAIBaseUrl(baseUrl)
+                                            localNetworkPermission.requestIfNeeded(baseUrl)
+                                        },
+                                    dismiss = runBlocking { getString(Res.string.cancel) },
+                                ),
+                            )
+                        },
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.custom_headers),
+                        subtitle = stringResource(if (customOpenAIHeaders.isNotEmpty()) Res.string.configured else Res.string.not_set),
+                        onClick = {
+                            viewModel.setAlertData(
+                                SettingAlertState(
+                                    title = customHeadersJsonTitle,
+                                    textField =
+                                        SettingAlertState.TextFieldData(
+                                            label = headersJsonLabel,
+                                            value = customOpenAIHeaders,
+                                            verifyCodeBlock = { input ->
+                                                if (input.isEmpty()) {
+                                                    true to null
+                                                } else {
+                                                    try {
+                                                        // Simple validation: check if it looks like JSON
+                                                        val trimmed = input.trim()
+                                                        (trimmed.startsWith("{") && trimmed.endsWith("}")) to invalidJsonFormat
+                                                    } catch (e: Exception) {
+                                                        false to invalidJsonFormat
+                                                    }
+                                                }
+                                            },
+                                        ),
+                                    message = customHeadersMessage,
+                                    confirm =
+                                        runBlocking { getString(Res.string.set) } to { state ->
+                                            viewModel.setCustomOpenAIHeaders(state.textField?.value ?: "")
+                                        },
+                                    dismiss = runBlocking { getString(Res.string.cancel) },
+                                ),
+                            )
+                        },
+                    )
+                }
+                SettingItem(
+                    title = stringResource(Res.string.use_ai_translation),
+                    subtitle = stringResource(Res.string.use_ai_translation_description),
+                    switch = (useAITranslation to { viewModel.setAITranslation(it) }),
+                    isEnable = isHasApiKey,
                 )
             }
         }
@@ -3000,52 +2875,6 @@ fun SettingScreen(
                 }
             }
         }
-        item(key = "about_us") {
-            SettingGroup(title = "About") {
-                SettingItem(
-                    title = stringResource(Res.string.version),
-                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
-                    onClick = {
-                        navController.navigate(CreditDestination)
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.auto_check_for_update),
-                    subtitle = stringResource(Res.string.auto_check_for_update_description),
-                    switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
-                )
-                SettingItem(
-                    title = stringResource(Res.string.check_for_update),
-                    subtitle = checkForUpdateSubtitle,
-                    onClick = {
-                        sharedViewModel.checkForUpdate()
-                    },
-                )
-                // Gunjan's own links; the projects it is built from keep their credit here and in
-                // the Version page's credits.
-                SettingItem(
-                    title = "Source code",
-                    subtitle = "github.com/anshuly315/gunjan · GPL-3.0",
-                    onClick = {
-                        uriHandler.openUri("https://github.com/anshuly315/gunjan")
-                    },
-                )
-                SettingItem(
-                    title = "Built on",
-                    subtitle = "SimpMusic by maxrave-dev, with parts of erhu and Zenith",
-                    onClick = {
-                        uriHandler.openUri("https://github.com/maxrave-dev/SimpMusic")
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.third_party_libraries),
-                    subtitle = stringResource(Res.string.description_and_licenses),
-                    onClick = {
-                        showThirdPartyLibraries = true
-                    },
-                )
-            }
-        }
         item(key = "developer_option") {
             SettingGroup(title = "Developer") {
                 SettingItem(
@@ -3116,18 +2945,17 @@ fun SettingScreen(
         )
     }
     if (showColorPickerDialog) {
-        // The primary colour of each music app, as its brand publishes it. Names are brand names and
-        // are not translated.
+        // A few ready-made accent colours, named plainly.
         val presetColors =
             listOf(
-                "FF1ED760" to "Spotify",
-                "FFFF5500" to "SoundCloud",
-                "FFFA243C" to "Apple Music",
-                "FFFF0000" to "YouTube Music",
-                "FFA238FF" to "Deezer",
-                "FF3668FF" to "Pandora",
-                "FFFFA200" to "Audiomack",
-                "FF1DA0C3" to "Bandcamp",
+                "FF1ED760" to "Green",
+                "FFFF5500" to "Orange",
+                "FFFA243C" to "Rose",
+                "FFFF0000" to "Red",
+                "FFA238FF" to "Violet",
+                "FF3668FF" to "Blue",
+                "FFFFA200" to "Amber",
+                "FF1DA0C3" to "Teal",
             )
         var pendingHex by rememberSaveable { mutableStateOf(customThemeColorHex.takeLast(6)) }
         val parsedColor = parseThemeColorHex(pendingHex)

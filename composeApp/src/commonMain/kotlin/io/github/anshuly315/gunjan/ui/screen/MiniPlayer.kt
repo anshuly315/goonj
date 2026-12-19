@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen
 
+import androidx.compose.foundation.border
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -282,7 +284,7 @@ fun MiniPlayer(
                 Color.Transparent
             } else {
                 // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
-                MaterialTheme.colorScheme.surfaceContainer
+                io.github.anshuly315.gunjan.ui.component.flatSurface()
             }
         // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
         val isFlat = isLiquidGlassEnabled != DataStoreManager.TRUE
@@ -304,6 +306,7 @@ fun MiniPlayer(
                     ).then(
                         Modifier
                             .playerPanelMiniBounds(playerPanel)
+                            .then(if (isFlat) Modifier.border(1.dp, io.github.anshuly315.gunjan.ui.component.flatRim(), miniPlayerShape) else Modifier)
                             .clip(miniPlayerShape)
                             .offset { IntOffset(0, offsetY.value.roundToInt()) }
                             .clickable(
@@ -503,10 +506,12 @@ fun MiniPlayer(
                                                     .fillMaxWidth()
                                                     .wrapContentHeight(
                                                         align = Alignment.CenterVertically,
-                                                    ).basicMarquee(
+                                                    ).marqueeEdgeFade()
+                                                    .basicMarquee(
                                                         iterations = Int.MAX_VALUE,
                                                         animationMode = MarqueeAnimationMode.Immediately,
-                                                    ).focusable(),
+                                                    ).padding(start = MarqueeFadeWidth)
+                                                    .focusable(),
                                         )
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             androidx.compose.animation.AnimatedVisibility(visible = songEntity?.isExplicit == true) {
@@ -528,10 +533,12 @@ fun MiniPlayer(
                                                         .weight(1f)
                                                         .wrapContentHeight(
                                                             align = Alignment.CenterVertically,
-                                                        ).basicMarquee(
+                                                        ).marqueeEdgeFade()
+                                                        .basicMarquee(
                                                             iterations = Int.MAX_VALUE,
                                                             animationMode = MarqueeAnimationMode.Immediately,
-                                                        ).focusable(),
+                                                        ).padding(start = MarqueeFadeWidth)
+                                                        .focusable(),
                                             )
                                         }
                                     }
@@ -541,7 +548,8 @@ fun MiniPlayer(
                     }
                     // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
                     val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
+                    // Flat: a neutral pair. The play button is a solid disc of the text colour, the heart a faint one.
+                    val playColor = if (isFlat) MaterialTheme.colorScheme.surface else textColor
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                     // background(shape), not clip: the heart's like-burst draws outside its bounds.
                     Box(
@@ -549,7 +557,7 @@ fun MiniPlayer(
                             if (isFlat) {
                                 Modifier
                                     .size(controlSize)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape)
                             } else {
                                 Modifier
                             },
@@ -564,7 +572,7 @@ fun MiniPlayer(
                         modifier =
                             Modifier
                                 .size(controlSize)
-                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -1326,3 +1334,32 @@ private fun CapsuleProgress(
         }
     }
 }
+
+/**
+ * Fades a scrolling line out at both ends, so text running off the edge dissolves instead of being
+ * sliced mid-letter (a long station name read as "ise Main Mix" with a hard cut on the left).
+ */
+// The width of the fade at each end of a scrolling line. The line's text starts this far in, so at
+// rest its first letter sits clear of the fade instead of half dissolved ("Aa Bhi" lost its "A").
+private val MarqueeFadeWidth = 10.dp
+
+private fun Modifier.marqueeEdgeFade(): Modifier =
+    this
+        // Pull the line back by the inset its text starts with, so the words still line up with
+        // the rest of the card.
+        .offset(x = -MarqueeFadeWidth)
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val edge = (MarqueeFadeWidth.toPx() / size.width).coerceIn(0f, 0.2f)
+            drawRect(
+                brush =
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        edge to Color.Black,
+                        1f - edge to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import io.github.anshuly315.gunjan.ui.navigation.destination.home.AnalyticsDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.home.HomeDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.home.WrappedDestination
@@ -94,8 +95,14 @@ fun AppNavigationGraph(
             )
         }
         composable<SearchDestination> {
+            // Khoj on Android (My Music, Radio, YouTube and Settings in one search); the desktop keeps YouTube's.
+            io.github.anshuly315.gunjan.ui.screen.radio.KhojTabScreen(innerPadding, navController)
+        }
+        composable<io.github.anshuly315.gunjan.ui.navigation.destination.search.YouTubeSearchDestination> { entry ->
+            val dest = entry.toRoute<io.github.anshuly315.gunjan.ui.navigation.destination.search.YouTubeSearchDestination>()
             SearchScreen(
                 navController = navController,
+                initialQuery = dest.query,
             )
         }
         composable<LibraryDestination> {
@@ -106,10 +113,30 @@ fun AppNavigationGraph(
             )
         }
         composable<RadioDestination> {
-            RadioTabScreen(innerPadding = innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                io.github.anshuly315.gunjan.ui.screen.radio.LocalOpenSettings provides {
+                    navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
+                },
+                io.github.anshuly315.gunjan.ui.screen.radio.LocalTabKhojBar provides {
+                    io.github.anshuly315.gunjan.ui.component.KhojBar(
+                        navController,
+                        io.github.anshuly315.gunjan.ui.component.tabAccent(io.github.anshuly315.gunjan.ui.component.BottomNavScreen.Radio),
+                    )
+                },
+            ) { RadioTabScreen(innerPadding = innerPadding) }
         }
         composable<LocalDestination> {
-            LocalTabScreen(innerPadding = innerPadding)
+            androidx.compose.runtime.CompositionLocalProvider(
+                io.github.anshuly315.gunjan.ui.screen.radio.LocalOpenSettings provides {
+                    navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
+                },
+                io.github.anshuly315.gunjan.ui.screen.radio.LocalTabKhojBar provides {
+                    io.github.anshuly315.gunjan.ui.component.KhojBar(
+                        navController,
+                        io.github.anshuly315.gunjan.ui.component.tabAccent(io.github.anshuly315.gunjan.ui.component.BottomNavScreen.Local),
+                    )
+                },
+            ) { LocalTabScreen(innerPadding = innerPadding) }
         }
         // Only reachable as a tab while signed in to YouTube
         composable<MixForYouDestination> {

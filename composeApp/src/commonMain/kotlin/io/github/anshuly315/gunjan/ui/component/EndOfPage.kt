@@ -30,11 +30,13 @@ fun EndOfPage(withoutCredit: Boolean = false) {
     ) {
         if (!withoutCredit) {
             Text(
-                "@${now().year} " + stringResource(Res.string.app_name) + " " +
+                // The app and its version, with credit to the project it is built on (GPL-3.0)
+                // spelled out, rather than a bare developer handle that read as a stray line.
+                stringResource(Res.string.app_name) + " " +
                     stringResource(
                         Res.string.version_format,
                         VersionManager.getVersionName(),
-                    ) + "\nmaxrave-dev",
+                    ) + "\nBuilt on SimpMusic by maxrave-dev",
                 style = typo().bodySmall,
                 textAlign = TextAlign.Center,
                 modifier =

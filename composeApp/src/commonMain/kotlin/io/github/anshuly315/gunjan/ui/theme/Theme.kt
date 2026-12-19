@@ -78,6 +78,9 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
  */
 val LocalPageGradient = androidx.compose.runtime.compositionLocalOf<List<Color>?> { null }
 
+/** False with Background → Flat: the tab pages drop their coloured glows and sit on the plain page colour. */
+val LocalPageGlows = staticCompositionLocalOf { true }
+
 internal fun pageGradientOf(scheme: androidx.compose.material3.ColorScheme): List<Color> =
     listOf(
         androidx.compose.ui.graphics.lerp(scheme.background, scheme.primaryContainer, 0.6f),
@@ -231,6 +234,7 @@ fun AppTheme(
                 LocalForcedDarkColorScheme provides forcedDarkScheme,
                 LocalLiquidGlassEnabled provides liquidGlassEnabled,
                 LocalPageGradient provides pageGradient,
+                LocalPageGlows provides (background != AppBackground.FLAT),
                 LocalAppFont provides font,
                 LocalAmoled provides (amoled && isDark),
                 content = content,
