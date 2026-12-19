@@ -75,7 +75,7 @@ So every row says how its status is known.
 | Recording | 🟡 | |
 | Sleep timer, alarm | 🟡 | |
 | Share station, vote, hide broken station | 🟡 | |
-| Choose between a station's stream qualities | ❌ | |
+| Choose between a station's stream qualities | ✅ | Quality chip on the station page; kept per station. France Inter: AAC 192 picked while playing, the phone switched to an AAC decoder; back to default went back to MP3. 27 of the 100 most-played stations offer more than one |
 | Automatic fallback to another stream | 🟡 | Other links from the directory after 2 failed retries; 24 of the top 60 stations have one. The switch itself not seen on the phone |
 | Report a station to Radio-Browser | ❌ | Hiding it is the only option |
 | Listening statistics for radio | ❌ | |
