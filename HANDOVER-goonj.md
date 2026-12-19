@@ -1,7 +1,7 @@
 # Goonj (गूंज) — Handover (2026-12-20)
 
 ## What it is
-Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/goonj, single branch `master` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon: androidApp/src/main/res/mipmap-*/ic_launcher*.png (copy in docs/goonj-icon.png).
+Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/goonj (laptop: D:\Repos\goonj), single branch `master` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon: androidApp/src/main/res/mipmap-*/ic_launcher*.png (copy in docs/goonj-icon.png).
 
 Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in the repo.
 
@@ -25,6 +25,7 @@ Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in th
   - Merged the cloud session's Vybe crash fix (`claude/project-thread-51fwsf`) into `swar-zenith-player`; pushed to GitHub.
   - All branches combined into `master` (erhu's old master kept in its history); other branches deleted, old PRs closed; repo renamed `anshuly315/goonj`. New README with phone screenshots; BUILD_RADIO.md renamed BUILDING.md.
   - D:\Repos clean-up: old Goonj folders `gunjan-test` and `musicapp-src` deleted (their content is in git history or out of date). `_scratch/goonj-dev-backup` kept.
+  - Laptop folder renamed D:\Repos\erhu → D:\Repos\goonj.
 
 ## Decisions (Anshul)
 - No duplicate finder.
