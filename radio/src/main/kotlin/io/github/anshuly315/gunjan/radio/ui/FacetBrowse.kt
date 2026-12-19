@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,8 +65,10 @@ import java.util.Locale
  *  1. what's yours: genres you play, your phone's languages, your country (plus continent chips),
  *  2. a bento of the biggest entries, each tile sized by its station count and lit with its own art,
  *  3. everything in one frosted A–Z list with a letter scrubber on the edge.
- * Pinching in drops parts 1 and 2 and leaves the plain list; pinching out brings them back.
- * Typing in the filter does the same while there is text.
+ * Pinching resizes the A–Z list through six levels, as on the station lists: 0 two columns of
+ * names, 1 a plain text list, 2 rows with small art, 3 rows with full art (the default), 4 a grid
+ * of three, 5 a grid of two big tiles. Below level 2 parts 1 and 2 drop away, leaving the bare
+ * list; typing in the filter does the same while there is text.
  */
 
 /** Quiet, deep tile colours, one per entry, picked from its name so a tile keeps its colour. */
@@ -168,14 +171,20 @@ internal fun FacetBrowsePage(
     var filter by remember { mutableStateOf("") }
     var continent by remember { mutableStateOf("All") }
     // 0–1 is the plain A–Z list; 2 and up is the full page. Kept per kind across restarts.
-    val (level, setLevel) = rememberPrefLevel("browse_$kind", 3)
+    val (level, setLevelPref) = rememberPrefLevel("browse_$kind", 3)
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val setLevel: (Int) -> Unit = { l ->
+        setLevelPref(l)
+        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+    }
     LaunchedEffect(kind) {
         state = runCatching {
             Load.Ready(
                 when (kind) {
                     "country" -> api.countries()
                     "language" -> api.languages()
-                    else -> api.tags()
+                    // The raw tag list mixes in places, codes and words like "Music".
+                    else -> api.tags().filter { isGenreTag(it.name) }
                 },
             )
         }.getOrElse { Load.Failed(it.message ?: "Offline") }
@@ -219,6 +228,7 @@ internal fun FacetBrowsePage(
                     inScope = inScope,
                     az = az,
                     full = full,
+                    size = level.intValue.coerceIn(0, LEVEL_MAX),
                     noun = noun,
                     store = store,
                     continent = continent,
@@ -270,6 +280,7 @@ private fun BrowseBody(
     inScope: List<RadioFacet>,
     az: List<RadioFacet>,
     full: Boolean,
+    size: Int,
     noun: String,
     store: RadioStore,
     continent: String,
@@ -314,6 +325,10 @@ private fun BrowseBody(
     val letters = remember(az, kind) {
         az.mapIndexedNotNull { i, f -> label(f, kind).firstOrNull()?.uppercaseChar()?.takeIf { it in 'A'..'Z' }?.let { it to i } }.distinctBy { it.first }
     }
+    // How many entries share one line of the A–Z part at this pinch level.
+    val cols = gridColumnScale()
+    val per = when (size) { 0 -> scaledColumns(2, cols); 4 -> scaledColumns(3, cols); 5 -> scaledColumns(2, cols); else -> 1 }
+    val lines = remember(az, per) { az.indices.chunked(per) }
     // Where the A–Z rows begin in the LazyColumn, so the scrubber can jump to a letter. Counted
     // here, in step with the items emitted below, rather than written from inside the list.
     val listStart =
@@ -376,8 +391,29 @@ private fun BrowseBody(
             if (az.isEmpty()) {
                 item(key = "none") { Text("Nothing matches.", color = Muted, modifier = Modifier.padding(24.dp)) }
             }
-            items(az.size, key = { "az_" + az[it].name + "_" + az[it].code }) { i ->
-                AzRow(az[i], kind, first = i == 0, last = i == az.lastIndex) { open(az[i]) }
+            items(lines.size, key = { "az_${size}_" + az[lines[it][0]].name + "_" + az[lines[it][0]].code }) { li ->
+                val idx = lines[li]
+                when (size) {
+                    4, 5 ->
+                        Row(
+                            Modifier.padding(start = 20.dp, end = 26.dp, top = if (li == 0) 4.dp else 0.dp, bottom = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (size == 4) 10.dp else 14.dp),
+                        ) {
+                            idx.forEach { i -> FacetTile(az[i], kind, big = size == 5, modifier = Modifier.weight(1f)) { open(az[i]) } }
+                            repeat(per - idx.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    else ->
+                        AzCard(first = li == 0, last = li == lines.lastIndex) {
+                            if (size == 0) {
+                                Row {
+                                    idx.forEach { i -> AzCell(az[i], kind, size, Modifier.weight(1f)) { open(az[i]) } }
+                                    repeat(per - idx.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            } else {
+                                AzCell(az[idx[0]], kind, size, Modifier.fillMaxWidth()) { open(az[idx[0]]) }
+                            }
+                        }
+                }
             }
         }
         if (letters.size > 3) {
@@ -386,7 +422,7 @@ private fun BrowseBody(
                 Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, bottom = bottomPadding),
             ) { ch ->
                 val target = letters.firstOrNull { it.first == ch }?.second ?: return@Scrubber
-                scope.launch { listState.scrollToItem(listStart + target) }
+                scope.launch { listState.scrollToItem(listStart + target / per) }
             }
         }
     }
@@ -529,45 +565,90 @@ private fun HomeCountryCard(
     }
 }
 
-/** One row of the frosted A–Z list. The rows together look like one card. */
+/** One line of the frosted A–Z list. The lines together look like one card. */
 @Composable
-private fun AzRow(
-    f: RadioFacet,
-    kind: String,
+private fun AzCard(
     first: Boolean,
     last: Boolean,
-    onClick: () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(topStart = if (first) 24.dp else 0.dp, topEnd = if (first) 24.dp else 0.dp, bottomStart = if (last) 24.dp else 0.dp, bottomEnd = if (last) 24.dp else 0.dp)
+    Box(Modifier.padding(start = 20.dp, end = 26.dp).fillMaxWidth().background(Ink.copy(alpha = 0.06f), shape).clip(shape)) { content() }
+}
+
+/**
+ * One entry inside the A–Z card. [size] is the pinch level: 0 a name and count in half a line,
+ * 1 a plain text row, 2 a row with a small badge, 3 the full row with a large badge.
+ */
+@Composable
+private fun AzCell(
+    f: RadioFacet,
+    kind: String,
+    size: Int,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
     val c = tileColour(if (kind == "country") f.code else f.name)
     val native = if (kind == "language") Languages.native(f.name) else null
+    val badge = when (size) { 2 -> 32.dp; 3 -> 42.dp; else -> null }
     Row(
-        Modifier.padding(start = 20.dp, end = 26.dp).fillMaxWidth().background(Ink.copy(alpha = 0.06f), shape)
-            .clip(shape).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = if (size <= 1) 9.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(listOf(lerp(c, Color.White, 0.3f), c))),
-            contentAlignment = Alignment.Center,
-        ) {
-            when (kind) {
-                "country" -> Text(flagOf(f.code), fontSize = 22.sp)
-                "language" -> Text(Languages.badge(f.name), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                else -> Icon(genreIcon(f.name), null, tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label(f, kind), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub =
+        if (badge != null) {
+            Box(
+                Modifier.size(badge).clip(CircleShape).background(Brush.radialGradient(listOf(lerp(c, Color.White, 0.3f), c))),
+                contentAlignment = Alignment.Center,
+            ) {
                 when (kind) {
-                    "country" -> continentOf(f.code) + " · " + stations(f.count)
-                    "language" -> (native?.let { "$it · " } ?: "") + stations(f.count)
+                    "country" -> Text(flagOf(f.code), fontSize = if (size == 2) 17.sp else 22.sp)
+                    "language" -> Text(Languages.badge(f.name), color = Color.White, fontSize = if (size == 2) 11.sp else 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    else -> Icon(genreIcon(f.name), null, tint = Color.White, modifier = Modifier.size(if (size == 2) 16.dp else 20.dp))
+                }
+            }
+            Spacer(Modifier.width(if (size == 2) 12.dp else 14.dp))
+        } else if (kind == "country") {
+            // Even the text levels keep the flag: it is how a country is found by eye.
+            Text(flagOf(f.code), fontSize = 16.sp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                label(f, kind), color = Ink, fontSize = if (size == 0) 14.sp else if (size == 1) 15.sp else 16.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val sub =
+                when {
+                    size == 0 -> "%,d".format(f.count)
+                    kind == "country" && size >= 2 -> continentOf(f.code) + " · " + stations(f.count)
+                    kind == "language" -> (native?.let { "$it · " } ?: "") + stations(f.count)
                     else -> stations(f.count)
                 }
-            Text(sub, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(sub, color = Muted, fontSize = if (size == 0) 11.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text("›", color = Muted, fontSize = 22.sp)
+        if (size >= 1) Text("›", color = Muted, fontSize = if (size == 1) 18.sp else 22.sp)
+    }
+}
+
+/** A grid tile for pinch levels 4 (three across) and 5 (two across, [big]). */
+@Composable
+private fun FacetTile(
+    f: RadioFacet,
+    kind: String,
+    big: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val corner = if (big) 22.dp else 16.dp
+    // Round only the top hard: a full-radius bottom corner cut the first digit of the count.
+    Column(
+        modifier.clip(RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = 6.dp, bottomEnd = 6.dp))
+            .clickable(onClick = onClick).padding(bottom = 4.dp),
+    ) {
+        FacetArt(f.name, f.code, kind, Modifier.fillMaxWidth().aspectRatio(1f), corner)
+        Spacer(Modifier.height(6.dp))
+        Text(label(f, kind), color = Ink, fontSize = if (big) 15.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (big) stations(f.count) else "%,d".format(f.count), color = Muted, fontSize = if (big) 12.sp else 11.sp, maxLines = 1)
     }
 }
 

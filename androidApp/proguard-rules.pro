@@ -230,3 +230,14 @@
 -dontwarn java.awt.image.BufferedImage
 -dontwarn javax.imageio.ImageIO
 -dontwarn javax.imageio.stream.ImageInputStream
+
+# Vybe: MediaPipe reads its own settings through protobuf-lite, which looks fields up by name
+# ("platform_"). Renaming them crashed the release build the moment Vybe loaded its model.
+-keep class com.google.mediapipe.** { *; }
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+-keep class com.google.protobuf.** { *; }
+-dontwarn com.google.mediapipe.**
+-dontwarn com.google.protobuf.**
+# MediaPipe logs through Flogger, whose class setup reads class names by reflection.
+-keep class com.google.common.flogger.** { *; }
+-dontwarn com.google.common.flogger.**

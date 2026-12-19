@@ -1657,6 +1657,34 @@ fun NowPlayingBottomSheet(
         return
     }
 
+    // A live station gets the station sheet (favourite, record, preset, share, website): the song
+    // rows below (playlists, download, lyrics, artist, album, YouTube radio) have nothing to act on.
+    val stationMediaId = uiState.songUIState.videoId.takeIf { com.maxrave.domain.data.radio.RadioStreams.isStation(it) }
+    if (stationMediaId != null) {
+        var stationOpen by remember(stationMediaId) { mutableStateOf(true) }
+        LaunchedEffect(stationOpen, sleepTimer, sleepTimerWarning) {
+            if (!stationOpen && !sleepTimer && !sleepTimerWarning) onDismiss()
+        }
+        val sleepTimerState = uiState.sleepTimer
+        val isEndOfSong = sleepTimerState.timeRemaining == -1
+        val sleepRunning = sleepTimerState.timeRemaining > 0 || isEndOfSong
+        val sleepText =
+            when {
+                isEndOfSong -> stringResource(Res.string.sleep_timer_end_of_song)
+                sleepRunning -> stringResource(Res.string.sleep_timer, sleepTimerState.timeRemaining.toString())
+                else -> stringResource(Res.string.sleep_timer_off)
+            }
+        val rows = listOf(LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true })
+        if (stationOpen) {
+            io.github.anshuly315.gunjan.ui.screen.radio.StationMenuHost(
+                mediaId = stationMediaId,
+                onDismiss = { stationOpen = false },
+                playerRows = rows,
+            )
+        }
+        return
+    }
+
     if (isBottomSheetVisible) {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
@@ -1858,12 +1886,15 @@ fun NowPlayingBottomSheet(
                         viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
                     }
                     }
+                    // Playlists hold songs, not podcast episodes.
+                    if (!isLocal || isLocalFile) {
                     ActionButton(
                         icon = SimpIcons.PlaylistAdd,
                         text = Res.string.add_to_a_playlist,
                     ) {
                         viewModel.resetPlaylists()
                         addToAPlaylist = true
+                    }
                     }
                     // A queue row is already in the queue: its own rows above move it instead.
                     if (queuePosition == null) {

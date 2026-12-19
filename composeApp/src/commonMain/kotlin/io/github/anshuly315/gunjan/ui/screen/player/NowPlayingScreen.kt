@@ -635,16 +635,24 @@ fun NowPlayingScreenContent(
     if (screenDataState.lyricsData != null && controllerState.isPlaying) {
         KeepScreenOn()
     }
+    // A phone file's heart is My Music › Favourites and a station's is Radio › Favourites; only a
+    // YouTube song (and a podcast episode) keeps the app's own like. Every style reads isLiked and
+    // sends ToggleLike, so swapping both here covers all of them at once.
+    val sourceFavourite = io.github.anshuly315.gunjan.ui.screen.radio.rememberSourceFavourite(commentsVideoId)
+    val isYouTubeItem =
+        io.github.anshuly315.gunjan.ui.screen.player.content.playSourceOf(commentsVideoId) ==
+            io.github.anshuly315.gunjan.ui.screen.player.content.PlaySource.YOUTUBE
     val state =
         NowPlayingContentState(
             screenData = screenDataState,
-            controllerState = controllerState,
+            controllerState = sourceFavourite?.let { controllerState.copy(isLiked = it.isFavourite) } ?: controllerState,
             timelineState = timelineState,
             timelineFlow = sharedViewModel.timeline,
             likeStatus = likeStatus == YouTubeLikeStatus.LIKE,
             castState = castState,
             shouldShowVideo = shouldShowVideo,
-            isUserLoggedIn = isUserLoggedIn,
+            // Only gates the "add to YouTube liked" button, which means nothing off YouTube.
+            isUserLoggedIn = isUserLoggedIn && isYouTubeItem,
             artworkQueue = artworkQueue,
             currentOrderIndex = currentOrderIndex,
             artworkPagerState = artworkPagerState,
@@ -671,7 +679,9 @@ fun NowPlayingScreenContent(
         )
     val actions =
         NowPlayingContentActions(
-            onUIEvent = { sharedViewModel.onUIEvent(it) },
+            onUIEvent = { event ->
+                if (event == UIEvent.ToggleLike && sourceFavourite != null) sourceFavourite.toggle() else sharedViewModel.onUIEvent(event)
+            },
             onSeekToQueueIndex = { index ->
                 mediaPlayerHandler.playMediaItemInMediaSource(index)
             },

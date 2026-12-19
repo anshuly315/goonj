@@ -249,7 +249,7 @@ internal fun ErhuCardDeck(
                                     Text(album, color = cardColors.content.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                            if (isCurrent) {
+                            if (isCurrent && state.showHeart()) {
                                 RoundButton(44.dp, Color.Transparent, onClick = { actions.onUIEvent(UIEvent.ToggleLike) }) {
                                     Icon(
                                         if (state.controllerState.isLiked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,

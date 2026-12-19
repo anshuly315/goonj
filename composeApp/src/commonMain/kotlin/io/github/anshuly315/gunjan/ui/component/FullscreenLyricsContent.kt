@@ -438,11 +438,16 @@ fun FullscreenLyricsContent(
                         Spacer(modifier = Modifier.width(12.dp))
 
                         // Like Button (Heart)
+                        val (heartOn, toggleHeart) =
+                            io.github.anshuly315.gunjan.ui.screen.radio.rememberPlayerHeart(
+                                sharedViewModel.nowPlayingState.collectAsStateWithLifecycle().value?.mediaItem?.mediaId,
+                                controllerState.isLiked,
+                            ) { sharedViewModel.onUIEvent(UIEvent.ToggleLike) }
                         HeartCheckBox(
-                            checked = controllerState.isLiked,
+                            checked = heartOn,
                             size = 28,
                         ) {
-                            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
+                            toggleHeart()
                         }
 
                         Spacer(modifier = Modifier.width(8.dp))

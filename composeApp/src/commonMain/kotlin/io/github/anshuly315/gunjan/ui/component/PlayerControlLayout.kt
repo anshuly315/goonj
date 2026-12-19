@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -51,6 +52,9 @@ fun PlayerControlLayout(
     // light glass surface is nearly invisible.
     activeColor: Color = seed,
     contentColor: Color = Color.White,
+    // Off for a live station: nothing to shuffle, no end to repeat. The two slots stay (invisible)
+    // so previous / play / next keep their places.
+    showShuffleAndRepeat: Boolean = true,
     onUIEvent: (UIEvent) -> Unit,
 ) = LeftToRight {
     val height = if (isSmallSize) 48.dp else 96.dp
@@ -66,7 +70,7 @@ fun PlayerControlLayout(
                 .height(height)
                 .padding(horizontal = horizontalPadding),
     ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).alpha(if (showShuffleAndRepeat) 1f else 0f), contentAlignment = Alignment.Center) {
             Box(
                 modifier =
                     Modifier
@@ -77,7 +81,7 @@ fun PlayerControlLayout(
                             CircleShape,
                         )
                         .clickable {
-                            onUIEvent(UIEvent.Shuffle)
+                            if (showShuffleAndRepeat) onUIEvent(UIEvent.Shuffle)
                         },
                 contentAlignment = Alignment.Center,
             ) {
@@ -184,7 +188,7 @@ fun PlayerControlLayout(
                 )
             }
         }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Box(Modifier.weight(1f).alpha(if (showShuffleAndRepeat) 1f else 0f), contentAlignment = Alignment.Center) {
             Box(
                 modifier =
                     Modifier
@@ -194,7 +198,7 @@ fun PlayerControlLayout(
                             CircleShape,
                         )
                         .clickable {
-                            onUIEvent(UIEvent.Repeat)
+                            if (showShuffleAndRepeat) onUIEvent(UIEvent.Repeat)
                         },
                 contentAlignment = Alignment.Center,
             ) {

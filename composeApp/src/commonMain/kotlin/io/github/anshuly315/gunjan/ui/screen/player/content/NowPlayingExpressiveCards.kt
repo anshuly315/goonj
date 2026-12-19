@@ -1021,7 +1021,7 @@ internal fun ExpressiveCollapsedToolbar(
                         }
                     }
                     Spacer(modifier = Modifier.width(15.dp))
-                    HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
+                    if (state.showHeart()) HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
                         actions.onUIEvent(UIEvent.ToggleLike)
                     }
                     Spacer(modifier = Modifier.width(15.dp))

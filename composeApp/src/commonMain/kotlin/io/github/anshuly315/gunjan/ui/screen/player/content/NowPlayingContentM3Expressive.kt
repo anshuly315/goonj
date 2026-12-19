@@ -795,7 +795,7 @@ internal fun ExpressiveTrackInfoRow(
         }
         Spacer(modifier = Modifier.size(8.dp))
         val likeBurst = rememberHeartBurstState()
-        FilledIconToggleButton(
+        if (state.showHeart()) FilledIconToggleButton(
             checked = state.controllerState.isLiked,
             onCheckedChange = {
                 // Fire on the TAP that likes, never on the state — see HeartBurstState's doc.
@@ -1008,6 +1008,7 @@ private fun ExpressiveConnectedGroup(
                 modifier = Modifier.size(22.dp),
             )
         }
+        if (state.canShuffleRepeat()) {
         ExpressiveConnectedSlot(
             shape = middle,
             active = state.controllerState.isShuffle,
@@ -1058,6 +1059,8 @@ private fun ExpressiveConnectedGroup(
                 }
             }
         }
+        }
+        if (state.canAddToPlaylist()) {
         ExpressiveConnectedSlot(
             shape = middle,
             onClick = { actions.onShowAddToPlaylist() },
@@ -1069,8 +1072,10 @@ private fun ExpressiveConnectedGroup(
                 modifier = Modifier.size(22.dp),
             )
         }
+        }
         ExpressiveConnectedSlot(
-            shape = middle,
+            // The last slot takes the rounded end when comments are not offered.
+            shape = if (state.showComments()) middle else endCap,
             onClick = { actions.onShowQueue() },
         ) {
             Icon(
@@ -1080,6 +1085,7 @@ private fun ExpressiveConnectedGroup(
                 modifier = Modifier.size(22.dp),
             )
         }
+        if (state.showComments()) {
         ExpressiveConnectedSlot(
             shape = endCap,
             onClick = { if (state.commentsAvailable) actions.onShowComments() },
@@ -1090,6 +1096,7 @@ private fun ExpressiveConnectedGroup(
                 tint = colorScheme.onSurfaceVariant.copy(alpha = if (state.commentsAvailable) 1f else 0.38f),
                 modifier = Modifier.size(22.dp),
             )
+        }
         }
     }
 }

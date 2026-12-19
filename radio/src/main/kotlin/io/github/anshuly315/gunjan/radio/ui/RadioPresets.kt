@@ -14,16 +14,15 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -198,7 +197,7 @@ private fun TransportButton(
 }
 
 /**
- * Eight numbered buttons, like a car radio's. Tap a filled one to play it (the queue is the
+ * Eight numbered buttons, like a car radio's, all on screen at once. Tap a filled one to play it (the queue is the
  * presets, so Next/Previous step through them); tap an empty one to save the station playing now;
  * long-press any to save the playing station there or empty it.
  */
@@ -232,44 +231,52 @@ internal fun PresetRow(
             Text("Hold to save or clear", color = Muted, fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(RadioStore.PRESET_SLOTS) { slot ->
-                val station = presets.getOrNull(slot)
-                val on = station != null && playing?.uuid == station.uuid
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(68.dp)) {
-                    Box(
-                        Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .then(if (station == null) Modifier.glass(RoundedCornerShape(18.dp)) else Modifier.border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, RoundedCornerShape(18.dp)))
-                            .combinedClickable(
-                                onClick = {
-                                    if (station == null) {
-                                        save(slot)
-                                    } else {
-                                        val filled = presets.filterNotNull()
-                                        scope.launch { player.play(filled, filled.indexOfFirst { it.uuid == station.uuid }, "Presets") }
-                                    }
-                                },
-                                onLongClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    editing = slot
-                                },
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (station != null) {
-                            StationArt(station, Modifier.size(64.dp), 16.dp)
+        // All eight on screen at once, like a car radio's buttons: four by two on a phone, one
+        // line of eight when the screen is wide enough (tablet, or a phone on its side).
+        val perLine = if (gridColumnScale() >= 1.8f) RadioStore.PRESET_SLOTS else RadioStore.PRESET_SLOTS / 2
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            (0 until RadioStore.PRESET_SLOTS).chunked(perLine).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    line.forEach { slot ->
+                        val station = presets.getOrNull(slot)
+                        val on = station != null && playing?.uuid == station.uuid
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                             Box(
-                                Modifier.align(Alignment.TopStart).padding(4.dp).size(18.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .then(if (station == null) Modifier.glass(RoundedCornerShape(16.dp)) else Modifier.border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, RoundedCornerShape(16.dp)))
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (station == null) {
+                                                save(slot)
+                                            } else {
+                                                val filled = presets.filterNotNull()
+                                                scope.launch { player.play(filled, filled.indexOfFirst { it.uuid == station.uuid }, "Presets") }
+                                            }
+                                        },
+                                        onLongClick = {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            editing = slot
+                                        },
+                                    ),
                                 contentAlignment = Alignment.Center,
-                            ) { Text("${slot + 1}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                        } else {
-                            Text("${slot + 1}", color = Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                            ) {
+                                if (station != null) {
+                                    StationArt(station, Modifier.fillMaxSize(), 16.dp)
+                                    Box(
+                                        Modifier.align(Alignment.TopStart).padding(4.dp).size(18.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("${slot + 1}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                } else {
+                                    Text("${slot + 1}", color = Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(station?.name ?: "Empty", color = if (station == null) Muted else Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Text(station?.name ?: "Empty", color = if (station == null) Muted else Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

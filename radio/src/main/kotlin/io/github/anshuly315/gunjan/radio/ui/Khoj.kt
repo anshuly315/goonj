@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -171,6 +172,17 @@ fun KhojScreen(
     var mine by remember { mutableStateOf<List<LocalSong>>(emptyList()) }
     var moods by remember { mutableStateOf<List<Pair<LocalSong, Int>>>(emptyList()) }
     var stations by remember { mutableStateOf<List<RadioStation>?>(null) }
+    // Vybe for radio: the mood matched against the genre list, and stations from the best genres.
+    val radioStore = remember { io.github.anshuly315.gunjan.radio.data.RadioStore(context) }
+    var genres by remember { mutableStateOf<List<String>>(emptyList()) }
+    var radioMoods by remember { mutableStateOf<List<io.github.anshuly315.gunjan.radio.vybe.RadioMoodHit>>(emptyList()) }
+    LaunchedEffect(Unit) { genres = runCatching { api.tags().map { it.name }.filter { isGenreTag(it) } }.getOrDefault(emptyList()) }
+    // Embeds the genres in the background once the model is up, so the first mood search is quick.
+    LaunchedEffect(genres, vybe is VybeStatus.Ready || vybe is VybeStatus.Indexing) {
+        if (genres.isNotEmpty() && (vybe is VybeStatus.Ready || vybe is VybeStatus.Indexing)) {
+            engine.warmTexts(genres.map(io.github.anshuly315.gunjan.radio.vybe.RadioVybe::genreText))
+        }
+    }
     var youtube by remember { mutableStateOf<List<KhojRow>?>(null) }
     LaunchedEffect(submitted, songs) {
         val q = submitted
@@ -187,6 +199,12 @@ fun KhojScreen(
                 is VybeAnswer.References -> a.hits.mapNotNull { h -> byId[h.songId]?.let { it to (h.score * 100).toInt().coerceIn(1, 99) } }
                 else -> emptyList()
             }.filterNot { (s, _) -> mine.any { it.id == s.id } }.take(5)
+    }
+    LaunchedEffect(submitted, genres, vybe is VybeStatus.Ready || vybe is VybeStatus.Indexing) {
+        radioMoods = emptyList()
+        val q = submitted
+        if (q.isBlank() || genres.isEmpty() || vybe !is VybeStatus.Ready && vybe !is VybeStatus.Indexing) return@LaunchedEffect
+        radioMoods = runCatching { io.github.anshuly315.gunjan.radio.vybe.RadioVybe.search(engine, api, radioStore, q, genres) }.getOrDefault(emptyList())
     }
     LaunchedEffect(submitted) {
         stations = null
@@ -303,6 +321,14 @@ fun KhojScreen(
                 if (scopeSel == Scope.Mine && mine.isEmpty() && moods.isEmpty()) item { Empty("Nothing in your library matches.") }
             }
             if (all || scopeSel == Scope.Radio) {
+                val rm = radioMoods.filterNot { h -> stations.orEmpty().any { it.uuid == h.station.uuid } }
+                if (rm.isNotEmpty()) {
+                    item { KhojLabel("Mood match on radio", Color(0xFFFF7A4D)) }
+                    val list = rm.map { it.station }
+                    items(rm, key = { "rv" + it.station.uuid }) { h ->
+                        StationRow(h.station, h.reason) { keep(); scope.launch { radioPlayer.play(list, list.indexOf(h.station), "Khoj · $submitted") } }
+                    }
+                }
                 val st = stations
                 if (st == null) {
                     if (scopeSel == Scope.Radio) item { Loading() }
@@ -311,7 +337,7 @@ fun KhojScreen(
                     items(st, key = { "r" + it.uuid }) { s ->
                         StationRow(s) { keep(); scope.launch { radioPlayer.play(st, st.indexOf(s), "Khoj") } }
                     }
-                } else if (scopeSel == Scope.Radio) {
+                } else if (scopeSel == Scope.Radio && rm.isEmpty()) {
                     item { Empty("No stations match.") }
                 }
             }
@@ -412,6 +438,7 @@ private fun SongRow(
 @Composable
 private fun StationRow(
     s: RadioStation,
+    reason: String? = null,
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -427,7 +454,17 @@ private fun StationRow(
             Text(s.name.trim(), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOf(s.country, prettyList(s.tags).take(40)).filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Why a mood match is here: the genre it came from, or "Yours" for a station you keep.
+        if (reason != null) {
+            Text(
+                reason,
+                color = Color(0xFFFF7A4D),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.widthIn(max = 110.dp).clip(RoundedCornerShape(50)).background(Color(0xFFFF7A4D).copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFFF4D4D)))
             Spacer(Modifier.width(5.dp))
             Text("LIVE", color = Color(0xFFFF7A4D), fontSize = 11.sp, fontWeight = FontWeight.Bold)

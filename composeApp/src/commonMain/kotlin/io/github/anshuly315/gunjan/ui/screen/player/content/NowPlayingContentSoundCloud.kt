@@ -511,6 +511,8 @@ private fun NowPlayingSoundCloudLayout(
                         tint = if (state.castState.isRemote) colors.primary else colors.onSurface,
                         onClick = { showOutputSheet = true },
                     )
+                    // Stations and podcast talk have no lyrics to look for.
+                    if (state.hasLyrics()) {
                     CornerIconButton(
                         backdrop = backdrop,
                         icon = SimpIcons.Lyrics,
@@ -518,6 +520,7 @@ private fun NowPlayingSoundCloudLayout(
                         tint = if (state.screenData.lyricsData != null) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
                         onClick = onOpenLyrics,
                     )
+                    }
                     // The other styles' add-to-YouTube-Liked (signed in only, a tick once liked) and
                     // add-to-playlist, with the same actions.
                     if (state.isUserLoggedIn) {
@@ -528,12 +531,14 @@ private fun NowPlayingSoundCloudLayout(
                             onClick = actions.onAddToYouTubeLiked,
                         )
                     }
+                    if (state.canAddToPlaylist()) {
                     CornerIconButton(
                         backdrop = backdrop,
                         icon = SimpIcons.PlaylistAdd,
                         tint = colors.onSurface,
                         onClick = actions.onShowAddToPlaylist,
                     )
+                    }
                     // A music video gets what the other styles put over theirs: fullscreen, and the
                     // lyrics as subtitles on the video (on by default, as there).
                     if (showVideo) {
@@ -681,6 +686,8 @@ private fun NowPlayingSoundCloudLayout(
                     }
                 }
                 SoundCloudPlaybackStatus(state = state)
+                // The "write a comment" box posts to YouTube, so it is only offered for YouTube songs.
+                if (state.showComments()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 CommentBox(
                     backdrop = backdrop,
@@ -688,6 +695,7 @@ private fun NowPlayingSoundCloudLayout(
                     onWriteComment = actions.onWriteComment,
                     modifier = Modifier.padding(horizontal = CARD_PADDING),
                 )
+                }
             }
         }
 
@@ -705,12 +713,13 @@ private fun NowPlayingSoundCloudLayout(
             ) {
                 // Like and comments, shuffle and repeat (how it plays), the queue, then more. No counts
                 // (owner's call): the like is the app's own, which has none.
-                RippleIconButton(
+                if (state.showHeart()) RippleIconButton(
                     imageVector = if (state.controllerState.isLiked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
                     tint = if (state.controllerState.isLiked) colors.primary else colors.onSurface,
                     onClick = { actions.onUIEvent(UIEvent.ToggleLike) },
                 )
-                if (state.commentsAvailable) RippleIconButton(imageVector = SimpIcons.CommentOutline, tint = colors.onSurface, onClick = actions.onShowComments)
+                if (state.showComments()) RippleIconButton(imageVector = SimpIcons.CommentOutline, tint = colors.onSurface, onClick = actions.onShowComments)
+                if (state.canShuffleRepeat()) {
                 RippleIconButton(
                     imageVector = SimpIcons.Shuffle,
                     tint = if (state.controllerState.isShuffle) colors.primary else colors.onSurface,
@@ -722,6 +731,7 @@ private fun NowPlayingSoundCloudLayout(
                     tint = if (repeatState is RepeatState.None) colors.onSurface else colors.primary,
                     onClick = { actions.onUIEvent(UIEvent.Repeat) },
                 )
+                }
                 RippleIconButton(imageVector = SimpIcons.QueueMusic, tint = colors.onSurface, onClick = actions.onShowQueue)
                 RippleIconButton(imageVector = SimpIcons.MoreVert, tint = colors.onSurface, onClick = actions.onShowMoreSheet)
             }

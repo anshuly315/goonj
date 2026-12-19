@@ -1119,7 +1119,7 @@ fun NowPlayingContentSpotify(
                                                 // fills its 20×20 live area, so its corners reach 13.3dp from the
                                                 // centre, past the 24dp circle the buttons beside it clip to: this
                                                 // one clips to 28dp in the same 24dp slot.
-                                                if (state.commentsAvailable) Box(modifier = Modifier.size(24.dp)) {
+                                                if (state.showComments()) Box(modifier = Modifier.size(24.dp)) {
                                                     IconButton(
                                                         modifier =
                                                             Modifier
@@ -1142,6 +1142,7 @@ fun NowPlayingContentSpotify(
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
+                                                if (state.canAddToPlaylist()) {
                                                 // NEW: Add to Playlist Button (Center-Right)
                                                 IconButton(
                                                     modifier =
@@ -1158,6 +1159,7 @@ fun NowPlayingContentSpotify(
                                                         tint = Color.White,
                                                         contentDescription = "Add to Playlist",
                                                     )
+                                                }
                                                 }
 
                                                 // Queue Button (Right)
@@ -1748,7 +1750,7 @@ fun NowPlayingContentSpotify(
                             }
                         }
                         Spacer(modifier = Modifier.width(15.dp))
-                        HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
+                        if (state.showHeart()) HeartCheckBox(checked = state.controllerState.isLiked, size = 30) {
                             actions.onUIEvent(UIEvent.ToggleLike)
                         }
                         Spacer(modifier = Modifier.width(15.dp))
@@ -1958,7 +1960,7 @@ internal fun NowPlayingTrackInfoRow(
             }
         }
         Spacer(modifier = Modifier.size(12.dp))
-        HeartCheckBox(checked = state.controllerState.isLiked, size = 32) {
+        if (state.showHeart()) HeartCheckBox(checked = state.controllerState.isLiked, size = 32) {
             actions.onUIEvent(UIEvent.ToggleLike)
         }
     }
@@ -2187,6 +2189,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
     // Control Button Layout
     PlayerControlLayout(
         state.controllerState,
+        showShuffleAndRepeat = state.canShuffleRepeat(),
     ) {
         actions.onUIEvent(it)
     }

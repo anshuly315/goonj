@@ -2,6 +2,8 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content.applemusic
 
+import io.github.anshuly315.gunjan.ui.screen.player.content.canShuffleRepeat
+import io.github.anshuly315.gunjan.ui.screen.player.content.canAddToPlaylist
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
@@ -348,7 +350,7 @@ private fun AppleMusicQueuePillsRow(
             onClick = { actions.onShowInfo() },
             modifier = Modifier.weight(1f),
         )
-        AppleMusicQueuePill(
+        if (state.canAddToPlaylist()) AppleMusicQueuePill(
             icon = SimpIcons.PlaylistAdd,
             active = false,
             activeContainer = activePillContainer,
@@ -356,7 +358,7 @@ private fun AppleMusicQueuePillsRow(
             onClick = { actions.onShowAddToPlaylist() },
             modifier = Modifier.weight(1f),
         )
-        AppleMusicQueuePill(
+        if (state.canShuffleRepeat()) AppleMusicQueuePill(
             icon = SimpIcons.Shuffle,
             active = state.controllerState.isShuffle,
             activeContainer = activePillContainer,
@@ -364,7 +366,7 @@ private fun AppleMusicQueuePillsRow(
             onClick = { actions.onUIEvent(UIEvent.Shuffle) },
             modifier = Modifier.weight(1f),
         )
-        AppleMusicQueuePill(
+        if (state.canShuffleRepeat()) AppleMusicQueuePill(
             icon = if (repeatState is RepeatState.One) SimpIcons.RepeatOne else SimpIcons.Repeat,
             active = repeatState !is RepeatState.None,
             activeContainer = activePillContainer,

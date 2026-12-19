@@ -202,7 +202,7 @@ internal fun GroupSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LocalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun LocalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -214,7 +214,7 @@ private fun LocalSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SheetHeader(art: @Composable () -> Unit, title: String, subtitle: String) {
+internal fun SheetHeader(art: @Composable () -> Unit, title: String, subtitle: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         art()
         Spacer(Modifier.width(14.dp))
@@ -225,10 +225,10 @@ private fun SheetHeader(art: @Composable () -> Unit, title: String, subtitle: St
     }
 }
 
-private class QuickAction(val icon: ImageVector, val label: String, val tint: Color? = null, val onClick: () -> Unit)
+internal class QuickAction(val icon: ImageVector, val label: String, val tint: Color? = null, val onClick: () -> Unit)
 
 @Composable
-private fun QuickRow(vararg items: QuickAction) {
+internal fun QuickRow(vararg items: QuickAction) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         items.forEach { a ->
             Column(

@@ -1,5 +1,9 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content.applemusic
 
+import io.github.anshuly315.gunjan.ui.screen.player.content.showHeart
+import io.github.anshuly315.gunjan.ui.screen.player.content.showComments
+import io.github.anshuly315.gunjan.ui.screen.player.content.hasLyrics
+import io.github.anshuly315.gunjan.ui.screen.player.content.canShuffleRepeat
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.Crossfade
@@ -384,7 +388,8 @@ internal fun AppleMusicHeaderActions(
             }
         }
         val likeBurst = rememberHeartBurstState()
-        Box(
+        // A podcast episode has nowhere to be saved; every other item's star saves it somewhere.
+        if (state.showHeart()) Box(
             modifier =
                 Modifier
                     .appleMusicPressInflate()
@@ -870,6 +875,8 @@ internal fun AppleMusicActionRow(
     onOpenListenTogether: () -> Unit,
     onOpenComments: () -> Unit,
     modifier: Modifier = Modifier,
+    // Off for phone files, podcasts and stations: YouTube comments have nothing to show there.
+    commentsAvailable: Boolean = true,
 ) = LeftToRight {
     // Straight off the repository, like ListenTogetherIconButton: one boolean off a StateFlow is all
     // the capsule needs, and a ViewModel for it would be built every time the player opens.
@@ -879,11 +886,12 @@ internal fun AppleMusicActionRow(
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down
         // to 36dp (the glyph still clear of the capsule's rounded ends): the row fits down to 190dp.
+        val segments = if (commentsAvailable) 3 else 2
         val segmentWidth =
-            ((maxWidth - DOCK_BUTTON_SIZE * 2 - 2.dp - 16.dp) / 3).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
+            ((maxWidth - DOCK_BUTTON_SIZE * 2 - 2.dp - 16.dp) / segments).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
         // A quarter of the spare width at each end, the rest between. SpaceEvenly
         // over the full row pushed the two glyphs out to the gutters, away from the capsule.
-        val content = DOCK_BUTTON_SIZE * 2 + segmentWidth * 3 + 2.dp
+        val content = DOCK_BUTTON_SIZE * 2 + segmentWidth * segments + 2.dp
         val edgeInset = ((maxWidth - content) / 4).coerceAtLeast(0.dp)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
@@ -928,19 +936,21 @@ internal fun AppleMusicActionRow(
                     highlighted = room.inRoom,
                     onClick = onOpenListenTogether,
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                AppleMusicCapsuleSegment(
-                    icon = SimpIcons.CommentOutline,
-                    width = segmentWidth,
-                    highlighted = false,
-                    onClick = onOpenComments,
-                )
+                if (commentsAvailable) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.20f)),
+                    )
+                    AppleMusicCapsuleSegment(
+                        icon = SimpIcons.CommentOutline,
+                        width = segmentWidth,
+                        highlighted = false,
+                        onClick = onOpenComments,
+                    )
+                }
             }
             AppleMusicDockButton(
                 icon = SimpIcons.QueueMusic,
@@ -1087,6 +1097,8 @@ internal fun AppleMusicBottomCluster(
                 actions = actions,
                 typography = typography,
                 transportGap = if (compact) 10.dp else 22.dp,
+                // Shuffle and repeat one tap away, not only inside the queue view (not for a live station).
+                showShuffleAndRepeat = state.canShuffleRepeat(),
             )
             if (compact) {
                 // No volume bar on the Cards page (the phone's own buttons do it); the cards take the room.
@@ -1104,12 +1116,13 @@ internal fun AppleMusicBottomCluster(
         AppleMusicActionRow(
             viewState = viewState,
             onSelectView = onSelectView,
-            lyricsAvailable = state.screenData.lyricsData != null,
+            lyricsAvailable = state.hasLyrics() && state.screenData.lyricsData != null,
             activeColor = activePillContainer,
             activeContentColor = activePillContent,
             onOpenOutput = onOpenOutput,
             onOpenListenTogether = actions.onOpenListenTogether,
-            onOpenComments = { if (state.commentsAvailable) actions.onShowComments() },
+            onOpenComments = { if (state.showComments()) actions.onShowComments() },
+            commentsAvailable = state.showComments(),
         )
         if (outputChip != null) {
             Spacer(modifier = Modifier.height(10.dp))

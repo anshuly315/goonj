@@ -16,16 +16,19 @@ class RadioStore(
     private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences("radio_store", Context.MODE_PRIVATE)
 
-    private val _favourites = MutableStateFlow(readList(KEY_FAV))
+    // One live copy of each list for the whole process. Screens each make their own RadioStore, and
+    // with per-instance flows a favourite saved from the player never reached the Radio tab (and the
+    // tab's next save wrote its stale list back over it).
+    private val _favourites = shared(KEY_FAV) { MutableStateFlow(readList(KEY_FAV)) }
     val favourites: StateFlow<List<RadioStation>> = _favourites
 
-    private val _history = MutableStateFlow(readList(KEY_HISTORY))
+    private val _history = shared(KEY_HISTORY) { MutableStateFlow(readList(KEY_HISTORY)) }
     val history: StateFlow<List<RadioStation>> = _history
 
-    private val _hidden = MutableStateFlow(prefs.getStringSet(KEY_HIDDEN, emptySet()).orEmpty())
+    private val _hidden = shared(KEY_HIDDEN) { MutableStateFlow(prefs.getStringSet(KEY_HIDDEN, emptySet()).orEmpty()) }
     val hidden: StateFlow<Set<String>> = _hidden
 
-    private val _presets = MutableStateFlow(readPresets())
+    private val _presets = shared(KEY_PRESETS) { MutableStateFlow(readPresets()) }
 
     /** Eight numbered preset buttons, like a car radio. An empty slot is null. */
     val presets: StateFlow<List<RadioStation?>> = _presets
@@ -132,6 +135,14 @@ class RadioStore(
 
     companion object {
         const val PRESET_SLOTS = 8
+
+        private val flows = HashMap<String, MutableStateFlow<*>>()
+
+        @Suppress("UNCHECKED_CAST")
+        private fun <T> shared(
+            key: String,
+            make: () -> MutableStateFlow<T>,
+        ): MutableStateFlow<T> = synchronized(flows) { flows.getOrPut(key, make) as MutableStateFlow<T> }
 
         private const val KEY_FAV = "favourites"
         private const val KEY_HISTORY = "history"

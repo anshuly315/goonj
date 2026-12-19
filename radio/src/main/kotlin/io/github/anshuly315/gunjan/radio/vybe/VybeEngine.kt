@@ -53,8 +53,13 @@ sealed interface VybeStatus {
 class VybeEngine private constructor(context: Context) {
     private val context = context.applicationContext
     private val dispatcher = Executors.newSingleThreadExecutor { Thread(it, "vybe").apply { isDaemon = true } }.asCoroutineDispatcher()
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Last line of defence: a failure on Vybe's own threads is logged and shown, never fatal.
+    private val guard = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        Log.w(TAG, "Vybe failed", e)
+        _status.value = VybeStatus.Failed(e.message ?: e.javaClass.simpleName)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher + guard)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + guard)
 
     private val _status = MutableStateFlow<VybeStatus>(if (modelInstalledQuick()) VybeStatus.LoadingModel else VybeStatus.NoModel)
     val status: StateFlow<VybeStatus> = _status
@@ -154,6 +159,83 @@ class VybeEngine private constructor(context: Context) {
             VybeDiscovery(model, Vectors(file, live)).search(query, library, limit, names)
         }
 
+    // Radio: short texts (genre names, station descriptions) and their vectors, kept on disk so a
+    // genre is embedded once per install rather than once per search.
+    private val textVectors = HashMap<String, FloatArray>()
+    private var textVectorsLoaded = false
+
+    private fun textCacheFile() = File(dir(), "texts.bin")
+
+    private fun loadTextVectors() {
+        if (textVectorsLoaded) return
+        textVectorsLoaded = true
+        runCatching {
+            java.io.DataInputStream(textCacheFile().inputStream().buffered()).use { inp ->
+                if (inp.readUTF() != MODEL_ID) return
+                repeat(inp.readInt()) {
+                    val key = inp.readUTF()
+                    val v = FloatArray(inp.readInt()) { inp.readFloat() }
+                    textVectors[key] = v
+                }
+            }
+        }
+    }
+
+    private fun saveTextVectors() {
+        runCatching {
+            val tmp = File(dir(), "texts.bin.tmp")
+            java.io.DataOutputStream(tmp.outputStream().buffered()).use { out ->
+                out.writeUTF(MODEL_ID)
+                out.writeInt(textVectors.size)
+                textVectors.forEach { (k, v) ->
+                    out.writeUTF(k)
+                    out.writeInt(v.size)
+                    v.forEach(out::writeFloat)
+                }
+            }
+            tmp.renameTo(textCacheFile())
+        }
+    }
+
+    /**
+     * Ranks [texts] (radio genres, station descriptions) by how close each is to [query], best
+     * first. Null while the model is not loaded. Each text is embedded once and kept on disk.
+     */
+    suspend fun rankTexts(query: String, texts: List<String>): List<Pair<String, Float>>? =
+        withContext(dispatcher) {
+            val model = embedder ?: return@withContext null
+            loadTextVectors()
+            val q = runCatching { model.embed(query.take(1024), EmbeddingRole.QUERY) }.getOrNull() ?: return@withContext null
+            var added = false
+            val scored =
+                texts.distinct().mapNotNull { t ->
+                    currentCoroutineContext().ensureActive()
+                    val v =
+                        textVectors[t] ?: runCatching { model.embed(t, EmbeddingRole.DOCUMENT) }.getOrNull()?.also {
+                            textVectors[t] = it
+                            added = true
+                        }
+                    v?.let { vec -> io.github.anshuly315.gunjan.radio.vybe.core.cosineSimilarity(q, vec)?.let { t to it } }
+                }
+            if (added) saveTextVectors()
+            scored.sortedByDescending { it.second }
+        }
+
+    /** Embeds [texts] ahead of time (on Vybe's thread, after anything already queued), so the first radio mood search is quick. */
+    fun warmTexts(texts: List<String>) {
+        scope.launch {
+            val model = embedder ?: return@launch
+            loadTextVectors()
+            var added = 0
+            for (t in texts.distinct()) {
+                if (t in textVectors) continue
+                runCatching { model.embed(t, EmbeddingRole.DOCUMENT) }.getOrNull()?.let { textVectors[t] = it; added++ }
+                yield()
+            }
+            if (added > 0) saveTextVectors()
+        }
+    }
+
     private fun loadModel(): Boolean {
         if (embedder != null) return true
         _status.value = VybeStatus.LoadingModel
@@ -162,9 +244,14 @@ class VybeEngine private constructor(context: Context) {
             embedder = m
             index = VybeIndexFile(File(dir(), "index.bin"), MODEL_ID, m.dimension)
             true
-        } catch (e: VybeEmbedderException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Anything MediaPipe throws (a RuntimeException from its protobuf settings, a missing
+            // native library) must end as Vybe's own error, never as an app crash.
             Log.w(TAG, "Model load failed", e)
-            _status.value = VybeStatus.Failed("Could not load the model: ${e.message}")
+            embedder = null
+            _status.value = VybeStatus.Failed("Could not load the model: " + causeChain(e))
             false
         }
     }
@@ -205,6 +292,11 @@ class VybeEngine private constructor(context: Context) {
         override fun rank(limit: Int, score: (songId: Long, vector: FloatArray) -> Float?): List<VybeMatch> = file.rank(live, limit, score)
         override fun vectorOf(songId: Long): FloatArray? = if (songId in live) file.vectorOf(songId) else null
     }
+
+    /** "ExceptionInInitializerError ← NoSuchFieldException: platform_", so the real cause shows on screen. */
+    private fun causeChain(e: Throwable): String =
+        generateSequence(e) { it.cause?.takeIf { c -> c !== it } }.take(4)
+            .joinToString(" ← ") { t -> t.javaClass.simpleName + (t.message?.take(120)?.let { ": $it" } ?: "") }
 
     private fun LocalSong.toText() = SongText(songId = id, title = title, artist = artist, album = album, genre = genre, year = year)
 

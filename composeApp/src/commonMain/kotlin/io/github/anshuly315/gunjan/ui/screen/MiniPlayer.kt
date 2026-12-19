@@ -206,9 +206,15 @@ fun MiniPlayer(
         remember {
             mutableStateOf<SongEntity?>(null)
         }
-    val (liked, setLiked) =
+    val (appLiked, setLiked) =
         remember {
             mutableStateOf(false)
+        }
+    // A phone file's heart is My Music › Favourites and a station's Radio › Favourites, as in the player.
+    val miniMediaId = sharedViewModel.nowPlayingState.collectAsStateWithLifecycle().value?.mediaItem?.mediaId
+    val (liked, toggleHeart) =
+        io.github.anshuly315.gunjan.ui.screen.radio.rememberPlayerHeart(miniMediaId, appLiked) {
+            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
         }
     val (isPlaying, setIsPlaying) =
         remember {
@@ -564,7 +570,7 @@ fun MiniPlayer(
                         contentAlignment = Alignment.Center,
                     ) {
                         HeartCheckBox(checked = liked, size = 30, tint = textColor) {
-                            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
+                            toggleHeart()
                         }
                     }
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
@@ -1009,8 +1015,8 @@ fun MiniPlayer(
                     // glyph the neighbouring icons draw at — 26 left an 18dp heart that read
                     // as extra padding around a smaller icon.
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                        HeartCheckBox(checked = controllerState.isLiked, size = 32) {
-                            sharedViewModel.onUIEvent(UIEvent.ToggleLike)
+                        HeartCheckBox(checked = liked, size = 32) {
+                            toggleHeart()
                         }
                     }
                     IconButton(

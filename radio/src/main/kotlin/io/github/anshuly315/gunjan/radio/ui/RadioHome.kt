@@ -101,6 +101,50 @@ private val KnownGenres = setOf(
 internal fun List<RadioFacet>.genres(n: Int): List<RadioFacet> =
     filter { it.name.lowercase().trim() in KnownGenres }.distinctBy { it.name.lowercase().replace(" ", "") }.take(n)
 
+/** Radio Browser tags that describe where or how a station broadcasts, not what it plays. */
+private val NotGenres = setOf(
+    "music", "radio", "fm", "am", "internet", "internet radio", "webradio", "web radio", "online", "online radio", "mp3", "aac",
+    "stream", "live", "hd", "24/7", "247", "station", "cdmx", "usa", "uk", "united states", "local", "local news", "public radio",
+    "variety", "various", "misc", "other", "general", "entertainment", "free", "free radio",
+)
+private val Regions = listOf("europe", "america", "asia", "africa", "oceania", "caribbean", "middle east", "scandinavia", "balkan")
+
+/** US states, which Radio Browser uses as tags as often as countries ("virginia", "texas"). */
+private val UsStates =
+    setOf(
+        "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida", "georgia",
+        "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland", "massachusetts",
+        "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey",
+        "new mexico", "new york", "north carolina", "north dakota", "ohio", "oklahoma", "oregon", "pennsylvania", "rhode island",
+        "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont", "virginia", "washington", "west virginia",
+        "wisconsin", "wyoming",
+    )
+
+/** Every country and language name Android knows, in English, lower case. */
+private val PlaceAndLanguageNames: Set<String> by lazy {
+    val en = java.util.Locale.ENGLISH
+    (java.util.Locale.getISOCountries().map { java.util.Locale("", it).getDisplayCountry(en) } +
+        java.util.Locale.getISOLanguages().map { java.util.Locale(it).getDisplayLanguage(en) })
+        .map { it.lowercase() }.filter { it.length > 2 }.toSet()
+}
+
+/**
+ * Whether a Radio Browser tag reads as a genre for the full Genres list. Looser than the home
+ * page's [KnownGenres] so real but rarer genres stay; drops two-letter codes ("be", "ca"), places
+ * ("Central-europe", "Germany"), language names and broadcast words ("Music", "FM").
+ */
+internal fun isGenreTag(name: String): Boolean {
+    // Accents dropped first, so "América" is caught as a region.
+    val t = java.text.Normalizer.normalize(name.lowercase().trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    if (t in KnownGenres) return true
+    if (t.length <= 2 || t.none { it.isLetter() }) return false
+    if (t in NotGenres || t in PlaceAndLanguageNames) return false
+    val words = t.replace('-', ' ').replace('_', ' ')
+    if (words in PlaceAndLanguageNames) return false
+    if (words in UsStates) return false
+    return Regions.none { it in words }
+}
+
 /** "english,german" → "English, German". */
 internal fun prettyList(s: String): String =
     s.split(',').map { it.trim() }.filter { it.isNotBlank() }.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } }
@@ -343,7 +387,14 @@ internal fun StationShelf(
 ) {
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(stations) { i, s ->
-            Column(Modifier.width(size).clip(RoundedCornerShape(20.dp)).combinedClickable(onClick = { onPlay(i) }, onLongClick = { onOpen(s) })) {
+            // Only the top is rounded hard: a 20dp bottom corner used to slice the first letter of
+            // the subtitle ("ermany").
+            Column(
+                Modifier.width(size)
+                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 6.dp))
+                    .combinedClickable(onClick = { onPlay(i) }, onLongClick = { onOpen(s) })
+                    .padding(bottom = 4.dp),
+            ) {
                 StationArt(s, Modifier.size(size), 22.dp)
                 Spacer(Modifier.height(8.dp))
                 Text(s.name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
