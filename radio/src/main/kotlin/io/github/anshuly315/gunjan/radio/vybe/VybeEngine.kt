@@ -8,6 +8,7 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,7 +29,6 @@ import io.github.anshuly315.gunjan.radio.vybe.core.SongText
 import io.github.anshuly315.gunjan.radio.vybe.core.SongVectors
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeAnswer
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeDiscovery
-import io.github.anshuly315.gunjan.radio.vybe.core.VybeEmbedderException
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeIndexFile
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeMatch
 import io.github.anshuly315.gunjan.radio.vybe.core.VybeNameIndex
@@ -70,6 +70,8 @@ class VybeEngine private constructor(context: Context) {
     private var names = VybeNameIndex(emptyList())
     private var job: Job? = null
     private var download: Job? = null
+    /** The library [sync] was last asked to index, so a finished download can start indexing it. */
+    @Volatile private var pending: List<LocalSong>? = null
 
     private fun dir() = File(context.filesDir, "vybe").apply { mkdirs() }
     private fun modelFile() = File(dir(), "embedding_gemma.task")
@@ -112,6 +114,8 @@ class VybeEngine private constructor(context: Context) {
                     }
                     if (!part.renameTo(modelFile())) error("Could not save the model")
                     _status.value = VybeStatus.LoadingModel
+                    // The page asked for a sync before the model existed; load and index now.
+                    pending?.let { sync(it) }
                 } catch (e: CancellationException) {
                     _status.value = if (modelInstalledQuick()) VybeStatus.LoadingModel else VybeStatus.NoModel
                     throw e
@@ -139,6 +143,7 @@ class VybeEngine private constructor(context: Context) {
 
     /** Loads the model (if installed) and indexes [songs]; safe to call whenever the library changes. */
     fun sync(songs: List<LocalSong>) {
+        pending = songs
         if (!modelInstalledQuick()) { if (_status.value is VybeStatus.LoadingModel) _status.value = VybeStatus.NoModel; return }
         val texts = songs.map { it.toText() }
         job?.cancel()
@@ -150,13 +155,21 @@ class VybeEngine private constructor(context: Context) {
         }
     }
 
+    /** Null while the model isn't loaded; a failed search comes back as an answer with [VybeAnswer.Described.error], never a throw. */
     suspend fun search(query: String, limit: Int = 60): VybeAnswer? =
         withContext(dispatcher) {
             val model = embedder ?: return@withContext null
             val file = index ?: return@withContext null
-            val stored = file.entries()
-            val live = library.mapNotNull { s -> documentHash(s).takeIf { stored[s.songId] == it }?.let { s.songId to it } }.toMap()
-            VybeDiscovery(model, Vectors(file, live)).search(query, library, limit, names)
+            try {
+                val stored = file.entries()
+                val live = library.mapNotNull { s -> documentHash(s).takeIf { stored[s.songId] == it }?.let { s.songId to it } }.toMap()
+                VybeDiscovery(model, Vectors(file, live)).search(query, library, limit, names)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Search failed", e)
+                VybeAnswer.Described(query, emptyList(), weak = false, error = "VYBE couldn't search: ${e.message ?: e.javaClass.simpleName}")
+            }
         }
 
     // Radio: short texts (genre names, station descriptions) and their vectors, kept on disk so a
