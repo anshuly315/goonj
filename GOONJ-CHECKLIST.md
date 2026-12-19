@@ -1,7 +1,7 @@
 # Goonj feature checklist
 
 Goonj (गूंज) measured against the "Ultimate unified Android music player" master prompt.
-Branch `swar-zenith-player`. Last updated 2026-12-19.
+Branch `swar-zenith-player`. Last updated 2026-12-20. GitHub is in step with the laptop (cloud Vybe fix merged).
 
 The prompt's own rule applies here: *a feature is not complete just because the UI exists.*
 So every row says how its status is known.
@@ -147,6 +147,7 @@ So every row says how its status is known.
 | Fonts, animation speed | 🟡 | |
 | 5 player layouts, 2 lyrics looks | ✅ | |
 | Navigation: 3 tabs + search bar | ⏸ | Prompt asks for 5 tabs; 3 tabs is Anshul's choice |
+| Rearrange My Music and Radio tiles | ✅ | Arrange, or long-press a tile; drag; order saved per grid |
 | Hide or reorder tabs, reorder home sections | ❌ | |
 | Corner radius, compact / spacious setting | ❌ | |
 

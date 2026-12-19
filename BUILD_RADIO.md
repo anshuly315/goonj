@@ -1,4 +1,4 @@
-# Music app: SimpMusic + internet radio
+# Goonj: SimpMusic + local music + internet radio
 
 This is SimpMusic (GPL-3.0) with its `core` submodule vendored in (no `git submodule` step) and a new
 `:radio` module for internet radio.
@@ -27,3 +27,17 @@ share, local files in the radio queue, erhu features, player-style chooser (Clas
   If it fails it writes `build-errors.txt`; send me that file.
 - Cloud: run `.\push-to-github.ps1` (needs the GitHub CLI). The "Build debug APK" workflow then builds on
   every push and you download the APK from the run's Artifacts.
+
+## Build and install on the phone (Goonj, 2026-12)
+The phone runs a release build signed with the debug key (the release build is far smoother than debug).
+
+```
+JAVA_HOME="C:/Program Files/Android/Android Studio1/jbr" ./gradlew.bat :androidApp:assembleRelease -x lintVitalAnalyzeRelease -x :kotlinYtmusicScraper:lintVitalAnalyzeAndroidMain
+zipalign -f -p 4 androidApp/build/outputs/apk/release/androidApp-arm64-v8a-release-unsigned.apk aligned.apk
+apksigner sign --ks androidApp/gunjan-debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out goonj.apk aligned.apk
+adb install -r goonj.apk
+```
+- zipalign and apksigner are in the SDK's build-tools/37.0.0.
+- Delete the old unsigned APK before building, so a failed build is not signed and installed by mistake.
+- Radio module tests: `./gradlew.bat :radio:testDebugUnitTest`.
+- Feature status: `GOONJ-CHECKLIST.md`. Handover notes: `HANDOVER-goonj.md`.
