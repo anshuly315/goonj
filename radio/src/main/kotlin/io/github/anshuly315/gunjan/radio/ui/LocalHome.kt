@@ -7,6 +7,7 @@ import io.github.anshuly315.gunjan.radio.ui.icons.PlaylistPlay
 import io.github.anshuly315.gunjan.radio.ui.icons.Piano
 import io.github.anshuly315.gunjan.radio.ui.icons.CalendarMonth
 import io.github.anshuly315.gunjan.radio.ui.icons.HistoryEdu
+import io.github.anshuly315.gunjan.radio.ui.icons.History
 import io.github.anshuly315.gunjan.radio.ui.icons.ArtistOutline
 import io.github.anshuly315.gunjan.radio.ui.icons.Artist
 import io.github.anshuly315.gunjan.radio.ui.icons.AlbumOutline
@@ -290,6 +291,7 @@ internal fun LocalHome(
                             }
                             add(QuickTile("Playlists", Color(0xFF7FD6A5), IconGlyph(LocalIcons.PlaylistPlay)) { go(LPage.Playlists) })
                             add(QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(LocalIcons.Favorite)) { go(LPage.Favourites) })
+                            if (recent.isNotEmpty()) add(QuickTile("Recent", Color(0xFF7FC8E8), IconGlyph(LocalIcons.History)) { go(LPage.Recent) })
                             // Tap opens the Folders page; a long press opens the folder picker, as the old pill did.
                             add(QuickTile("Folders", Color(0xFFFFD36B), IconGlyph(LocalIcons.Folder), onLongClick = onChooseFolders) { go(LPage.Folders) })
                             add(
@@ -1194,6 +1196,7 @@ private fun headerBadgeFor(page: LPage): HeaderBadge? = when (page) {
     LPage.Genres -> HeaderBadge("Genres", LocalIcons.Piano, Color(0xFFC9A2FF))
     LPage.Playlists -> HeaderBadge("Playlists", LocalIcons.PlaylistPlay, Color(0xFF7FD6A5))
     LPage.Favourites -> HeaderBadge("Favourites", LocalIcons.Favorite, Color(0xFFFF8FB1))
+    LPage.Recent -> HeaderBadge("Recent", LocalIcons.History, Color(0xFF7FC8E8))
     LPage.Folders -> HeaderBadge("Folders", LocalIcons.Folder, Color(0xFFFFD36B))
     is LPage.Groups -> groupLook(page.kind).let { (icon, tint) -> HeaderBadge(page.kind.title, icon, tint) }
     else -> null
