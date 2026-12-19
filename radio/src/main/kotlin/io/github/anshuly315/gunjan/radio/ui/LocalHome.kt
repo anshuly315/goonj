@@ -8,6 +8,7 @@ import io.github.anshuly315.gunjan.radio.ui.icons.Piano
 import io.github.anshuly315.gunjan.radio.ui.icons.CalendarMonth
 import io.github.anshuly315.gunjan.radio.ui.icons.HistoryEdu
 import io.github.anshuly315.gunjan.radio.ui.icons.History
+import io.github.anshuly315.gunjan.radio.ui.icons.ExpandMore
 import io.github.anshuly315.gunjan.radio.ui.icons.ArtistOutline
 import io.github.anshuly315.gunjan.radio.ui.icons.Artist
 import io.github.anshuly315.gunjan.radio.ui.icons.AlbumOutline
@@ -219,6 +220,7 @@ internal fun LocalHome(
     val folderLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_folders", 4).coerceIn(0, LEVEL_MAX)) }
     fun setFolderLevel(l: Int) { folderLevel.intValue = l; viewPrefs.edit().putInt("level_folders", l).apply() }
     val genreLevel = remember { mutableIntStateOf(viewPrefs.getInt("level_genres", 4).coerceIn(0, LEVEL_MAX)) }
+    val gridOpen = remember { mutableStateOf(viewPrefs.getBoolean("grid_open", true)) }
     fun setGenreLevel(l: Int) { genreLevel.intValue = l; viewPrefs.edit().putInt("level_genres", l).apply() }
     val groupLevels = remember { io.github.anshuly315.gunjan.radio.local.GroupKind.values().associateWith { k -> mutableIntStateOf(viewPrefs.getInt("level_" + k.name.lowercase(), 4).coerceIn(0, LEVEL_MAX)) } }
     fun setGroupLevel(k: io.github.anshuly315.gunjan.radio.local.GroupKind, l: Int) { groupLevels.getValue(k).intValue = l; viewPrefs.edit().putInt("level_" + k.name.lowercase(), l).apply() }
@@ -276,15 +278,15 @@ internal fun LocalHome(
                 }
                 item {
                     // The same glass tile grid as Radio's, each section in its own colour.
-                    QuickTileGrid(
-                        buildList {
+                    val tiles = buildList {
                             add(QuickTile("Songs", Color(0xFF6EE7C8), IconGlyph(LocalIcons.Audiotrack)) { go(LPage.Songs) })
                             add(QuickTile("Albums", Color(0xFFFFB86B), IconGlyph(LocalIcons.Album)) { go(LPage.Albums) })
                             add(QuickTile("Artists", Color(0xFF8EC5FF), IconGlyph(LocalIcons.Artist)) { go(LPage.Artists) })
                             if (genres.isNotEmpty()) add(QuickTile("Genres", Color(0xFFC9A2FF), IconGlyph(LocalIcons.Piano)) { go(LPage.Genres) })
                             // Shown only when some file carries the tag, as Genres is.
+                            // Composers has no tile (Anshul, 2026-12-19); its page stays for later.
                             extraGroups.forEach { (k, g) ->
-                                if (g.isNotEmpty()) {
+                                if (g.isNotEmpty() && k != io.github.anshuly315.gunjan.radio.local.GroupKind.Composers) {
                                     val (icon, tint) = groupLook(k)
                                     add(QuickTile(k.title, tint, IconGlyph(icon)) { go(LPage.Groups(k)) })
                                 }
@@ -294,14 +296,26 @@ internal fun LocalHome(
                             if (recent.isNotEmpty()) add(QuickTile("Recent", Color(0xFF7FC8E8), IconGlyph(LocalIcons.History)) { go(LPage.Recent) })
                             // Tap opens the Folders page; a long press opens the folder picker, as the old pill did.
                             add(QuickTile("Folders", Color(0xFFFFD36B), IconGlyph(LocalIcons.Folder), onLongClick = onChooseFolders) { go(LPage.Folders) })
-                            add(
-                                QuickTile("Vybe", Color(0xFFFF9A6B), { c ->
-                                    Icon(androidx.compose.ui.res.painterResource(io.github.anshuly315.gunjan.radio.R.drawable.ic_vybe_boombox), null, tint = c, modifier = Modifier.size(width = 20.dp, height = 14.dp))
-                                }) { onVybe() },
-                            )
-                        },
-                    )
-                    Spacer(Modifier.height(24.dp))
+                            // No Vybe tile: mood search in the Khoj bar is Vybe, and its one-time setup is there.
+                        }
+                    // Rows of four when that comes out even, else rows of five (ten tiles = two rows of five).
+                    val columns = if (tiles.size % 4 == 0) 4 else 5
+                    // Folds to its first row; the choice is kept.
+                    QuickTileGrid(if (gridOpen.value) tiles else tiles.take(columns), columns)
+                    if (tiles.size > columns) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 6.dp)
+                                .clickable { gridOpen.value = !gridOpen.value; viewPrefs.edit().putBoolean("grid_open", gridOpen.value).apply() }
+                                .padding(vertical = 6.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (gridOpen.value) "Show less" else "Show all ${tiles.size}", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(4.dp))
+                            Icon(LocalIcons.ExpandMore, null, tint = Muted, modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = if (gridOpen.value) 180f else 0f })
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
                 }
                 if (mixes.isNotEmpty()) item {
                     Heading("Made for you")
@@ -337,13 +351,6 @@ internal fun LocalHome(
                     val newest = albums.sortedByDescending { a -> a.songs.maxOf { it.addedAt } }.take(15)
                     Shelf("Recently added albums", { go(LPage.Albums) }) {
                         items(newest, key = { it.albumId }) { a -> AlbumTile(a, Modifier.width(140.dp), { o, c -> GroupMenu(o, c, a.songs, a.title, library, playlists, ::play, subtitle = a.artist, artist = a.artist) }) { go(LPage.Album(a.albumId)) } }
-                    }
-                }
-                if (folders.isNotEmpty()) item {
-                    Shelf("Folders", { go(LPage.Folders) }) {
-                        items(folders.sortedByDescending { it.songs.size }.take(15), key = { it.path }) { f ->
-                            Tile({ LocalArt(f.songs.first(), Modifier.fillMaxWidth().aspectRatio(1f), 14.dp) }, f.name, "${songsLabel(f.songs.size)}", { o, c -> GroupMenu(o, c, f.songs, f.name, library, playlists, ::play, subtitle = "/" + f.path, folder = f.path) }, onClick = { go(LPage.Folder(f.path)) })
-                        }
                     }
                 }
                 if (favourites.isNotEmpty()) item {

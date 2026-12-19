@@ -146,7 +146,8 @@ fun KhojScreen(
     var songs by remember { mutableStateOf<List<LocalSong>>(emptyList()) }
     var recents by remember { mutableStateOf(recent(context)) }
     LaunchedEffect(Unit) { songs = runCatching { LocalMusic.scan(context) }.getOrDefault(emptyList()) }
-    LaunchedEffect(songs) { if (songs.isNotEmpty()) engine.sync(songs) }
+    // Re-run once a download lands (status turns LoadingModel), so the first search after setup works.
+    LaunchedEffect(songs, vybe is VybeStatus.LoadingModel) { if (songs.isNotEmpty()) engine.sync(songs) }
     val focusRequester = remember { FocusRequester() }
     val voice =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -264,6 +265,11 @@ fun KhojScreen(
         }
         Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding)) {
+            // Vybe's one-time setup lives here now that My Music has no Vybe tile: shown until the
+            // model is on the phone, then never again.
+            if (vybe is VybeStatus.NoModel || vybe is VybeStatus.Downloading || (vybe is VybeStatus.Failed && !engine.isInstalled())) {
+                item { VybeSetupCard(vybe, onDownload = { engine.downloadModel() }, onCancel = { engine.cancelDownload() }) }
+            }
             if (submitted.isBlank()) {
                 if (recents.isNotEmpty()) {
                     item { KhojLabel("Recent") }
@@ -317,8 +323,6 @@ fun KhojScreen(
                         val list = moods.map { it.first }
                         SongRow(s, pct) { keep(); scope.launch { localPlayer.play(list, list.indexOf(s), "Khoj · $submitted") } }
                     }
-                } else if (scopeSel == Scope.Mine && vybe is VybeStatus.NoModel) {
-                    item { Text("Mood matching needs the Vybe model. Open Vybe in My Music to set it up.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
                 }
                 if (scopeSel == Scope.Mine && mine.isEmpty() && moods.isEmpty()) item { Empty("Nothing in your library matches.") }
             }
@@ -487,6 +491,45 @@ private fun ArtRow(
         Column(Modifier.weight(1f)) {
             Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Vybe's one-time setup: what it is, the download, its progress, and a retry if it failed. */
+@Composable
+private fun VybeSetupCard(status: VybeStatus, onDownload: () -> Unit, onCancel: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val tint = Color(0xFFFF9A6B)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .glass(shape).clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint.copy(alpha = 0.22f), Color.Transparent)))
+            .padding(16.dp),
+    ) {
+        Text("Set up Vybe", color = Ink, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Describe a mood here, like \"rainy evening\" or \"workout\", and Vybe finds it in your music. " +
+                "It runs on the phone; this is a one-time download of " + (VybeEngine.MODEL_BYTES / 1_000_000) + " MB.",
+            color = Muted, fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(12.dp))
+        when (status) {
+            is VybeStatus.Downloading -> {
+                val f = if (status.total > 0) (status.bytes.toFloat() / status.total).coerceIn(0f, 1f) else 0f
+                androidx.compose.material3.LinearProgressIndicator(progress = { f }, color = tint, trackColor = tint.copy(alpha = 0.2f), modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (status.verifying) "Checking the download…" else "Downloading… ${(f * 100).toInt()}%", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    if (!status.verifying) Chip("Cancel", false, onCancel)
+                }
+            }
+            is VybeStatus.Failed -> {
+                Text(status.message, color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                Chip("Try again", true, onDownload)
+            }
+            else -> Chip("Download", true, onDownload)
         }
     }
 }

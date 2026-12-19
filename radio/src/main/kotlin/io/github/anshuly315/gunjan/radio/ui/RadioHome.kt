@@ -590,14 +590,14 @@ internal class QuickTile(val label: String, val tint: Color, val glyph: @Composa
 @OptIn(ExperimentalFoundationApi::class)
 /** Radio's shortcuts as a fixed 4-across grid of glass tiles: everything visible at once, nothing scrolls sideways. */
 @Composable
-internal fun QuickTileGrid(tiles: List<QuickTile>) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        tiles.chunked(4).forEach { row ->
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+internal fun QuickTileGrid(tiles: List<QuickTile>, columns: Int = 4) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
                 row.forEach { t ->
                     // Tinted glass: the tile carries a wash of its own colour from the top-left, its
                     // glyph sits white on a solid lit disc, and it dips slightly while pressed.
-                    val shape = RoundedCornerShape(22.dp)
+                    val shape = RoundedCornerShape(18.dp)
                     val dark = LocalRadioTheme.current.dark
                     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     val pressed by press.collectIsPressedAsState()
@@ -605,7 +605,7 @@ internal fun QuickTileGrid(tiles: List<QuickTile>) {
                     val flight = LocalTileFlight.current
                     var rect by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                     Column(
-                        Modifier.weight(1f).height(84.dp)
+                        Modifier.weight(1f).height(66.dp)
                             .onGloballyPositioned { rect = it.boundsInWindow() }
                             .graphicsLayer { scaleX = scale; scaleY = scale }
                             .glass(shape).clip(shape)
@@ -618,18 +618,21 @@ internal fun QuickTileGrid(tiles: List<QuickTile>) {
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                     ) {
                         Box(
-                            Modifier.size(38.dp).shadow(12.dp, CircleShape, ambientColor = t.tint, spotColor = t.tint)
+                            Modifier.size(30.dp).shadow(9.dp, CircleShape, ambientColor = t.tint, spotColor = t.tint)
                                 .clip(CircleShape)
                                 .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(t.tint, Color.White, 0.15f), androidx.compose.ui.graphics.lerp(t.tint, Color.Black, 0.28f)))),
                             contentAlignment = Alignment.Center,
-                        ) { t.glyph(Color.White) }
-                        Spacer(Modifier.height(7.dp))
-                        Text(t.label, color = Ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        ) {
+                            // Glyphs are drawn at 18dp for the header badges too; the smaller tile disc scales them.
+                            Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { t.glyph(Color.White) }
+                        }
+                        Spacer(Modifier.height(5.dp))
+                        Text(t.label, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 // A short last row keeps the grid's columns: one empty cell per missing tile (this
                 // sat inside the loop above, adding a gap per tile, which only a short row shows).
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
