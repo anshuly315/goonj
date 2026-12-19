@@ -64,7 +64,7 @@ Goonj ("echo" in Hindi) plays the music on your phone, streams YouTube Music, an
 
 Download **Goonj-debug-arm64.apk** from the [latest build](https://github.com/anshuly315/goonj/releases/tag/latest-debug) and install it on an arm64 Android phone. Each push to `master` replaces that build.
 
-To build it yourself, see [BUILD_RADIO.md](BUILD_RADIO.md).
+To build it yourself, see [BUILDING.md](BUILDING.md).
 
 ## Status
 

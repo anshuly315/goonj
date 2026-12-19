@@ -1,7 +1,7 @@
 # Goonj (गूंज) — Handover (2026-12-20)
 
 ## What it is
-Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/gunjan, working branch `swar-zenith-player` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon: androidApp/src/main/res/mipmap-*/ic_launcher*.png (copy in docs/goonj-icon.png).
+Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/goonj, single branch `master` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon: androidApp/src/main/res/mipmap-*/ic_launcher*.png (copy in docs/goonj-icon.png).
 
 Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in the repo.
 
@@ -43,7 +43,7 @@ Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in th
 - On GitHub, `master` is the separate upstream erhu project (238 commits of its own, different contributors) and is deliberately not merged.
 
 ## Building
-See BUILD_RADIO.md, "Build and install on the phone".
+See BUILDING.md, "Build and install on the phone".
 
 ## Working rules
 Inspect code first; small changes; build and test on a device; never claim a feature works until tested; no mock data without labelling; priority: reliable playback > local music > radio > online > lyrics > glass design > customisation > performance.

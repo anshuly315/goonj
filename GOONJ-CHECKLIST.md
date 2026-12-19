@@ -1,7 +1,7 @@
 # Goonj feature checklist
 
 Goonj (गूंज) measured against the "Ultimate unified Android music player" master prompt.
-Branch `swar-zenith-player`. Last updated 2026-12-20. GitHub is in step with the laptop (cloud Vybe fix merged).
+Branch `master` (github.com/anshuly315/goonj). Last updated 2026-12-20. GitHub is in step with the laptop (cloud Vybe fix merged).
 
 The prompt's own rule applies here: *a feature is not complete just because the UI exists.*
 So every row says how its status is known.
@@ -176,8 +176,8 @@ The prompt's testing list, still open:
 |---|---|
 | This checklist | ✅ |
 | Repository comparison report | ❌ |
-| Architecture document | ◐ (CLAUDE.md, BUILD_RADIO.md) |
-| Build and install steps | ◐ (BUILD_RADIO.md) |
+| Architecture document | ◐ (CLAUDE.md, BUILDING.md) |
+| Build and install steps | ◐ (BUILDING.md) |
 | Development log | ◐ (commit messages) |
 
 ## Rules that hold throughout
