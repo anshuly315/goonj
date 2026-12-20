@@ -88,12 +88,14 @@ fun AddLyricsSheet(
     artist: String,
     onSave: (Lyrics) -> Unit,
     onDismiss: () -> Unit,
+    /** The lyrics to start from, as LRC: set by Edit lyrics, empty for Add lyrics. */
+    initialText: String = "",
 ) {
     val colors = rememberSurfaceDarkColors()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val localDensity = LocalDensity.current
-    val textState = rememberTextFieldState()
+    val textState = rememberTextFieldState(initialText)
     val text = textState.text.toString()
     val check = remember(text) { checkUserLrc(text) }
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
@@ -163,7 +165,7 @@ fun AddLyricsSheet(
                         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
                     ) {
                         Text(
-                            text = stringResource(Res.string.add_lyrics),
+                            text = if (initialText.isEmpty()) stringResource(Res.string.add_lyrics) else "Edit lyrics",
                             style = typo().titleMedium,
                             color = colors.content,
                         )

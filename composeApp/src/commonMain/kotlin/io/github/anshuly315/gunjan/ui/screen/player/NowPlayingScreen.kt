@@ -79,6 +79,7 @@ import io.github.anshuly315.gunjan.extension.parseTimestampToMilliseconds
 import io.github.anshuly315.gunjan.extension.rememberIsInPipMode
 import io.github.anshuly315.gunjan.getPlatform
 import io.github.anshuly315.gunjan.ui.component.AddLyricsSheet
+import io.github.anshuly315.gunjan.utils.toUserLrc
 import io.github.anshuly315.gunjan.ui.component.AddToPlaylistModalBottomSheet
 import io.github.anshuly315.gunjan.ui.component.FullscreenLyricsContent
 import io.github.anshuly315.gunjan.ui.component.FullscreenLyricsSheet
@@ -415,6 +416,8 @@ fun NowPlayingScreenContent(
     // theme change recreates the activity mid-typing.
     var addLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var chooseLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    // videoId, title, artist and the lyrics as LRC, while Edit lyrics is open.
+    var editLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
     var showEffectsSheet by rememberSaveable { mutableStateOf(false) }
         var showInfoBottomSheet by rememberSaveable {
@@ -872,6 +875,23 @@ fun NowPlayingScreenContent(
         NowPlayingBottomSheet(
             onEditLocalTags = { tagEditTrackId = it },
             onOpenEffects = { showEffectsSheet = true },
+            onEditLyrics =
+                nowPlayingState
+                    ?.songEntity
+                    ?.takeIf { com.maxrave.domain.data.radio.RadioStreams.isSong(it.videoId) }
+                    ?.let { song ->
+                        screenDataState.lyricsData?.lyrics?.takeIf { !it.lines.isNullOrEmpty() }?.let { lyrics ->
+                            {
+                                editLyricsFor =
+                                    arrayListOf(
+                                        song.videoId,
+                                        song.title,
+                                        song.artistName?.joinToString(", ").orEmpty(),
+                                        lyrics.toUserLrc(),
+                                    )
+                            }
+                        }
+                    },
             onDismiss = {
                 showSheet = false
             },
@@ -991,6 +1011,16 @@ fun NowPlayingScreenContent(
             durationSeconds = seconds.toIntOrNull() ?: 0,
             onPick = { lyrics -> sharedViewModel.usePickedLyrics(videoId, lyrics) },
             onDismiss = { chooseLyricsFor = null },
+        )
+    }
+
+    editLyricsFor?.let { (videoId, title, artist, text) ->
+        AddLyricsSheet(
+            songTitle = title,
+            artist = artist,
+            initialText = text,
+            onSave = { lyrics -> sharedViewModel.saveUserLyrics(videoId, lyrics) },
+            onDismiss = { editLyricsFor = null },
         )
     }
 

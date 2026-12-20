@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan
 
+import io.github.anshuly315.gunjan.utils.applyAppOrientation
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -127,6 +128,7 @@ class MainActivity : AppCompatActivity() {
     @ExperimentalFoundationApi
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyAppOrientation()
         loadKoinModules(
             module {
                 single<AppCompatActivity> { this@MainActivity }

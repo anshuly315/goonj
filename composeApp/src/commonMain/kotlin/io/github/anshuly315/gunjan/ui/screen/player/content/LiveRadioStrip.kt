@@ -17,7 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -26,6 +31,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.maxrave.domain.data.radio.RadioStreams
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -46,7 +52,23 @@ internal fun LiveRadioStrip(
     modifier: Modifier = Modifier,
 ) {
     val playing = state.controllerState.isPlaying
-    val connecting = state.timelineState.loading
+    // The player keeps saying "playing" while it reconnects a dropped station (so the lock screen
+    // does not flicker); a position that has not moved for 4 s is how that shows here.
+    val latestPosition by rememberUpdatedState(state.timelineState.current)
+    var stalled by remember { mutableStateOf(false) }
+    LaunchedEffect(playing) {
+        stalled = false
+        if (!playing) return@LaunchedEffect
+        var last = latestPosition
+        var stillSeconds = 0
+        while (true) {
+            delay(1_000)
+            val now = latestPosition
+            if (now == last) stillSeconds++ else { stillSeconds = 0; last = now }
+            stalled = stillSeconds >= 4
+        }
+    }
+    val connecting = state.timelineState.loading || stalled
     val transition = rememberInfiniteTransition(label = "liveRadioStrip")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -55,7 +77,7 @@ internal fun LiveRadioStrip(
         label = "liveRadioPhase",
     )
     val pulse by transition.animateFloat(
-        initialValue = 0.35f,
+        initialValue = 0.6f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
         label = "liveRadioPulse",
@@ -77,7 +99,7 @@ internal fun LiveRadioStrip(
             }
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (connecting) "CONNECTING" else if (playing) "LIVE" else "PAUSED",
+                text = if (stalled) "RECONNECTING" else if (connecting) "CONNECTING" else if (playing) "LIVE" else "PAUSED",
                 style = io.github.anshuly315.gunjan.ui.theme.typo().labelMedium,
                 color = labelColor,
             )

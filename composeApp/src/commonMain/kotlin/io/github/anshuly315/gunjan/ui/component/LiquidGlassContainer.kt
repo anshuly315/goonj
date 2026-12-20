@@ -123,6 +123,7 @@ fun Modifier.liquidGlass(
     blurScale: Float = 1f,
     minScrim: Float = 0.12f,
     maxScrim: Float = 0.5f,
+    minBlur: androidx.compose.ui.unit.Dp = 0.dp,
 ): Modifier {
     val isDark = LocalIsDarkTheme.current
     val interaction = rememberGlassInteraction()
@@ -139,6 +140,7 @@ fun Modifier.liquidGlass(
         blurScale = blurScale,
         minScrim = minScrim,
         maxScrim = maxScrim,
+        minBlur = minBlur,
     )
 }
 
@@ -264,6 +266,8 @@ fun Modifier.drawInteractiveGlass(
     blurScale: Float = 1f,
     minScrim: Float = 0.12f,
     maxScrim: Float = 0.5f,
+    /** Least blur, whatever the page's brightness: glass with text on it sets this. */
+    minBlur: androidx.compose.ui.unit.Dp = 0.dp,
 ): Modifier =
     this
         .drawBackdrop(
@@ -286,14 +290,18 @@ fun Modifier.drawInteractiveGlass(
                     contrast = 1f,
                     saturation = 1.5f,
                 )
+                // A dark page gets little blur by design, which let white text behind a bar read
+                // through sharp; [minBlur] keeps it frosted.
                 blur(
                     (
-                        if (l > 0f) {
-                            lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
-                        } else {
-                            lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
-                        }
-                    ) * blurScale * GlassTuning.blurFactor + 2f.dp.toPx() * press,
+                        (
+                            if (l > 0f) {
+                                lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
+                            } else {
+                                lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
+                            }
+                        ) * blurScale * GlassTuning.blurFactor + 2f.dp.toPx() * press
+                    ).coerceAtLeast(minBlur.toPx()),
                 )
                 // refractionHeight stays below the stadium inradius (minDimension / 2) so the
                 // top and bottom refraction never meet at the medial axis — that meeting point on

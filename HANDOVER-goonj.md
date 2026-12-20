@@ -1,7 +1,7 @@
 # Goonj (गूंज) — Handover (2026-12-20)
 
 ## What it is
-Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/goonj (laptop: D:\Repos\goonj), single branch `master` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon: androidApp/src/main/res/mipmap-*/ic_launcher*.png (copy in docs/goonj-icon.png).
+Android music app combining local music, YouTube Music and world radio, with a glass UI, automatic lyrics and heavy customisation. Repo: github.com/anshuly315/goonj (laptop: D:\Repos\goonj), single branch `master` (forked from erhu; SimpMusic base + radio module). All sources GPL-3.0 — keep attribution. SimpMusic appears only in credits. Package id `io.github.anshuly315.gunjan`; backup folder still "Gunjan". Icon (v2, Dec 2026): adaptive vector in androidApp/src/main/res (drawable/ic_launcher_*.xml); sources and every place it is used in asset/icon-source/README.md.
 
 Feature status against the master prompt, row by row: `GOONJ-CHECKLIST.md` in the repo.
 

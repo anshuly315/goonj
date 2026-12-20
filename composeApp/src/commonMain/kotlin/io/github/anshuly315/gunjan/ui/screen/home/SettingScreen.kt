@@ -1326,6 +1326,12 @@ fun SettingScreen(
                         AnimatedVisibility(visible = equalizerEnabled) {
                             EqualizerSection()
                         }
+                        Box(Modifier.padding(horizontal = 24.dp)) {
+                            io.github.anshuly315.gunjan.ui.component.PerOutputRow(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
                 // Poweramp's Tone / Balance / Stereo panel. Android only for now: the desktop

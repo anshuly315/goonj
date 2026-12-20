@@ -669,6 +669,8 @@ interface DataStoreManager {
         const val TRUE = "TRUE"
         const val FALSE = "FALSE"
 
+        /** getString key: "TRUE" while the equalizer is remembered per output (PerOutputEqualizer). */
+        const val EQ_PER_OUTPUT = "eq_per_output"
         const val THEME_MODE_SYSTEM = "SYSTEM"
         const val THEME_MODE_DARK = "DARK"
         const val THEME_MODE_LIGHT = "LIGHT"

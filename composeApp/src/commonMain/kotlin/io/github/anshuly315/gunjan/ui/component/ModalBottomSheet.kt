@@ -1407,6 +1407,8 @@ fun NowPlayingBottomSheet(
     onChooseLyrics: (() -> Unit)? = null,
     /** Set by Now Playing: opens Equalizer & effects over the player. */
     onOpenEffects: (() -> Unit)? = null,
+    /** Set while the song playing has lyrics: opens them as LRC to correct or re-time. */
+    onEditLyrics: (() -> Unit)? = null,
     /** Set by Now Playing: opens the one-file tag and artwork editor; shown only for phone files. */
     onEditLocalTags: ((trackId: String) -> Unit)? = null,
     /** Set when opened from a queue row: adds that row's move and delete actions at the top. */
@@ -1676,6 +1678,7 @@ fun NowPlayingBottomSheet(
                 if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { onOpenEffects() })
                 if (onChooseLyrics != null) add(LocalMenuRow(SimpIcons.Lyrics, chooseLyricsText) { onChooseLyrics() })
                 if (onAddLyrics != null) add(LocalMenuRow(SimpIcons.Edit, addLyricsText) { onAddLyrics() })
+                if (onEditLyrics != null) add(LocalMenuRow(SimpIcons.Edit, "Edit lyrics") { onEditLyrics() })
             }
         if (localOpen) {
             LocalSongMenuHost(
@@ -2023,6 +2026,16 @@ fun NowPlayingBottomSheet(
                         ) {
                             hideModalBottomSheet()
                             onAddLyrics()
+                        }
+                    }
+                    if (onEditLyrics != null) {
+                        ActionButton(
+                            icon = SimpIcons.Edit,
+                            text = null,
+                            textString = "Edit lyrics",
+                        ) {
+                            hideModalBottomSheet()
+                            onEditLyrics()
                         }
                     }
                     Crossfade(targetState = setSleepTimerEnable) {

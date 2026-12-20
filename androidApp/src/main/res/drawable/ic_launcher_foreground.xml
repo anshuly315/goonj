@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Echo arcs (goonj = echo) -->
+    <path android:pathData="M74.49,37.99 A26,26 0 0,1 74.49,70.01" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.85">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="88" android:endY="88">
+                <item android:offset="0" android:color="#FFFF7A6B"/>
+                <item android:offset="0.5" android:color="#FFB26CF7"/>
+                <item android:offset="1" android:color="#FF36D6C8"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M78.82,34.61 A31.5,31.5 0 0,1 78.82,73.39" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.45">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="88" android:endY="88">
+                <item android:offset="0" android:color="#FFFF7A6B"/>
+                <item android:offset="0.5" android:color="#FFB26CF7"/>
+                <item android:offset="1" android:color="#FF36D6C8"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M33.51,70.01 A26,26 0 0,1 33.51,37.99" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.85">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="88" android:endY="88">
+                <item android:offset="0" android:color="#FFFF7A6B"/>
+                <item android:offset="0.5" android:color="#FFB26CF7"/>
+                <item android:offset="1" android:color="#FF36D6C8"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29.18,73.39 A31.5,31.5 0 0,1 29.18,34.61" android:strokeWidth="3.2" android:strokeLineCap="round" android:strokeAlpha="0.45">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="20" android:startY="20" android:endX="88" android:endY="88">
+                <item android:offset="0" android:color="#FFFF7A6B"/>
+                <item android:offset="0.5" android:color="#FFB26CF7"/>
+                <item android:offset="1" android:color="#FF36D6C8"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Goonj "G": one gradient stroke, coral to teal, as in the earlier icon -->
+    <path android:pathData="M66.16,41.41 A17.5,17.5 0 1,0 71.49,54.61 L64.83,54.61" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="30" android:startY="44" android:endX="80" android:endY="66">
+                <item android:offset="0" android:color="#FFFF6A4D"/>
+                <item android:offset="0.34" android:color="#FFF0428A"/>
+                <item android:offset="0.66" android:color="#FF9B5CF6"/>
+                <item android:offset="1" android:color="#FF2ED3C6"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Play mark -->
+    <path android:pathData="M48.94,48.17 L57.16,53.03 Q58.8,54 57.16,54.97 L48.94,59.83 Q47.3,60.8 47.3,58.9 L47.3,49.1 Q47.3,47.2 48.94,48.17 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="45" android:startY="46" android:endX="59" android:endY="62">
+                <item android:offset="0" android:color="#FFFFB26B"/>
+                <item android:offset="1" android:color="#FFFF4D6D"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

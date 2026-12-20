@@ -561,6 +561,7 @@ private fun FavouritesPage(
     val favs by store.favourites.collectAsState()
     val history by store.history.collectAsState()
     var showHistory by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
     var sort by remember { mutableStateOf(StationSort.Default) }
     val list = remember(showHistory, history, favs, sort) { (if (showHistory) history else favs).sortedBy(sort) }
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
@@ -573,8 +574,9 @@ private fun FavouritesPage(
             Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Chip("Favourites", !showHistory) { showHistory = false }
-            Chip("Recently played", showHistory) { showHistory = true }
+            Chip("Favourites", !showHistory && !showStats) { showHistory = false; showStats = false }
+            Chip("Recent", showHistory && !showStats) { showHistory = true; showStats = false }
+            Chip("Your stats", showStats) { showStats = true }
             Chip("+ Add stream", false) { adding = true }
         }
         if (adding) {
@@ -591,7 +593,9 @@ private fun FavouritesPage(
             }
         }
         Spacer(Modifier.height(8.dp))
-        if (list.isEmpty()) {
+        if (showStats) {
+            RadioStats(known = history + favs, bottomPadding = bottomPadding) { stations, i -> scope.launch { player.play(stations, i, "Most listened") } }
+        } else if (list.isEmpty()) {
             Text(if (showHistory) "Nothing played yet." else "Tap the heart on a station to keep it here.", color = Muted, modifier = Modifier.padding(20.dp))
         } else {
             StationCollection(list, store, modeState, bottomPadding) { i -> scope.launch { player.play(list, i, if (showHistory) "Recently played" else "Favourites") } }
@@ -1032,3 +1036,73 @@ private val HIDDEN_FROM_HOME = setOf("mangoradio")
 
 private fun hiddenFromHome(s: RadioStation): Boolean =
     s.name.lowercase().filter { it.isLetterOrDigit() } in HIDDEN_FROM_HOME
+
+/**
+ * Radio stats: how much radio this phone has played, and the stations it played most, with a bar
+ * for each against the top one. From [io.github.anshuly315.gunjan.radio.data.RadioListenLog].
+ */
+@Composable
+private fun RadioStats(
+    known: List<RadioStation>,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    onPlay: (List<RadioStation>, Int) -> Unit,
+) {
+    val all by io.github.anshuly315.gunjan.radio.data.RadioListenLog.all.collectAsState()
+    val byId = remember(known) { known.associateBy { it.uuid } }
+    val top =
+        remember(all, byId) {
+            all.entries
+                .filter { it.value.seconds >= 60 }
+                .sortedByDescending { it.value.seconds }
+                .mapNotNull { (id, s) -> byId[id]?.let { it to s } }
+                .take(20)
+        }
+    val total = all.values.sumOf { it.seconds }
+    androidx.compose.foundation.lazy.LazyColumn(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp)).padding(16.dp)) {
+                StatFact("Listened", if (total > 0) listenTime(total) else "—", Modifier.weight(1f))
+                StatFact("Stations", all.count { it.value.seconds >= 60 }.toString(), Modifier.weight(1f))
+                StatFact("Plays", all.values.sumOf { it.plays }.toString(), Modifier.weight(1f))
+            }
+        }
+        if (top.isEmpty()) {
+            item { Text("Listen to a station for a minute and it shows up here.", color = Muted, modifier = Modifier.padding(vertical = 12.dp)) }
+        } else {
+            item { Text("Most listened", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+            val stations = top.map { it.first }
+            val most = top.first().second.seconds.coerceAtLeast(1)
+            items(top.size) { i ->
+                val (station, stat) = top[i]
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onPlay(stations, i) }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${i + 1}", color = Muted, fontSize = 14.sp, modifier = Modifier.width(26.dp))
+                    StationArt(station, Modifier.size(48.dp), corner = 12.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(station.name, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(6.dp))
+                        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Muted.copy(alpha = 0.25f))) {
+                            Box(Modifier.fillMaxWidth(stat.seconds.toFloat() / most).height(4.dp).clip(RoundedCornerShape(50)).background(Mint))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(listenTime(stat.seconds), color = Muted, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatFact(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}

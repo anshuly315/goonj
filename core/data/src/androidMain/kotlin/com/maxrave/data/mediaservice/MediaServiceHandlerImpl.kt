@@ -340,6 +340,8 @@ internal class MediaServiceHandlerImpl(
     //
     init {
         player.addListener(this)
+        // "Remember for each output": loads and saves the equalizer per speaker / headset.
+        PerOutputEqualizer(dataStoreManager, player.audioOutputs).start(coroutineScope)
         progressJob = Job()
         bufferedJob = Job()
         sleepTimerJob = Job()

@@ -172,6 +172,8 @@ fun MiniPlayer(
     isVisible: Boolean = true,
     /** Lets the queue's song sheets open artist and album pages; the Desktop capsule's queue needs it. */
     navController: NavController? = null,
+    /** False where nothing is recorded for the glass to sample (Android tablets): it draws solid instead. */
+    glass: Boolean = true,
 ) {
     val isLiquidGlassEnabled by sharedViewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val playerPanel = io.github.anshuly315.gunjan.ui.component.LocalPlayerPanel.current
@@ -185,7 +187,7 @@ fun MiniPlayer(
     // Glass needs both the luminance sampling loop that drives it and the theme-following text
     // colour; without the loop the glass sits at luminance 0, a 2dp blur and a 0.12 darken, which
     // reads as a smear. The setting governs the Android card and the Desktop capsule alike.
-    val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE
+    val useGlassSurface = glass && isLiquidGlassEnabled == DataStoreManager.TRUE
     val luminance = rememberGlassLuminance(layer, enabled = useGlassSurface && isVisible)
 
     val isDarkTheme = LocalIsDarkTheme.current
@@ -305,7 +307,7 @@ fun MiniPlayer(
                 modifier
                     .then(
                         if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                            Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp))
+                            Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp), blurScale = 1.8f, minScrim = 0.45f, maxScrim = 0.6f, minBlur = 14.dp)
                         } else {
                             Modifier
                         },
@@ -695,7 +697,7 @@ fun MiniPlayer(
             modifier
                 .then(
                     if (useGlassSurface) {
-                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
+                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.8f, minScrim = 0.45f, maxScrim = 0.6f, minBlur = 14.dp)
                     } else {
                         Modifier.background(MaterialTheme.colorScheme.surfaceContainer, capsuleShape)
                     },

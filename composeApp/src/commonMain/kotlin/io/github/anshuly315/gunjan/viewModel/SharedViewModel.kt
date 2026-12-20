@@ -939,6 +939,12 @@ class SharedViewModel(
         updateLyrics(videoId, (timeline.value.total / 1000).toInt(), lyrics, false, LyricsProvider.OFFLINE)
         insertLyrics(lyrics.toLyricsEntity(videoId))
         viewModelScope.launch { getAITranslationLyrics(videoId, lyrics) }
+        // A phone file's own lyrics are read first on every play; remember that this song's were
+        // written or corrected by hand, so the saved copy wins from now on.
+        viewModelScope.launch {
+            val ids = dataStoreManager.getString(USER_LYRICS_IDS).first().orEmpty().split(USER_LYRICS_SEPARATOR).filter { it.isNotEmpty() }
+            if (videoId !in ids) dataStoreManager.putString(USER_LYRICS_IDS, (ids + videoId).joinToString(USER_LYRICS_SEPARATOR))
+        }
     }
 
     /** Lyrics the listener picked by hand in Choose lyrics: shown, cached, then translated as usual. */
@@ -1634,6 +1640,16 @@ class SharedViewModel(
             // A phone file's own lyrics (tag or .lrc beside it) come first: they belong to exactly
             // this recording, which no search by name can promise.
             if (com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(videoId)) {
+                // Lyrics written or corrected in the app beat the file's own.
+                val editedByHand =
+                    dataStoreManager.getString(USER_LYRICS_IDS).first().orEmpty().split(USER_LYRICS_SEPARATOR).contains(videoId)
+                val edited = if (editedByHand) lyricsCanvasRepository.getSavedLyrics(videoId).first()?.toLyrics() else null
+                if (edited != null) {
+                    Logger.d(tag, "Lyrics edited by hand for $videoId (${edited.syncType})")
+                    updateLyrics(videoId, duration, edited, false, LyricsProvider.OFFLINE)
+                    getAITranslationLyrics(videoId, edited)
+                    return@launch
+                }
                 val embedded =
                     runCatching { com.maxrave.domain.data.radio.LocalLyrics.reader?.invoke(videoId) }
                         .getOrNull()
@@ -2579,3 +2595,7 @@ sealed class VoteState {
 private fun String.isCanvasVideoUrl(): Boolean = contains(".mp4") || contains(".m3u8")
 
 private const val GLASS_STRENGTH_KEY = "glass_strength"
+
+/** getString key: the songs whose lyrics were written or corrected by hand, [USER_LYRICS_SEPARATOR]-joined. */
+private const val USER_LYRICS_IDS = "user_lyrics_ids"
+private const val USER_LYRICS_SEPARATOR = "\u001F"

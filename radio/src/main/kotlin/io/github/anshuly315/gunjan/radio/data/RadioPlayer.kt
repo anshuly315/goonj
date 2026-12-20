@@ -19,6 +19,10 @@ class RadioPlayer(
     private val api: RadioBrowserApi,
     private val store: RadioStore,
 ) {
+    init {
+        RadioListenLog.start(context, handler)
+    }
+
     /** Re-registers saved stations so a restored queue can still play after the app restarts. */
     fun restoreRegistry() {
         val all = store.favourites.value + store.history.value + store.presets.value.filterNotNull()

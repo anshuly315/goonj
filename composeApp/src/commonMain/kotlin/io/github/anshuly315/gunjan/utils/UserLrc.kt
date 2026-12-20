@@ -258,3 +258,31 @@ fun parseEmbeddedLyrics(text: String): Lyrics? {
         syncType = "UNSYNCED",
     )
 }
+
+/**
+ * The lyrics as LRC text for Edit lyrics: `[mm:ss.cc]` before each timed line, the word times a
+ * rich-synced line already carries (`<mm:ss.cc>word`) left in place, and the `♫` that stands for
+ * an empty line written as nothing. Untimed lyrics come back as plain lines, which the checker
+ * then asks to be timed. [checkUserLrc] reads the result back into the same lyrics.
+ */
+fun Lyrics.toUserLrc(): String {
+    val timed = syncType == "LINE_SYNCED" || syncType == "RICH_SYNCED"
+    return lines
+        .orEmpty()
+        .joinToString("\n") { line ->
+            val words = if (line.words == "♫") "" else line.words
+            if (timed) {
+                val ms = line.startTimeMs.toLongOrNull() ?: 0L
+                "[" + lrcTime(ms) + "]" + words
+            } else {
+                words
+            }
+        }
+}
+
+private fun lrcTime(ms: Long): String {
+    val minutes = ms / 60_000
+    val seconds = (ms / 1_000) % 60
+    val centis = (ms % 1_000) / 10
+    return minutes.toString().padStart(2, '0') + ":" + seconds.toString().padStart(2, '0') + "." + centis.toString().padStart(2, '0')
+}

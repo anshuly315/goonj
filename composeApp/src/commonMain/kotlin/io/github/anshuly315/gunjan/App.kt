@@ -724,6 +724,9 @@ fun App(
                                 },
                                 backdrop = backdrop,
                                 navController = navController,
+                                // An Android tablet records no backdrop (see layerBackdrop above), so
+                                // glass there would only be a tint over the page: draw it solid.
+                                glass = getPlatform() != Platform.Android,
                                 onClick = {
                                     isShowNowPlaylistScreen = true
                                 },

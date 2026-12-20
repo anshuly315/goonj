@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import io.github.anshuly315.gunjan.ui.icon.ArrowForwardIos
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.icon.Tune
 import io.github.anshuly315.gunjan.ui.screen.home.EqualizerSection
+import io.github.anshuly315.gunjan.ui.screen.player.content.applemusic.displayName
 import io.github.anshuly315.gunjan.viewModel.SettingsViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -104,6 +106,7 @@ fun PlayerEffectsSheet(
                         EqualizerSection(viewModel = viewModel)
                     }
                 }
+                PerOutputRow(contentColor = colors.content, subtitleColor = colors.subtitle)
             }
             Spacer(Modifier.height(16.dp))
             Row(
@@ -120,5 +123,53 @@ fun PlayerEffectsSheet(
                 Icon(SimpIcons.ArrowForwardIos, null, tint = colors.subtitle, modifier = Modifier.size(16.dp))
             }
         }
+    }
+}
+
+/**
+ * "Remember for each output" (PerOutputEqualizer in core/data does the switching). Shows which
+ * output the equalizer is saved for, the way Poweramp labels its assigned device.
+ */
+@Composable
+internal fun PerOutputRow(
+    contentColor: androidx.compose.ui.graphics.Color,
+    subtitleColor: androidx.compose.ui.graphics.Color,
+) {
+    val dataStore = org.koin.compose.koinInject<DataStoreManager>()
+    val player = org.koin.compose.koinInject<com.maxrave.domain.mediaservice.handler.MediaPlayerHandler>().player
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val on by dataStore.getString(DataStoreManager.EQ_PER_OUTPUT).collectAsStateWithLifecycle(null)
+    val outputs by player.audioOutputs.collectAsStateWithLifecycle()
+    val active = outputs.firstOrNull { it.isActive }
+    val remembering = on == DataStoreManager.TRUE
+    // The built-in speaker reports the phone's model as its name.
+    val activeName =
+        active?.let {
+            if (it.kind == com.maxrave.domain.data.player.AudioOutputKind.DEVICE_SPEAKER) "Phone speaker" else it.displayName()
+        }
+    fun set(value: Boolean) {
+        scope.launch { dataStore.putString(DataStoreManager.EQ_PER_OUTPUT, if (value) DataStoreManager.TRUE else DataStoreManager.FALSE) }
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Switch) { set(!remembering) }
+            .semantics { contentDescription = "Remember for each output" }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Remember for each output", color = contentColor, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (remembering && activeName != null) {
+                    "Saved for $activeName"
+                } else {
+                    "The speaker, headphones and each Bluetooth device keep their own settings"
+                },
+                color = subtitleColor,
+                fontSize = 14.sp,
+            )
+        }
+        Switch(checked = remembering, onCheckedChange = { set(it) })
     }
 }

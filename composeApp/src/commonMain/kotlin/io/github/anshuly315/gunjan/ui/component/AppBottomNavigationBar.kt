@@ -531,15 +531,15 @@ fun AppNavigationRail(
 ) {
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     // See the note in AppBottomNavigationBar: `ordinal` is the tab's identity, not its position.
+    // The same tabs as the phone's bar (LiquidGlassAppBottomNavigationBar's barTabs): the three
+    // sources, plus Analytics while tracking is on. Mix and Library are pills on the YouTube page,
+    // and every tab carries its own search bar, so neither gets a rail slot.
     val bottomNavScreens =
         listOfNotNull(
             BottomNavScreen.Local,
             BottomNavScreen.Radio,
             BottomNavScreen.Home,
-            BottomNavScreen.MixForYou.takeIf { showMixForYouTab },
             BottomNavScreen.Analytics.takeIf { showAnalyticsTab },
-            BottomNavScreen.Library,
-            BottomNavScreen.Search,
         )
     var selectedIndex by rememberSaveable {
         mutableIntStateOf(
@@ -554,6 +554,14 @@ fun AppNavigationRail(
                 else -> BottomNavScreen.Local.ordinal // Default to Local (Gunjan's first tab)
             },
         )
+    }
+    // The highlight follows the page on screen, not only taps: a resize or rotation rebuilds the
+    // rail with its first tab selected while the app stays where it was.
+    LaunchedEffect(currentBackStackEntry) {
+        val hierarchy = currentBackStackEntry?.destination?.hierarchy ?: return@LaunchedEffect
+        bottomNavScreens
+            .firstOrNull { screen -> hierarchy.any { it.hasRoute(screen.destination::class) } }
+            ?.let { selectedIndex = it.ordinal }
     }
     // A tab can disappear from the list under the user: tracking gets turned off while Analytics is
     // selected, or the YouTube session ends while Mix for you is. Fall back to Home in both cases so
@@ -577,7 +585,8 @@ fun AppNavigationRail(
                     .padding(horizontal = 16.dp)
                     .size(48.dp),
         )
-        Spacer(Modifier.weight(1f))
+        // Tabs sit under the logo, where the eye starts, not at the far end of a tall rail.
+        Spacer(Modifier.height(24.dp))
         bottomNavScreens.forEach { screen ->
             NavigationRailItem(
                 icon = screen.icon,
@@ -732,5 +741,6 @@ internal fun flatRim(): androidx.compose.ui.graphics.Brush {
 @Composable
 internal fun flatSurface(): Color {
     val dark = io.github.anshuly315.gunjan.ui.theme.LocalIsDarkTheme.current
-    return if (dark) Color(0xFF0E0C0B).copy(alpha = 0.9f) else Color.White.copy(alpha = 0.9f)
+    // Fully opaque: at 90% the page's text read through under the tab labels and the song title.
+    return if (dark) Color(0xFF0E0C0B) else Color.White
 }

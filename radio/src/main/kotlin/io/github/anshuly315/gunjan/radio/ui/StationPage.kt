@@ -88,6 +88,7 @@ internal fun StationPage(
     val fav = favs.any { it.uuid == station.uuid }
     val nowPlaying by player.handler.nowPlaying.collectAsState()
     val control by player.handler.controlState.collectAsState()
+    val stalled = rememberStationStalled(player.handler)
     val isThis = nowPlaying?.mediaId == RadioStreams.idFor(station.uuid)
     val title = rememberStationTitle(station, store)
     val log by RadioSongLog.songs.collectAsState()
@@ -143,9 +144,10 @@ internal fun StationPage(
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (isThis && control.isPlaying) Color(0xFFFF4D4D) else Muted))
+                val reconnecting = isThis && control.isPlaying && stalled
+                Box(Modifier.size(8.dp).clip(CircleShape).background(if (isThis && control.isPlaying && !reconnecting) Color(0xFFFF4D4D) else Muted))
                 Spacer(Modifier.width(8.dp))
-                Text(if (isThis && control.isPlaying) "ON AIR" else "NOW", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text(if (reconnecting) "RECONNECTING" else if (isThis && control.isPlaying) "ON AIR" else "NOW", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     title ?: if (store.showNowPlaying) "This station doesn't share song names" else "Song names are off in settings",
@@ -248,6 +250,27 @@ internal fun StationPage(
             }
         }
         item {
+            // The station report: what this phone has seen of the station.
+            val listened by io.github.anshuly315.gunjan.radio.data.RadioListenLog.all.collectAsState()
+            val mine = listened[station.uuid]
+            val health = remember(station.uuid, mine?.plays) { io.github.anshuly315.gunjan.radio.data.StationHealthLog.record(station.uuid) }
+            if (mine != null || health != null) {
+                SectionHeader("Your listening")
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row {
+                        Fact("Time listened", mine?.let { listenTime(it.seconds) } ?: "—", Modifier.weight(1f))
+                        Fact("Plays", mine?.plays?.takeIf { it > 0 }?.toString() ?: "—", Modifier.weight(1f))
+                    }
+                    Row {
+                        val tries = health?.let { it.ok + it.failed } ?: 0
+                        Fact("Connected", if (tries > 0) "${health!!.ok} of $tries times" else "—", Modifier.weight(1f))
+                        Fact("Last played", mine?.lastMillis?.takeIf { it > 0 }?.let { lastPlayed(it) } ?: "—", Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+        item {
             SectionHeader("About")
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
@@ -340,5 +363,25 @@ private fun StreamQualityChip(
                 )
             }
         }
+    }
+}
+
+/** "2 h 05 min", "12 min", "40 s". */
+internal fun listenTime(seconds: Long): String =
+    when {
+        seconds >= 3600 -> "${seconds / 3600} h ${"%02d".format((seconds % 3600) / 60)} min"
+        seconds >= 60 -> "${seconds / 60} min"
+        else -> "$seconds s"
+    }
+
+/** "Today", "Yesterday", or the date. */
+internal fun lastPlayed(millis: Long): String {
+    val day = 86_400_000L
+    val zone = java.util.TimeZone.getDefault()
+    fun dayOf(t: Long) = (t + zone.getOffset(t)) / day
+    return when (dayOf(System.currentTimeMillis()) - dayOf(millis)) {
+        0L -> "Today"
+        1L -> "Yesterday"
+        else -> java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date(millis))
     }
 }

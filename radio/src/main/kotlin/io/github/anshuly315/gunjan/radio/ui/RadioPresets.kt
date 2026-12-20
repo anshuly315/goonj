@@ -85,6 +85,27 @@ internal fun rememberPlayingStation(handler: MediaPlayerHandler): RadioStation? 
 }
 
 /**
+ * True while a station should be playing but its stream position has not moved for 4 s: the
+ * connection dropped and the player is retrying it. The player keeps reporting "playing" through a
+ * reconnect (so the lock screen and media controls do not flicker), so the stopped clock is the
+ * only sign of it.
+ */
+@Composable
+internal fun rememberStationStalled(handler: MediaPlayerHandler): Boolean {
+    val control by handler.controlState.collectAsState()
+    val log = io.github.anshuly315.gunjan.radio.data.RadioListenLog
+    var stalled by remember { mutableStateOf(log.isStalled(control.isPlaying)) }
+    LaunchedEffect(control.isPlaying) {
+        while (true) {
+            stalled = log.isStalled(control.isPlaying)
+            if (!control.isPlaying) break
+            delay(1_000)
+        }
+    }
+    return stalled
+}
+
+/**
  * What the playing station says is on air, with a live dot, its connection state and the
  * station transport: previous / play-pause / next move through the stations it was queued with.
  */
@@ -102,11 +123,13 @@ internal fun NowPlayingCard(
     // A live stream reports Loading for as long as it downloads, which is always: only a real stall
     // (Buffering), or loading before any sound, counts as connecting.
     val connecting = media is SimpleMediaState.Buffering || (!control.isPlaying && (media is SimpleMediaState.Loading || media is SimpleMediaState.Initial))
+    val stalled = rememberStationStalled(handler)
     val title = rememberStationTitle(s, store)
     val favs by store.favourites.collectAsState()
     val fav = favs.any { it.uuid == s.uuid }
     val status =
         when {
+            stalled -> "RECONNECTING"
             connecting -> "CONNECTING"
             control.isPlaying -> "LIVE"
             else -> "PAUSED"
@@ -117,7 +140,7 @@ internal fun NowPlayingCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LiveDot(live = status == "LIVE", connecting = connecting)
+                    LiveDot(live = status == "LIVE", connecting = connecting || stalled)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         listOf(status, s.quality).filter { it.isNotBlank() }.joinToString(" · "),
@@ -140,7 +163,7 @@ internal fun NowPlayingCard(
             }
         }
         Spacer(Modifier.height(14.dp))
-        LiveBars(playing = control.isPlaying && !connecting, color = Mint)
+        LiveBars(playing = control.isPlaying && !connecting && !stalled, color = Mint)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TransportButton(if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder, if (fav) "Remove from favourites" else "Add to favourites", tint = if (fav) Color(0xFFFF8FB1) else Ink) {

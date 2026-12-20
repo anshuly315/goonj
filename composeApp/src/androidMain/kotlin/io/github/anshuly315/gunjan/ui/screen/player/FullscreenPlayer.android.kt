@@ -1,16 +1,12 @@
 package io.github.anshuly315.gunjan.ui.screen.player
 
+import io.github.anshuly315.gunjan.utils.applyAppOrientation
 import android.content.pm.ActivityInfo
-import android.content.res.Configuration
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -21,12 +17,7 @@ actual fun FullScreenRotationImmersive(
     onLaunch: () -> Unit,
     onDispose: () -> Unit,
 ) {
-    val resources = LocalResources.current
     val context = LocalContext.current
-
-    val originalOrientation by rememberSaveable {
-        mutableIntStateOf(resources.configuration.orientation)
-    }
 
     DisposableEffect(true) {
         onLaunch.invoke()
@@ -42,14 +33,8 @@ actual fun FullScreenRotationImmersive(
                 show(WindowInsetsCompat.Type.systemBars())
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
-            // restore original orientation when view disappears
-            activity.requestedOrientation =
-                when (originalOrientation) {
-                    Configuration.ORIENTATION_PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                    Configuration.ORIENTATION_LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            // Back to the app's rule: upright on phones, free on tablets.
+            activity.applyAppOrientation()
             onDispose.invoke()
         }
     }
