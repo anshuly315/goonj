@@ -1,17 +1,17 @@
 import math, os
 C=54.0
-R=21.0; W=9.5          # G centreline radius, stroke width
+R=17.5; W=8.0          # G centreline radius, stroke width
 A0=-46; A1=2           # gap from A0 (upper right) going ccw round to A1 (right, just below middle)
 def pt(r,a): a=math.radians(a); return (C+r*math.cos(a), C+r*math.sin(a))
 f=lambda v: f"{v:.2f}".rstrip('0').rstrip('.')
 # G arc as centreline path, large arc ccw (sweep-flag 0 in SVG y-down = counterclockwise)
 s=pt(R,A0); e=pt(R,A1)
-G_ARC=f"M{f(s[0])},{f(s[1])} A{f(R)},{f(R)} 0 1,0 {f(e[0])},{f(e[1])} L{f(C+13)},{f(e[1])}"
+G_ARC=f"M{f(s[0])},{f(s[1])} A{f(R)},{f(R)} 0 1,0 {f(e[0])},{f(e[1])} L{f(C+13*R/21)},{f(e[1])}"
 # crossbar from arc end inward
 CB=None
 CBY=e[1]
 # play triangle with soft corners, pointing right, centred slightly left
-tx0,tx1,ty=44.6,59.4,54.0; h=8.3; rr=1.6
+tx0,tx1,ty=47.3,58.8,54.0; h=6.8; rr=1.6
 TRI=(f"M{f(tx0+rr*0.3)},{f(ty-h+rr)} "
      f"Q{f(tx0)},{f(ty-h)} {f(tx0)},{f(ty-h+rr*1.6)} ".replace('',''))
 # simpler: build polygon with quadratic rounded corners
@@ -29,8 +29,13 @@ def rounded(P,r):
         a,p,b=out[i%n]
         d+=f"L{f(a[0])},{f(a[1])} Q{f(p[0])},{f(p[1])} {f(b[0])},{f(b[1])} "
     return d+"Z"
-TRI=rounded(P,2.2)
-ECHO=[(31.0,0.9,0.30),(37.5,0.7,0.16),(44.5,0.6,0.10),(52,0.6,0.06)]
+TRI=rounded(P,1.9)
+# echo arcs either side of the G (part of the logo, so they are in the foreground and the monochrome)
+EW=3.2
+def arcd(r,a0,a1):
+    p0=pt(r,a0); p1=pt(r,a1); return f"M{f(p0[0])},{f(p0[1])} A{f(r)},{f(r)} 0 0,1 {f(p1[0])},{f(p1[1])}"
+ECHO_ARCS=[(arcd(r,-38,38),o) for r,o in [(26,.85),(31.5,.45)]]+[(arcd(r,142,218),o) for r,o in [(26,.85),(31.5,.45)]]
+ECHO=[(38.5,0.7,0.16),(45.5,0.6,0.10),(52.5,0.6,0.06)]
 open('geom.txt','w').write(G_ARC+"\n"+TRI+"\n")
 # ---------- SVG (108 grid) ----------
 def svg_layers(fg=True,bg=True,mono=False,size=108,view=(0,0,108,108)):
@@ -50,6 +55,8 @@ def svg_layers(fg=True,bg=True,mono=False,size=108,view=(0,0,108,108)):
             o.append(f'<circle cx="54" cy="54" r="{r}" fill="none" stroke="url(#ring)" stroke-width="{sw}" stroke-opacity="{a}"/>')
     if fg:
         col = '#000' if mono else None
+        for d_,op in ECHO_ARCS:
+            o.append(f'<path d="{d_}" fill="none" stroke="{col or "url(#ring)"}" stroke-width="{EW}" stroke-linecap="round" stroke-opacity="{1 if mono else op}"/>')
         o.append(f'<path d="{G_ARC}" fill="none" stroke="{col or "url(#g)"}" stroke-width="{W}" stroke-linecap="round" stroke-linejoin="round"/>')
         o.append(f'<path d="{TRI}" fill="{col or "url(#t)"}"/>')
     o.append('</svg>'); return "\n".join(o)
@@ -74,7 +81,13 @@ T_STOPS=[(0,"#FFFFB26B"),(1,"#FFFF4D6D")]
 def hexa(c,a): return "#%02X%s"%(round(a*255),c[1:])
 def vd(body): return f'<?xml version="1.0" encoding="utf-8"?>\n<vector {NS}\n    android:width="108dp" android:height="108dp"\n    android:viewportWidth="108" android:viewportHeight="108">\n{body}\n</vector>\n'
 gl=lambda: grad_attr("strokeColor","linear",G_STOPS,startX=30,startY=44,endX=80,endY=66)
-fgbody=f'''    <!-- Goonj "G": one gradient stroke, coral to teal, as in the earlier icon -->
+RING_STOPS=[(0,"#FFFF7A6B"),(0.5,"#FFB26CF7"),(1,"#FF36D6C8")]
+arcs_vd="".join(f'''    <path android:pathData="{d_}" android:strokeWidth="{EW:g}" android:strokeLineCap="round" android:strokeAlpha="{op}">{grad_attr("strokeColor","linear",RING_STOPS,startX=20,startY=20,endX=88,endY=88)}
+    </path>
+''' for d_,op in ECHO_ARCS)
+arcs_plain=lambda c,ind="    ": "".join(f'{ind}<path android:pathData="{d_}" android:strokeColor="{c}" android:strokeWidth="{EW:g}" android:strokeLineCap="round"/>\n' for d_,op in ECHO_ARCS)
+fgbody=f'''    <!-- Echo arcs (goonj = echo) -->
+{arcs_vd}    <!-- Goonj "G": one gradient stroke, coral to teal, as in the earlier icon -->
     <path android:pathData="{G_ARC}" android:strokeWidth="{W:g}" android:strokeLineCap="round" android:strokeLineJoin="round">{gl()}
     </path>
     <!-- Play mark -->
@@ -90,14 +103,15 @@ bgbody=f'''    <!-- Deep navy -->
     <path android:pathData="M0,0h108v108h-108z">{grad_attr("fillColor","radial",[(0,"#578B5CF6"),(0.55,"#1FC04BD0"),(1,"#00C04BD0")],centerX=54,centerY=54,gradientRadius=40)}
     </path>
     <!-- Echo rings (goonj = echo) -->{rings}'''
-monobody=f'''    <path android:pathData="{G_ARC}" android:strokeColor="#FF000000" android:strokeWidth="{W:g}" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+monobody=arcs_plain("#FF000000")+f'''    <path android:pathData="{G_ARC}" android:strokeColor="#FF000000" android:strokeWidth="{W:g}" android:strokeLineCap="round" android:strokeLineJoin="round"/>
     <path android:fillColor="#FF000000" android:pathData="{TRI}"/>'''
 # notification: crop to the mark, white
 stat=f'''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="58" android:viewportHeight="58">
-    <group android:translateX="-25" android:translateY="-25">
+    android:viewportWidth="70" android:viewportHeight="70">
+    <group android:translateX="-19" android:translateY="-19">
+{arcs_plain("#FFFFFFFF","        ")}
         <path android:pathData="{G_ARC}" android:strokeColor="#FFFFFFFF" android:strokeWidth="{W:g}" android:strokeLineCap="round" android:strokeLineJoin="round"/>
         <path android:fillColor="#FFFFFFFF" android:pathData="{TRI}"/>
     </group>

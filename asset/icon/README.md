@@ -7,5 +7,5 @@
   `mipmap-anydpi-v26/ic_launcher(_round).xml`, legacy PNGs in `mipmap-*dpi/` (unused at minSdk 26, kept for tools),
   `drawable/ic_stat_goonj.xml` (white notification glyph).
 
-Rules followed: layers 108dp, logo 51dp wide (inside the 66dp safe zone, at least 48dp), no shadows or masks baked in,
+Rules followed: layers 108dp, logo (G plus echo arcs) 66dp wide, kept to the 66dp safe zone, no shadows or masks baked in,
 monochrome layer for Android 13+ themed icons, Play icon 512x512 full-square sRGB PNG with no pre-rounded corners.
