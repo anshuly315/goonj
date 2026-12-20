@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+<defs>
+<radialGradient id="bg" cx="54" cy="50" r="76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1F2740"/><stop offset=".55" stop-color="#141A2C"/><stop offset="1" stop-color="#0B0F1B"/></radialGradient>
+<radialGradient id="glow" cx="54" cy="54" r="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".34"/><stop offset=".55" stop-color="#C04BD0" stop-opacity=".12"/><stop offset="1" stop-color="#C04BD0" stop-opacity="0"/></radialGradient>
+<linearGradient id="g" x1="30" y1="44" x2="80" y2="66" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6A4D"/><stop offset=".34" stop-color="#F0428A"/><stop offset=".66" stop-color="#9B5CF6"/><stop offset="1" stop-color="#2ED3C6"/></linearGradient>
+<linearGradient id="t" x1="45" y1="46" x2="59" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFB26B"/><stop offset="1" stop-color="#FF4D6D"/></linearGradient>
+<linearGradient id="ring" x1="20" y1="20" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF7A6B"/><stop offset=".5" stop-color="#B26CF7"/><stop offset="1" stop-color="#36D6C8"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="108" height="108" fill="url(#bg)"/>
+<rect x="0" y="0" width="108" height="108" fill="url(#glow)"/>
+<circle cx="54" cy="54" r="38.5" fill="none" stroke="url(#ring)" stroke-width="0.7" stroke-opacity="0.16"/>
+<circle cx="54" cy="54" r="45.5" fill="none" stroke="url(#ring)" stroke-width="0.6" stroke-opacity="0.1"/>
+<circle cx="54" cy="54" r="52.5" fill="none" stroke="url(#ring)" stroke-width="0.6" stroke-opacity="0.06"/>
+<path d="M74.49,37.99 A26,26 0 0,1 74.49,70.01" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.85"/>
+<path d="M78.82,34.61 A31.5,31.5 0 0,1 78.82,73.39" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.45"/>
+<path d="M33.51,70.01 A26,26 0 0,1 33.51,37.99" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.85"/>
+<path d="M29.18,73.39 A31.5,31.5 0 0,1 29.18,34.61" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.45"/>
+<path d="M66.16,41.41 A17.5,17.5 0 1,0 71.49,54.61 L64.83,54.61" fill="none" stroke="url(#g)" stroke-width="8.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48.94,48.17 L57.16,53.03 Q58.8,54 57.16,54.97 L48.94,59.83 Q47.3,60.8 47.3,58.9 L47.3,49.1 Q47.3,47.2 48.94,48.17 Z" fill="url(#t)"/>
+</svg>
