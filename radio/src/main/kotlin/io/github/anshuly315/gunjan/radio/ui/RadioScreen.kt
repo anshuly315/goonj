@@ -156,6 +156,21 @@ internal fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape): Modifier
     ).border(1.dp, rim, shape)
 }
 
+/**
+ * A content card: a soft wash and a hairline rim, no glass. Glass is for what floats over the content
+ * (search fields, header buttons, sort pills, the selection bar, the tab bar and mini player), as
+ * Apple's materials guidance has it; tiles, rows, chips and cards in the content use this
+ * (design audit 2026-12-21, decision 2).
+ */
+@androidx.compose.runtime.Composable
+internal fun Modifier.card(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val theme = LocalRadioTheme.current
+    val edge = if (theme.dark) Color.White else Color.Black
+    val rim = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(edge.copy(alpha = if (theme.dark) 0.16f else 0.1f), edge.copy(alpha = 0.04f)))
+    val fill = if (theme.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.62f)
+    return this.clip(shape).background(fill).border(1.dp, rim, shape)
+}
+
 /** The page: ambient glows are the glass source; [content] sits beside it, never inside it. */
 @androidx.compose.runtime.Composable
 internal fun GlassPage(modifier: Modifier = Modifier, content: @androidx.compose.runtime.Composable () -> Unit) {
@@ -584,6 +599,22 @@ private fun FavouritesPage(
     }
 }
 
+/**
+ * Section colours, softened (Anshul's choice 2026-12-21, the "middle option" of the design audit):
+ * every section keeps its own colour, but as a pale tint with the icon in that colour, instead of a
+ * bright filled disc with a white icon and a coloured glow. Eleven bright discs on one screen drowned
+ * out the tab's own colour, which is the one that means "play" or "act".
+ */
+internal object SoftTint {
+    /** The disc behind a section icon. */
+    fun disc(tint: Color, dark: Boolean): Color = tint.copy(alpha = if (dark) 0.2f else 0.22f)
+    /** The icon on that disc: the colour itself on dark, a deeper shade of it on light (≥ 3:1). */
+    fun glyph(tint: Color, dark: Boolean): Color =
+        if (dark) androidx.compose.ui.graphics.lerp(tint, Color.White, 0.12f) else androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.5f)
+    /** The faint wash of the colour across a tile or header. */
+    fun wash(dark: Boolean): Float = if (dark) 0.1f else 0.12f
+}
+
 /** The round Local shortcut shown in a page header in place of its title; [bounds] is where it sits in the window. */
 internal class HeaderBadge(
     val label: String,
@@ -597,7 +628,7 @@ internal class HeaderBadge(
 
 @Composable
 private fun BadgeGlyph(badge: HeaderBadge, size: androidx.compose.ui.unit.Dp) {
-    val ink = Color(0xFF10161A)
+    val ink = SoftTint.glyph(badge.tint, LocalRadioTheme.current.dark)
     when {
         badge.glyph != null -> badge.glyph.invoke(ink)
         badge.icon != null -> androidx.compose.material3.Icon(badge.icon, contentDescription = null, tint = ink, modifier = Modifier.size(size))
@@ -660,11 +691,10 @@ internal fun TileFlightOverlay(flight: TileFlight, badge: HeaderBadge?, hostPos:
         Modifier
             .offset { androidx.compose.ui.unit.IntOffset((lerpF(start.left, end.left) - hostPos.x).toInt(), (lerpF(start.top, end.top) - hostPos.y).toInt()) }
             .size(with(d) { lerpF(start.width, end.width).toDp() }, with(d) { lerpF(start.height, end.height).toDp() })
-            .shadow(12.dp, shape, ambientColor = tint, spotColor = tint)
             .clip(shape)
             .background(if (dark) Color(0xFF15110D) else Color.White.copy(alpha = 0.9f))
-            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tint.copy(alpha = 0.2f + 0.18f * k), tint.copy(alpha = 0.3f - 0.24f * k))))
-            .border(1.dp, tint.copy(alpha = 0.45f), shape),
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(tint.copy(alpha = SoftTint.wash(dark) + 0.06f * k), tint.copy(alpha = SoftTint.wash(dark) * (1f - 0.7f * k)))))
+            .border(1.dp, tint.copy(alpha = 0.22f), shape),
     ) {
         // The icon moves from the tile's centre-top to the banner's left edge, the name from under
         // it to beside it, growing from the tile's label size to the banner's title size.
@@ -672,7 +702,7 @@ internal fun TileFlightOverlay(flight: TileFlight, badge: HeaderBadge?, hostPos:
             Modifier.align(androidx.compose.ui.BiasAlignment(lerpF(0f, -1f), lerpF(-0.42f, 0f)))
                 .padding(start = (10f * k).dp)
                 .size(38.dp).clip(CircleShape)
-                .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.lerp(tint, Color.White, 0.25f), tint))),
+                .background(SoftTint.disc(tint, dark)),
             contentAlignment = Alignment.Center,
         ) { BadgeGlyph(badge, 20.dp) }
         Text(
@@ -714,19 +744,16 @@ internal fun PageHeader(
                 Modifier.weight(1f).height(56.dp)
                     .onGloballyPositioned { badge.bounds = it.boundsInWindow() }
                     .graphicsLayer { alpha = if (flying) 0f else 1f }
-                    .shadow(12.dp, shape, ambientColor = badge.tint, spotColor = badge.tint)
                     .clip(shape)
                     .background(if (LocalRadioTheme.current.dark) Color(0xFF15110D) else Color.White.copy(alpha = 0.75f))
-                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(badge.tint.copy(alpha = 0.38f), badge.tint.copy(alpha = 0.06f))))
-                    .border(1.dp, badge.tint.copy(alpha = 0.45f), shape)
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(badge.tint.copy(alpha = SoftTint.wash(LocalRadioTheme.current.dark) + 0.06f), badge.tint.copy(alpha = 0.03f))))
+                    .border(1.dp, badge.tint.copy(alpha = 0.22f), shape)
                     .semantics { contentDescription = title }
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(38.dp).clip(CircleShape).background(
-                        androidx.compose.ui.graphics.Brush.radialGradient(listOf(androidx.compose.ui.graphics.lerp(badge.tint, Color.White, 0.25f), badge.tint)),
-                    ),
+                    Modifier.size(38.dp).clip(CircleShape).background(SoftTint.disc(badge.tint, LocalRadioTheme.current.dark)),
                     contentAlignment = Alignment.Center,
                 ) {
                     BadgeGlyph(badge, 20.dp)

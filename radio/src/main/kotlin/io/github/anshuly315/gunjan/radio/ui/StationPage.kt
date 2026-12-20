@@ -136,13 +136,13 @@ internal fun StationPage(
                 if (where.isNotBlank()) Text("${flagOf(station.countryCode)}  $where", color = Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tags.forEach { t -> Text(t, color = Ink, fontSize = 12.sp, modifier = Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp)) }
+                    tags.forEach { t -> Text(t, color = Ink, fontSize = 12.sp, modifier = Modifier.card(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp)) }
                     StreamQualityChip(station, api, player, isThis) { streamQuality = it }
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (isThis && control.isPlaying) Color(0xFFFF4D4D) else Muted))
                 Spacer(Modifier.width(8.dp))
                 Text(if (isThis && control.isPlaying) "ON AIR" else "NOW", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -215,7 +215,7 @@ internal fun StationPage(
                 val secs = ((now - (r?.startedAt ?: now)) / 1000).coerceAtLeast(0)
                 val mb = (r?.bytes ?: 0) / (1024f * 1024f)
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).glass(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(RecordRed))
@@ -234,7 +234,7 @@ internal fun StationPage(
         if (heard.isNotEmpty()) {
             item {
                 SectionHeader("Played on this station")
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
                     val fmt = remember { java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()) }
                     heard.take(8).forEachIndexed { i, e ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -249,7 +249,7 @@ internal fun StationPage(
         }
         item {
             SectionHeader("About")
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     Fact("Votes", if (station.votes > 0) "%,d".format(station.votes) else "—", Modifier.weight(1f))
                     Fact("Stream", streamQuality.ifBlank { if (station.isHls) "HLS" else "—" }, Modifier.weight(1f))
@@ -314,7 +314,7 @@ private fun StreamQualityChip(
             fontSize = 12.sp,
             fontWeight = if (choosable) FontWeight.SemiBold else FontWeight.Normal,
             modifier =
-                Modifier.glass(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+                Modifier.card(RoundedCornerShape(50)).clip(RoundedCornerShape(50))
                     .then(if (choosable) Modifier.clickable { open = true } else Modifier)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
         )

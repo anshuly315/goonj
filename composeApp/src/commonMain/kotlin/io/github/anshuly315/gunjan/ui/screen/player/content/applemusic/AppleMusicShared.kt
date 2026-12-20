@@ -121,6 +121,8 @@ import io.github.anshuly315.gunjan.ui.icon.Shuffle
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.icon.Star
 import io.github.anshuly315.gunjan.ui.icon.StarBorder
+import io.github.anshuly315.gunjan.ui.icon.FavoriteBorder
+import io.github.anshuly315.gunjan.ui.icon.Favorite
 import io.github.anshuly315.gunjan.ui.icon.VolumeDown
 import io.github.anshuly315.gunjan.ui.icon.VolumeUp
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentActions
@@ -405,8 +407,10 @@ internal fun AppleMusicHeaderActions(
             Crossfade(targetState = state.controllerState.isLiked, label = "appleMusicFavorite") { liked ->
                 // 24dp like ⊕ and ⋮ beside it; the 32dp box stays, since the burst's reach scales with it.
                 Icon(
-                    imageVector = if (liked) SimpIcons.Star else SimpIcons.StarBorder,
-                    contentDescription = "",
+                    // A heart, as in every other player layout, the mini player and the song rows
+                    // (this was a star: the same action with a different symbol).
+                    imageVector = if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
+                    contentDescription = if (liked) "Remove from favourites" else "Add to favourites",
                     tint = Color.White,
                     modifier = Modifier.size(24.dp),
                 )

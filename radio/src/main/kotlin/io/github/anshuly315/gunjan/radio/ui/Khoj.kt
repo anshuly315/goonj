@@ -286,7 +286,7 @@ fun KhojScreen(
                 item { KhojLabel("Try describing a mood") }
                 items(Moods) { m ->
                     Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).glass(RoundedCornerShape(16.dp))
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).card(RoundedCornerShape(16.dp))
                             .clickable { query = m; submitted = m }.padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -300,7 +300,7 @@ fun KhojScreen(
                     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Equalizer", "Sleep timer", "Theme", "Settings").forEach { s ->
                             Box(
-                                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).glass(RoundedCornerShape(14.dp))
+                                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).card(RoundedCornerShape(14.dp))
                                     .clickable { host.openSettings(if (s == "Settings") null else s) },
                                 contentAlignment = Alignment.Center,
                             ) { Text(s, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
@@ -502,7 +502,7 @@ private fun VybeSetupCard(status: VybeStatus, onDownload: () -> Unit, onCancel: 
     val tint = Color(0xFFFF9A6B)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .glass(shape).clip(shape)
+            .card(shape).clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(tint.copy(alpha = 0.22f), Color.Transparent)))
             .padding(16.dp),
     ) {

@@ -440,9 +440,11 @@ fun NowPlayingScreenContent(
     // Palette state
     val paletteState = rememberPaletteState()
 
+    // Starts from the colour this song's cover gave last time the player was open, so reopening the
+    // player does not flash black and then fade to the cover colour (design audit 2026-12-21).
     val startColor =
         remember {
-            Animatable(Color.Black)
+            Animatable(PlayerColorMemory.colorFor(screenDataState.thumbnailURL) ?: Color.Black)
         }
     val endColor =
         remember {
@@ -482,6 +484,7 @@ fun NowPlayingScreenContent(
             .distinctUntilChanged()
             .collectLatest {
                 spotShadowColor = it.getColorFromPalette()
+                if (it != null) PlayerColorMemory.store(screenDataState.thumbnailURL, it.getColorFromPalette())
                 startColor.animateTo(it.getColorFromPalette())
                 // Lands on the same backdrop colour the fade and the area below the gradient
                 // use, so the palette ramp resolves into the surface instead of a black patch.
@@ -1071,5 +1074,19 @@ fun NowPlayingScreenContent(
                     actions = actions,
                 )
         }
+    }
+}
+
+/** The last cover colour the player worked out, and for which cover, kept while the app runs. */
+private object PlayerColorMemory {
+    private var url: String? = null
+    private var color: Color? = null
+
+    fun colorFor(thumbnail: String?): Color? = if (thumbnail != null && thumbnail == url) color else null
+
+    fun store(thumbnail: String?, value: Color) {
+        if (thumbnail == null) return
+        url = thumbnail
+        color = value
     }
 }

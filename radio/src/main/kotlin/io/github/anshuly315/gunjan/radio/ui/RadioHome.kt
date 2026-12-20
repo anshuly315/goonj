@@ -329,7 +329,7 @@ internal fun AccentChip(
     Box(
         Modifier
             .then(if (selected) Modifier.shadow(10.dp, shape, ambientColor = Mint, spotColor = Mint) else Modifier)
-            .then(if (selected) Modifier.clip(shape).background(Mint) else Modifier.glass(shape))
+            .then(if (selected) Modifier.clip(shape).background(Mint) else Modifier.card(shape))
             .clip(shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -345,7 +345,7 @@ internal fun LoadingRow(height: Dp = 160.dp) {
 
 @Composable
 internal fun FailedRow(message: String, onRetry: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(20.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(20.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Couldn't reach the station directory ($message).", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         AccentChip("Retry", true, onRetry)
@@ -490,7 +490,7 @@ internal fun CountryRow(
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(ordered) { _, c ->
             Column(Modifier.width(68.dp).clip(RoundedCornerShape(16.dp)).clickable { onOpen(c) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(64.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(64.dp).card(CircleShape), contentAlignment = Alignment.Center) {
                     Text(flagOf(c.code), fontSize = 32.sp)
                 }
                 Spacer(Modifier.height(6.dp))
@@ -508,7 +508,7 @@ internal fun RankedList(
     onPlay: (Int) -> Unit,
     onOpen: (RadioStation) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
         stations.forEachIndexed { i, s ->
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { onPlay(i) }, onLongClick = { onOpen(s) }).padding(horizontal = 14.dp, vertical = 9.dp),
@@ -711,7 +711,7 @@ internal fun QuickTileGrid(
                     val flight = LocalTileFlight.current
                     var rect by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                     Column(
-                        Modifier.weight(1f).height(66.dp)
+                        Modifier.weight(1f).height(70.dp)
                             .zIndex(if (lifted) 1f else 0f)
                             .onGloballyPositioned { c ->
                                 val r = c.boundsInWindow()
@@ -729,9 +729,9 @@ internal fun QuickTileGrid(
                                     shadowElevation = 16f
                                 }
                             }
-                            .glass(shape).clip(shape)
+                            .card(shape).clip(shape)
                             .drawBehind {
-                                drawRect(Brush.radialGradient(listOf(t.tint.copy(alpha = if (dark) 0.26f else 0.30f), Color.Transparent), center = Offset(size.width * 0.2f, 0f), radius = size.maxDimension * 1.1f))
+                                drawRect(Brush.radialGradient(listOf(t.tint.copy(alpha = SoftTint.wash(dark)), Color.Transparent), center = Offset(size.width * 0.2f, 0f), radius = size.maxDimension * 1.1f))
                             }
                             .then(
                                 if (arranging) {
@@ -747,19 +747,26 @@ internal fun QuickTileGrid(
                             )
                             .semantics { contentDescription = t.label },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                        // Icons on one line across a row; a long label ("Album artists") wraps below
+                        // rather than being cut to "Album arti…" (design audit 2026-12-21, decision 3).
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Top,
                     ) {
+                        Spacer(Modifier.height(8.dp))
                         Box(
-                            Modifier.size(30.dp).shadow(9.dp, CircleShape, ambientColor = t.tint, spotColor = t.tint)
+                            Modifier.size(30.dp)
                                 .clip(CircleShape)
-                                .background(Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(t.tint, Color.White, 0.15f), androidx.compose.ui.graphics.lerp(t.tint, Color.Black, 0.28f)))),
+                                .background(SoftTint.disc(t.tint, dark)),
                             contentAlignment = Alignment.Center,
                         ) {
                             // Glyphs are drawn at 18dp for the header badges too; the smaller tile disc scales them.
-                            Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { t.glyph(Color.White) }
+                            Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { t.glyph(SoftTint.glyph(t.tint, dark)) }
                         }
-                        Spacer(Modifier.height(5.dp))
-                        Text(t.label, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            t.label, color = Ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
                     }
                 }
                 // A short last row keeps the grid's columns: one empty cell per missing tile (this

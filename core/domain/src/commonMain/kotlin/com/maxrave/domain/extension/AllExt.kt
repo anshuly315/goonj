@@ -93,7 +93,11 @@ fun Track.toGenericMediaItem(): GenericMediaItem {
         thumbUrl = Regex("([wh])120").replace(thumbUrl, "$1544")
     }
     val artistName: String = this.artists.toListName().connectArtists()
-    val isSong =
+    // Phone files and stations ("radio:" ids) are never videos. Their art has no size, which the
+    // guess below read as a video: after a restart a restored phone song drew its cover in a 16:9
+    // frame and was treated as video by the crossfade checks.
+    val isLocalOrStation = this.videoId.startsWith(com.maxrave.domain.data.radio.RadioStreams.PREFIX)
+    val isSong = isLocalOrStation ||
         (
             this.thumbnails?.last()?.height != 0 &&
                 this.thumbnails?.last()?.height == this.thumbnails?.last()?.width &&

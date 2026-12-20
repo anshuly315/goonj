@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -253,7 +254,7 @@ private fun NowPlayingM3ExpressiveLayout(
         mutableIntStateOf(0)
     }
     var middleLayoutPaddingDp by rememberSaveable {
-        mutableIntStateOf(0)
+        mutableIntStateOf(PlayerGapMemory.get("tonal", screenInfo.hDP))
     }
     val minimumPaddingDp by rememberSaveable {
         mutableIntStateOf(
@@ -278,6 +279,7 @@ private fun NowPlayingM3ExpressiveLayout(
                 } else {
                     minimumPaddingDp
                 }
+            PlayerGapMemory.put("tonal", screenInfo.hDP, middleLayoutPaddingDp)
         }
     }
 
@@ -292,7 +294,14 @@ private fun NowPlayingM3ExpressiveLayout(
         }
     }
 
-    Box {
+    // Hidden until the gap is known (first opening after a start only), so nothing slides into place.
+    // Shown after 300 ms whatever happens, in case a part is never measured (a video in the slot).
+    var gapWaitOver by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        gapWaitOver = true
+    }
+    Box(Modifier.graphicsLayer { alpha = if (middleLayoutPaddingDp > 0 || gapWaitOver) 1f else 0f }) {
         Column(
             Modifier
                 .verticalScroll(

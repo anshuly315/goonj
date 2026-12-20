@@ -1043,7 +1043,7 @@ private fun AlbumPage(
                     Text("Play", color = OnInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Row(
-                    Modifier.weight(1f).height(52.dp).glass(RoundedCornerShape(50)).clickable { actions.play(songs.shuffled(), 0, a.title) },
+                    Modifier.weight(1f).height(52.dp).card(RoundedCornerShape(50)).clickable { actions.play(songs.shuffled(), 0, a.title) },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(LocalIcons.Shuffle, null, tint = Ink, modifier = Modifier.size(20.dp))

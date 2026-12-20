@@ -111,7 +111,7 @@ internal fun NowPlayingCard(
             control.isPlaying -> "LIVE"
             else -> "PAUSED"
         }
-    Column(modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(16.dp)) {
+    Column(modifier.fillMaxWidth().card(RoundedCornerShape(28.dp)).padding(16.dp)) {
         Row(Modifier.clip(RoundedCornerShape(18.dp)).clickable { onOpen(s) }, verticalAlignment = Alignment.CenterVertically) {
             StationArt(s, Modifier.size(72.dp), 18.dp)
             Spacer(Modifier.width(14.dp))
@@ -246,7 +246,7 @@ internal fun PresetRow(
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
                                     .clip(RoundedCornerShape(16.dp))
-                                    .then(if (station == null) Modifier.glass(RoundedCornerShape(16.dp)) else Modifier.border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, RoundedCornerShape(16.dp)))
+                                    .then(if (station == null) Modifier.card(RoundedCornerShape(16.dp)) else Modifier.border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, RoundedCornerShape(16.dp)))
                                     .combinedClickable(
                                         onClick = {
                                             if (station == null) {

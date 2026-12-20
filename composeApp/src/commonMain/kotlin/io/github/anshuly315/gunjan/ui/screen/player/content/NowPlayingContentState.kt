@@ -193,3 +193,19 @@ class NowPlayingContentActions(
     /** Opens the full song sheet for one queue entry; `index` is absolute, as above. */
     val onQueueItemMore: (index: Int, track: Track) -> Unit,
 )
+
+/**
+ * The gap above the artwork that each player layout works out from its measured parts, kept for the
+ * app's lifetime per layout and screen height. It used to start at 0 on every opening and be filled
+ * in by an effect a frame or two later, so the cover and controls slid down into place after the
+ * player had opened (design audit 2026-12-21, recorded on the emulator at 5x slow animations).
+ */
+object PlayerGapMemory {
+    private val gaps = HashMap<String, Int>()
+
+    fun get(layout: String, screenHeightDp: Int): Int = gaps["$layout:$screenHeightDp"] ?: 0
+
+    fun put(layout: String, screenHeightDp: Int, gap: Int) {
+        gaps["$layout:$screenHeightDp"] = gap
+    }
+}

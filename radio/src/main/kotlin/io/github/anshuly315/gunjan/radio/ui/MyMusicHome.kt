@@ -74,7 +74,7 @@ internal fun MyMusicTitle(summary: String, trailing: @Composable () -> Unit) {
 internal fun LastPlayedCard(song: LocalSong, onPlay: () -> Unit, onShuffleAll: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(shape).clip(shape).clickable(onClick = onPlay).padding(14.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(shape).clip(shape).clickable(onClick = onPlay).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LocalArt(song, Modifier.size(72.dp), 18.dp)
@@ -118,7 +118,7 @@ internal fun ArtistCircles(artists: List<LocalArtist>, onOpen: (LocalArtist) -> 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MostPlayedCard(songs: List<Pair<LocalSong, Int>>, onPlay: (Int) -> Unit, onLong: (LocalSong) -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).glass(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
         songs.forEachIndexed { i, (s, plays) ->
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { onPlay(i) }, onLongClick = { onLong(s) }).padding(horizontal = 14.dp, vertical = 9.dp),
@@ -152,7 +152,7 @@ internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit) {
             Text("Play all", color = OnMint, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
         Row(
-            Modifier.weight(1f).height(48.dp).glass(shape).clip(shape).clickable(onClick = onShuffle),
+            Modifier.weight(1f).height(48.dp).card(shape).clip(shape).clickable(onClick = onShuffle),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

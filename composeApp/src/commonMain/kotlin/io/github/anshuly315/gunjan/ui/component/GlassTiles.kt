@@ -123,6 +123,17 @@ fun TabTitle(
     }
 }
 
+/**
+ * Section colours, softened (Anshul's choice 2026-12-21): each keeps its colour as a pale disc with
+ * the icon in that colour, not a bright filled disc with a white icon and a glow. Same rule as
+ * SoftTint in the radio module, which this module cannot see.
+ */
+object SoftTint {
+    fun disc(tint: Color, dark: Boolean): Color = tint.copy(alpha = if (dark) 0.2f else 0.22f)
+    fun glyph(tint: Color, dark: Boolean): Color = if (dark) lerp(tint, Color.White, 0.12f) else lerp(tint, Color.Black, 0.5f)
+    fun wash(dark: Boolean): Float = if (dark) 0.1f else 0.12f
+}
+
 @Composable
 fun GlassTileGrid(
     tiles: List<GlassTile>,
@@ -157,7 +168,7 @@ fun GlassTileGrid(
                             .drawBehind {
                                 drawRect(
                                     androidx.compose.ui.graphics.Brush.radialGradient(
-                                        listOf(t.tint.copy(alpha = if (dark) 0.26f else 0.30f), Color.Transparent),
+                                        listOf(t.tint.copy(alpha = SoftTint.wash(dark)), Color.Transparent),
                                         center = androidx.compose.ui.geometry.Offset(size.width * 0.2f, 0f),
                                         radius = size.maxDimension * 1.1f,
                                     ),
@@ -174,15 +185,10 @@ fun GlassTileGrid(
                         Box(
                             Modifier
                                 .size(38.dp)
-                                .shadow(12.dp, CircleShape, ambientColor = t.tint, spotColor = t.tint)
                                 .clip(CircleShape)
-                                .background(
-                                    androidx.compose.ui.graphics.Brush.linearGradient(
-                                        listOf(lerp(t.tint, Color.White, 0.15f), lerp(t.tint, Color.Black, 0.28f)),
-                                    ),
-                                ),
+                                .background(SoftTint.disc(t.tint, dark)),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(19.dp)) }
+                        ) { Icon(t.icon, null, tint = SoftTint.glyph(t.tint, dark), modifier = Modifier.size(19.dp)) }
                         Spacer(Modifier.height(7.dp))
                         Text(
                             t.label,

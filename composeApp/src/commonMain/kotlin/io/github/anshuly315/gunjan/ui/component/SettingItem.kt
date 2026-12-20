@@ -350,7 +350,7 @@ fun SettingGroup(
                 .clip(RoundedCornerShape(22.dp))
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        listOf(groupTint.copy(alpha = if (dark) 0.16f else 0.14f), MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)),
+                        listOf(groupTint.copy(alpha = SoftTint.wash(dark)), MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)),
                     ),
                 ).border(
                     1.dp,
@@ -366,10 +366,10 @@ fun SettingGroup(
                 Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(groupTint.copy(alpha = 0.95f), groupTint.copy(alpha = 0.55f)))),
+                    .background(SoftTint.disc(groupTint, dark)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(groupIcon, null, tint = Color(0xFF14110F), modifier = Modifier.size(20.dp))
+                Icon(groupIcon, null, tint = SoftTint.glyph(groupTint, dark), modifier = Modifier.size(20.dp))
             }
             Text(
                 text = title,

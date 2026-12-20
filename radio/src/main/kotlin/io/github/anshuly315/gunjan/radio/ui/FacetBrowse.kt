@@ -435,7 +435,7 @@ private fun GenreChip(
 ) {
     val c = tileColour(f.name)
     Row(
-        Modifier.clip(RoundedCornerShape(50)).glass(RoundedCornerShape(50)).clickable(onClick = onClick).padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        Modifier.clip(RoundedCornerShape(50)).card(RoundedCornerShape(50)).clickable(onClick = onClick).padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(30.dp).clip(CircleShape).background(Brush.radialGradient(listOf(lerp(c, Color.White, 0.3f), c))), contentAlignment = Alignment.Center) {

@@ -63,3 +63,66 @@ glass decisions control. The next round:
 2. The Now Playing screen as the signature experience (brief Part 4): artwork-led colour,
    a larger cover, and lyrics in reach without scrolling.
 3. Then a third audit on the phone itself, with the user's real library.
+
+---
+
+## Round 2 (same day): the owner's decisions, the player styles and the opening animation
+
+### Decisions
+
+1. **Colour per section — the middle option (Anshul).** Every section keeps its colour, but as a
+   pale disc with the icon in that colour, instead of a bright filled disc, white icon and coloured
+   glow; the wash behind tiles and page headers is fainter and the coloured shadows are gone.
+   One rule, `SoftTint`, in `RadioScreen.kt` (Radio, My Music, page headers) and `GlassTiles.kt`
+   (YouTube tiles), also used by the Settings group discs (`SettingItem.kt`).
+   Images: `after/home-soft.png`, `radio-soft.png`, `yt-soft.png`, `settings-soft.png`.
+2. **Glass only on the floating layer (my pick, as asked).** New `Modifier.card()` for content:
+   tiles, the Jump back in card, list cards, presets, station page cards and tags, filter chips,
+   country circles, Khoj mood rows and the Vybe card (21 places). Glass stays on the search fields,
+   header buttons, sort pills, the banner buttons and the floating selection bar.
+3. **Long tile labels (my pick).** A label may wrap to two lines ("Album / artists") instead of
+   "Album arti…"; icons are top-aligned so a row stays level; the tile grew 66 → 70 dp.
+
+### Player styles
+
+All five checked on the emulator (`after/player-*.png`): Classic, Tonal, Frosted, Waveform, Cards.
+
+- **Fixed: Frosted and Cards used a star for Favourite**, every other place a heart. Now a heart,
+  with a screen-reader label (`AppleMusicShared.kt`).
+- **Fixed: a phone song restored after a restart was treated as a video.** Its cover had no size,
+  which `Track.toGenericMediaItem()` read as a video, so the cover was cropped to 16:9 (Classic,
+  Tonal) and the crossfade checks treated it as a video. Ids starting `radio:` (phone files and
+  stations) are now always songs (`AllExt.kt`).
+
+### Opening the player from the mini player
+
+Recorded with animations slowed 5× (`after/open-before.png`, `after/open-after.png`).
+
+- **Before:** the panel opened, then the cover, title and controls slid down into place over
+  several frames, and the background faded from black to the cover's colour after opening.
+- **Cause 1:** Classic and Tonal work out the gap above the cover from measured parts in an effect
+  that runs after the first frames, starting from 0 on every opening. Now the gap is kept for the
+  app's lifetime per layout and screen height (`PlayerGapMemory`), the cover's height is one of its
+  inputs, and on the first opening after a start the contents stay hidden until the gap is known
+  (at most 300 ms, inside the existing fade-in).
+- **Cause 2:** the cover colour started from black on every opening. The last colour is now kept
+  for the current cover (`PlayerColorMemory` in `NowPlayingScreen.kt`).
+- **After:** the player appears in its final layout and colour; only the cover's flight from the
+  mini player moves.
+- **Not measurable on the emulator:** frame smoothness. It draws in software (median frame 150 ms
+  for every app), so dropped frames must be checked on the phone with `dumpsys gfxinfo`.
+
+### Scores after round 2
+
+| Screen | Visual | Use | Cons | Inter |
+| --- | --- | --- | --- | --- |
+| My Music home | 8 | 7 | 7 | 7 |
+| Album page | 7 | 8 | 7 | 7 |
+| Radio home | 8 | 7 | 7 | 7 |
+| YouTube home | 7 | 7 | 7 | 7 |
+| Full player (Classic) | 7 | 7 | 7 | 8 |
+| Full player (Frosted) | 8 | 7 | 8 | 8 |
+| Settings | 6 | 6 | 6 | 6 |
+
+Still open: the same check on the phone with the real library (smoothness, light theme), and a
+"Find lyrics" card for songs that have none.

@@ -2,6 +2,7 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.anshuly315.gunjan.ui.component.playerPanelCover
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
@@ -232,7 +233,7 @@ fun NowPlayingContentSpotify(
         mutableIntStateOf(0)
     }
     var middleLayoutPaddingDp by rememberSaveable {
-        mutableIntStateOf(0)
+        mutableIntStateOf(PlayerGapMemory.get("classic", screenInfo.hDP))
     }
     val minimumPaddingDp by rememberSaveable {
         mutableIntStateOf(
@@ -241,6 +242,7 @@ fun NowPlayingContentSpotify(
     }
     LaunchedEffect(
         topAppBarHeightDp,
+        middleLayoutHeightDp,
         screenInfo,
         infoLayoutHeightDp,
         minimumPaddingDp,
@@ -253,6 +255,7 @@ fun NowPlayingContentSpotify(
                 } else {
                     minimumPaddingDp
                 }
+            PlayerGapMemory.put("classic", screenInfo.hDP, middleLayoutPaddingDp)
         }
     }
 
@@ -268,7 +271,14 @@ fun NowPlayingContentSpotify(
         }
     }
 
-    Box {
+    // Hidden until the gap is known (first opening after a start only), so nothing slides into place.
+    // Shown after 300 ms whatever happens, in case a part is never measured (a video in the slot).
+    var gapWaitOver by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(300)
+        gapWaitOver = true
+    }
+    Box(Modifier.graphicsLayer { alpha = if (middleLayoutPaddingDp > 0 || gapWaitOver) 1f else 0f }) {
         Column(
             Modifier
                 .verticalScroll(
