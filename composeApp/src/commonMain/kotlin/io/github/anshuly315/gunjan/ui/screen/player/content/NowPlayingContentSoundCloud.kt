@@ -201,7 +201,8 @@ fun NowPlayingContentSoundCloud(
                     actions = actions,
                     waveformColor = appPrimary,
                     // Nothing without lyrics, as the Apple Music style's Lyrics pill is disabled then.
-                    onOpenLyrics = { if (state.screenData.lyricsData != null) showLyrics = true },
+                    // No lyrics yet: the shell opens "Choose lyrics" instead of the button doing nothing.
+                    onOpenLyrics = { if (state.screenData.lyricsData != null) showLyrics = true else actions.onShowFullscreenLyrics() },
                 )
             }
         }
@@ -517,7 +518,7 @@ private fun NowPlayingSoundCloudLayout(
                         backdrop = backdrop,
                         icon = SimpIcons.Lyrics,
                         // Dimmed while the track has no lyrics, when it does nothing.
-                        tint = if (state.screenData.lyricsData != null) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
+                        tint = colors.onSurface,
                         onClick = onOpenLyrics,
                     )
                     }
@@ -732,8 +733,8 @@ private fun NowPlayingSoundCloudLayout(
                     onClick = { actions.onUIEvent(UIEvent.Repeat) },
                 )
                 }
-                RippleIconButton(imageVector = SimpIcons.QueueMusic, tint = colors.onSurface, onClick = actions.onShowQueue)
-                RippleIconButton(imageVector = SimpIcons.MoreVert, tint = colors.onSurface, onClick = actions.onShowMoreSheet)
+                RippleIconButton(imageVector = SimpIcons.QueueMusic, tint = colors.onSurface, contentDescription = "Queue", onClick = actions.onShowQueue)
+                RippleIconButton(imageVector = SimpIcons.MoreVert, tint = colors.onSurface, contentDescription = "More options", onClick = actions.onShowMoreSheet)
             }
         }
     }

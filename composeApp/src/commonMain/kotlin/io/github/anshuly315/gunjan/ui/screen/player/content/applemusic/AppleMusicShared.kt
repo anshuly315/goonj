@@ -837,6 +837,7 @@ internal fun AppleMusicDockButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    label: String? = null,
 ) {
     Box(
         modifier =
@@ -850,7 +851,7 @@ internal fun AppleMusicDockButton(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = "",
+            contentDescription = label,
             tint =
                 when {
                     !enabled -> Color.White.copy(alpha = 0.4f)
@@ -876,6 +877,8 @@ internal fun AppleMusicActionRow(
     activeColor: Color,
     activeContentColor: Color,
     onOpenOutput: () -> Unit,
+    /** Set while the song has no lyrics yet: the Lyrics tab opens "Choose lyrics" instead of staying dead. */
+    onChooseLyrics: (() -> Unit)? = null,
     onOpenListenTogether: () -> Unit,
     onOpenComments: () -> Unit,
     modifier: Modifier = Modifier,
@@ -908,9 +911,14 @@ internal fun AppleMusicActionRow(
                 active = viewState == AppleMusicView.LYRICS,
                 activeColor = activeColor,
                 activeContentColor = activeContentColor,
-                enabled = lyricsAvailable,
+                enabled = lyricsAvailable || onChooseLyrics != null,
+                label = "Lyrics",
                 onClick = {
-                    onSelectView(if (viewState == AppleMusicView.LYRICS) AppleMusicView.MAIN else AppleMusicView.LYRICS)
+                    if (!lyricsAvailable && onChooseLyrics != null) {
+                        onChooseLyrics()
+                    } else {
+                        onSelectView(if (viewState == AppleMusicView.LYRICS) AppleMusicView.MAIN else AppleMusicView.LYRICS)
+                    }
                 },
             )
             Row(
@@ -924,6 +932,7 @@ internal fun AppleMusicActionRow(
                 AppleMusicCapsuleSegment(
                     icon = SimpIcons.Headphones,
                     width = segmentWidth,
+                    label = "Output",
                     highlighted = false,
                     onClick = onOpenOutput,
                 )
@@ -937,6 +946,7 @@ internal fun AppleMusicActionRow(
                 AppleMusicCapsuleSegment(
                     icon = SimpIcons.Groups,
                     width = segmentWidth,
+                    label = "Listen together",
                     highlighted = room.inRoom,
                     onClick = onOpenListenTogether,
                 )
@@ -951,6 +961,7 @@ internal fun AppleMusicActionRow(
                     AppleMusicCapsuleSegment(
                         icon = SimpIcons.CommentOutline,
                         width = segmentWidth,
+                        label = "Comments",
                         highlighted = false,
                         onClick = onOpenComments,
                     )
@@ -961,6 +972,7 @@ internal fun AppleMusicActionRow(
                 active = viewState == AppleMusicView.QUEUE,
                 activeColor = activeColor,
                 activeContentColor = activeContentColor,
+                label = "Queue",
                 onClick = {
                     onSelectView(if (viewState == AppleMusicView.QUEUE) AppleMusicView.MAIN else AppleMusicView.QUEUE)
                 },
@@ -981,6 +993,7 @@ private fun AppleMusicCapsuleSegment(
     width: Dp,
     highlighted: Boolean,
     onClick: () -> Unit,
+    label: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -1005,7 +1018,7 @@ private fun AppleMusicCapsuleSegment(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = label,
             tint = if (highlighted) Color.White else Color.White.copy(alpha = 0.85f),
             // 22dp like the dock buttons either side: Material Symbols are drawn to balance at one
             // size, so every glyph in this row takes the same one.
@@ -1124,6 +1137,7 @@ internal fun AppleMusicBottomCluster(
             activeColor = activePillContainer,
             activeContentColor = activePillContent,
             onOpenOutput = onOpenOutput,
+            onChooseLyrics = if (state.hasLyrics() && state.screenData.lyricsData == null) actions.onShowFullscreenLyrics else null,
             onOpenListenTogether = actions.onOpenListenTogether,
             onOpenComments = { if (state.showComments()) actions.onShowComments() },
             commentsAvailable = state.showComments(),

@@ -111,6 +111,7 @@ import io.github.anshuly315.gunjan.ui.icon.Info
 import io.github.anshuly315.gunjan.ui.icon.MoreVert
 import io.github.anshuly315.gunjan.ui.icon.PlaylistAdd
 import io.github.anshuly315.gunjan.ui.icon.QueueMusic
+import io.github.anshuly315.gunjan.ui.icon.Lyrics
 import io.github.anshuly315.gunjan.ui.icon.Repeat
 import io.github.anshuly315.gunjan.ui.icon.RepeatOne
 import io.github.anshuly315.gunjan.ui.icon.Shuffle
@@ -1082,6 +1083,20 @@ private fun ExpressiveConnectedGroup(
             )
         }
         }
+        // Lyrics, the same button every layout has: the lyrics, or "Choose lyrics" when there are none.
+        if (state.hasLyrics()) {
+        ExpressiveConnectedSlot(
+            shape = middle,
+            onClick = { actions.onShowFullscreenLyrics() },
+        ) {
+            Icon(
+                imageVector = SimpIcons.Lyrics,
+                contentDescription = "Lyrics",
+                tint = colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        }
         ExpressiveConnectedSlot(
             // The last slot takes the rounded end when comments are not offered.
             shape = if (state.showComments()) middle else endCap,
@@ -1089,7 +1104,7 @@ private fun ExpressiveConnectedGroup(
         ) {
             Icon(
                 imageVector = SimpIcons.QueueMusic,
-                contentDescription = "",
+                contentDescription = "Queue",
                 tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )

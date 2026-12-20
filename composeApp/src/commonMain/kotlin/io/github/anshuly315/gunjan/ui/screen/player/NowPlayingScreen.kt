@@ -211,9 +211,10 @@ fun NowPlayingScreenContent(
         .collectAsStateWithLifecycle(initialValue = false)
 
     // Which Now Playing style renders the content layer (Settings → Now Playing style).
+    // Null until the stored choice is read: guessing a style would flash the wrong layout first.
     val nowPlayingStyle by sharedViewModel
         .getNowPlayingStyle()
-        .collectAsStateWithLifecycle(initialValue = DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
+        .collectAsStateWithLifecycle<String?>(initialValue = null)
 
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
@@ -415,7 +416,8 @@ fun NowPlayingScreenContent(
     var addLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var chooseLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
-    var showInfoBottomSheet by rememberSaveable {
+    var showEffectsSheet by rememberSaveable { mutableStateOf(false) }
+        var showInfoBottomSheet by rememberSaveable {
         mutableStateOf(false)
     }
 
@@ -680,6 +682,22 @@ fun NowPlayingScreenContent(
             videoId = commentsVideoId,
             commentsAvailable = !com.maxrave.domain.data.radio.RadioStreams.isRadio(commentsVideoId),
         )
+    // "Choose lyrics" for the song playing; null for stations (nothing to search) and before a song loads.
+    val chooseLyrics: (() -> Unit)? =
+        nowPlayingState
+            ?.songEntity
+            ?.takeIf { com.maxrave.domain.data.radio.RadioStreams.isSong(it.videoId) }
+            ?.let { song ->
+                {
+                    chooseLyricsFor =
+                        arrayListOf(
+                            song.videoId,
+                            song.title,
+                            song.artistName?.joinToString(", ").orEmpty(),
+                            (song.durationSeconds.takeIf { it > 0 } ?: (timelineState.total / 1000).toInt()).toString(),
+                        )
+                }
+            }
     val actions =
         NowPlayingContentActions(
             onUIEvent = { event ->
@@ -734,7 +752,11 @@ fun NowPlayingScreenContent(
                 commentDraft = draft
                 showCommentsSheet = true
             },
-            onShowFullscreenLyrics = { showFullscreenLyrics = true },
+            // The Lyrics button in every layout: the lyrics when there are some, else "Choose lyrics".
+            onShowFullscreenLyrics = {
+                val choose = chooseLyrics
+                if (screenDataState.lyricsData == null && choose != null) choose() else showFullscreenLyrics = true
+            },
             onShowVoteDialog = { showVoteDialog = true },
             onLyricsOffsetChange = { sharedViewModel.setLyricsOffsetMs(it) },
             onEnterFullscreenVideo = {
@@ -820,7 +842,7 @@ fun NowPlayingScreenContent(
                             color = startColor.value,
                             state = state,
                             actions = actions,
-                            nowPlayingStyle = nowPlayingStyle,
+                            nowPlayingStyle = nowPlayingStyle ?: DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC,
                             onDismiss = closePage,
                         )
                     }
@@ -833,7 +855,7 @@ fun NowPlayingScreenContent(
                 color = startColor.value,
                 state = state,
                 actions = actions,
-                nowPlayingStyle = nowPlayingStyle,
+                nowPlayingStyle = nowPlayingStyle ?: DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC,
             ) {
                 showFullscreenLyrics = false
             }
@@ -849,6 +871,7 @@ fun NowPlayingScreenContent(
     if (showSheet) {
         NowPlayingBottomSheet(
             onEditLocalTags = { tagEditTrackId = it },
+            onOpenEffects = { showEffectsSheet = true },
             onDismiss = {
                 showSheet = false
             },
@@ -867,21 +890,7 @@ fun NowPlayingScreenContent(
                     ?.let { song ->
                         { addLyricsFor = arrayListOf(song.videoId, song.title, song.artistName?.joinToString(", ").orEmpty()) }
                     },
-            onChooseLyrics =
-                nowPlayingState
-                    ?.songEntity
-                    ?.takeIf { com.maxrave.domain.data.radio.RadioStreams.isSong(it.videoId) }
-                    ?.let { song ->
-                        {
-                            chooseLyricsFor =
-                                arrayListOf(
-                                    song.videoId,
-                                    song.title,
-                                    song.artistName?.joinToString(", ").orEmpty(),
-                                    (song.durationSeconds.takeIf { it > 0 } ?: (timelineState.total / 1000).toInt()).toString(),
-                                )
-                        }
-                    },
+            onChooseLyrics = chooseLyrics,
             youTubeDislike =
                 when {
                     !isUserLoggedIn -> null
@@ -924,6 +933,18 @@ fun NowPlayingScreenContent(
             song = track.toSongEntity(),
             queuePosition = QueuePosition(index, track.videoId),
             onNavigateToOtherScreen = { onDismiss() },
+        )
+    }
+
+    if (showEffectsSheet) {
+        io.github.anshuly315.gunjan.ui.component.PlayerEffectsSheet(
+            onDismiss = { showEffectsSheet = false },
+            onMoreEffects = {
+                showEffectsSheet = false
+                io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = "Equalizer & effects"
+                onDismiss()
+                navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
+            },
         )
     }
 
@@ -1042,6 +1063,7 @@ fun NowPlayingScreenContent(
 
     PlayerGestureLayer(actions = actions) {
         when (nowPlayingStyle) {
+            null -> Unit
             DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
                 NowPlayingContentM3Expressive(
                     state = state,

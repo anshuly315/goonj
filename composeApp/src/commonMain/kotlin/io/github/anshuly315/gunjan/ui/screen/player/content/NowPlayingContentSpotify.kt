@@ -152,6 +152,7 @@ import io.github.anshuly315.gunjan.ui.icon.Info
 import io.github.anshuly315.gunjan.ui.icon.MoreVert
 import io.github.anshuly315.gunjan.ui.icon.PlaylistAdd
 import io.github.anshuly315.gunjan.ui.icon.QueueMusic
+import io.github.anshuly315.gunjan.ui.icon.Lyrics
 import io.github.anshuly315.gunjan.ui.icon.Replay5
 import io.github.anshuly315.gunjan.ui.icon.Share
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
@@ -1079,7 +1080,7 @@ fun NowPlayingContentSpotify(
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(40.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = {
@@ -1096,7 +1097,7 @@ fun NowPlayingContentSpotify(
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(40.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = { showOutputSheet = true },
@@ -1157,7 +1158,7 @@ fun NowPlayingContentSpotify(
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(40.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = {
@@ -1172,11 +1173,30 @@ fun NowPlayingContentSpotify(
                                                 }
                                                 }
 
+                                                // Lyrics: the lyrics, or "Choose lyrics" when there are none
+                                                // (the same button every player layout has).
+                                                if (state.hasLyrics()) {
+                                                    IconButton(
+                                                        modifier =
+                                                            Modifier
+                                                                .size(40.dp)
+                                                                .aspectRatio(1f)
+                                                                .clip(CircleShape),
+                                                        onClick = { actions.onShowFullscreenLyrics() },
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = SimpIcons.Lyrics,
+                                                            tint = Color.White,
+                                                            contentDescription = "Lyrics",
+                                                        )
+                                                    }
+                                                }
+
                                                 // Queue Button (Right)
                                                 IconButton(
                                                     modifier =
                                                         Modifier
-                                                            .size(24.dp)
+                                                            .size(40.dp)
                                                             .aspectRatio(1f)
                                                             .clip(CircleShape),
                                                     onClick = {

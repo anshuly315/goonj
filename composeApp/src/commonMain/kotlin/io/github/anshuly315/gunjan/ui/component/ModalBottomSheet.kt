@@ -1405,6 +1405,8 @@ fun NowPlayingBottomSheet(
     /** Set while the song playing has no lyrics: adds Add lyrics under Main Lyrics Provider. */
     onAddLyrics: (() -> Unit)? = null,
     onChooseLyrics: (() -> Unit)? = null,
+    /** Set by Now Playing: opens Equalizer & effects over the player. */
+    onOpenEffects: (() -> Unit)? = null,
     /** Set by Now Playing: opens the one-file tag and artwork editor; shown only for phone files. */
     onEditLocalTags: ((trackId: String) -> Unit)? = null,
     /** Set when opened from a queue row: adds that row's move and delete actions at the top. */
@@ -1671,6 +1673,7 @@ fun NowPlayingBottomSheet(
                 if (crossfadeEnabled != DataStoreManager.TRUE) {
                     add(LocalMenuRow(SimpIcons.Speed, speedText) { changePlaybackSpeedPitch = true })
                 }
+                if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { onOpenEffects() })
                 if (onChooseLyrics != null) add(LocalMenuRow(SimpIcons.Lyrics, chooseLyricsText) { onChooseLyrics() })
                 if (onAddLyrics != null) add(LocalMenuRow(SimpIcons.Edit, addLyricsText) { onAddLyrics() })
             }
@@ -1703,7 +1706,11 @@ fun NowPlayingBottomSheet(
                 sleepRunning -> stringResource(Res.string.sleep_timer, sleepTimerState.timeRemaining.toString())
                 else -> stringResource(Res.string.sleep_timer_off)
             }
-        val rows = listOf(LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true })
+        val rows =
+            listOfNotNull(
+                LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true },
+                onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { open() } },
+            )
         if (stationOpen) {
             io.github.anshuly315.gunjan.ui.screen.radio.StationMenuHost(
                 mediaId = stationMediaId,
@@ -2065,6 +2072,16 @@ fun NowPlayingBottomSheet(
                             ) {
                                 changePlaybackSpeedPitch = true
                             }
+                        }
+                    }
+                    if (onOpenEffects != null) {
+                        ActionButton(
+                            icon = SimpIcons.Tune,
+                            text = null,
+                            textString = "Equalizer & effects",
+                        ) {
+                            hideModalBottomSheet()
+                            onOpenEffects()
                         }
                     }
                     if (isLocalFile && onEditLocalTags != null) {
