@@ -602,6 +602,7 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                if (songEntity?.albumName != null) {
                 Text(
                     text = stringResource(Res.string.album),
                     modifier =
@@ -627,6 +628,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.itag != null) {
                 Text(
                     text = stringResource(Res.string.itag),
                     modifier =
@@ -652,6 +655,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.mimeType != null) {
                 Text(
                     text = stringResource(Res.string.mime_type),
                     modifier =
@@ -677,6 +682,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.codecs != null) {
                 Text(
                     text = stringResource(Res.string.codec),
                     modifier =
@@ -702,6 +709,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.bitrate != null) {
                 Text(
                     text = stringResource(Res.string.bitrate),
                     modifier =
@@ -727,6 +736,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.bpm != null) {
                 Text(
                     text = stringResource(Res.string.bpm),
                     modifier =
@@ -752,6 +763,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.musicKey != null) {
                 Text(
                     text = stringResource(Res.string.key),
                     modifier =
@@ -777,6 +790,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (format?.keyScale != null) {
                 Text(
                     text = stringResource(Res.string.scale),
                     modifier =
@@ -802,7 +817,9 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
 
+                if (extractSource != null) {
                 Text(
                     text = stringResource(Res.string.extract_source),
                     modifier =
@@ -828,7 +845,9 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
 
+                if (screenDataState.songInfoData?.viewCount != null) {
                 Text(
                     text = stringResource(Res.string.plays),
                     modifier =
@@ -854,6 +873,8 @@ fun InfoPlayerBottomSheet(
                     maxLines = 1,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (screenDataState.songInfoData != null) {
                 Text(
                     text = stringResource(Res.string.like),
                     modifier =
@@ -883,6 +904,8 @@ fun InfoPlayerBottomSheet(
                     style = typo().bodyMedium,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (screenDataState.songInfoData != null) {
                 Text(
                     text = stringResource(Res.string.description),
                     modifier =
@@ -903,6 +926,8 @@ fun InfoPlayerBottomSheet(
                     style = typo().bodyMedium,
                     textAlign = TextAlign.Center,
                 )
+                }
+                if (songEntity?.videoId?.startsWith(com.maxrave.domain.data.radio.RadioStreams.PREFIX) == false) {
                 Text(
                     text = stringResource(Res.string.youtube_url),
                     modifier =
@@ -936,6 +961,9 @@ fun InfoPlayerBottomSheet(
                     style = typo().bodyMedium,
                     textAlign = TextAlign.Center,
                 )
+                }
+                // A file already on the phone, or a station, has nothing to save.
+                if (songEntity?.videoId?.startsWith(com.maxrave.domain.data.radio.RadioStreams.PREFIX) == false) {
                 OutlinedButton(
                     enabled = screenDataState.bitmap != null,
                     onClick = {
@@ -950,6 +978,7 @@ fun InfoPlayerBottomSheet(
                             .padding(vertical = 10.dp),
                 ) {
                     Text(text = stringResource(Res.string.download_this_song_video_file_to_your_device))
+                }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 

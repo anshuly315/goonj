@@ -686,7 +686,7 @@ fun NowPlayingContentSpotify(
                                                                 ) {
                                                                     Icon(
                                                                         imageVector = SimpIcons.Fullscreen,
-                                                                        contentDescription = "",
+                                                                        contentDescription = "Full screen",
                                                                         tint = Color.White,
                                                                     )
                                                                 }
@@ -713,7 +713,7 @@ fun NowPlayingContentSpotify(
                                                                         Icon(
                                                                             imageVector = SimpIcons.Replay5,
                                                                             tint = Color.White,
-                                                                            contentDescription = "",
+                                                                            contentDescription = "Back 5 seconds",
                                                                             modifier =
                                                                                 Modifier
                                                                                     .size(36.dp)
@@ -737,7 +737,7 @@ fun NowPlayingContentSpotify(
                                                                         Icon(
                                                                             imageVector = SimpIcons.Forward5,
                                                                             tint = Color.White,
-                                                                            contentDescription = "",
+                                                                            contentDescription = "Forward 5 seconds",
                                                                             modifier =
                                                                                 Modifier
                                                                                     .size(36.dp)
@@ -759,7 +759,7 @@ fun NowPlayingContentSpotify(
                                                                                 } else {
                                                                                     SimpIcons.Subtitles
                                                                                 },
-                                                                            contentDescription = "",
+                                                                            contentDescription = if (internalShowSubtitle) "Hide subtitles" else "Show subtitles",
                                                                             tint = Color.White,
                                                                         )
                                                                     }
@@ -902,7 +902,7 @@ fun NowPlayingContentSpotify(
                         }) {
                             Icon(
                                 imageVector = state.dismissIcon,
-                                contentDescription = "",
+                                contentDescription = "Close player",
                                 tint = Color.White,
                             )
                         }
@@ -913,7 +913,7 @@ fun NowPlayingContentSpotify(
                         }) {
                             Icon(
                                 imageVector = SimpIcons.MoreVert,
-                                contentDescription = "",
+                                contentDescription = "More options",
                                 tint = Color.White,
                             )
                         }
@@ -1076,7 +1076,7 @@ fun NowPlayingContentSpotify(
                                                         actions.onShowInfo()
                                                     },
                                                 ) {
-                                                    Icon(imageVector = SimpIcons.Info, tint = Color.White, contentDescription = "")
+                                                    Icon(imageVector = SimpIcons.Info, tint = Color.White, contentDescription = "Song info")
                                                 }
                                                 // Where the sound goes: the phone's own outputs and the Cast
                                                 // receivers in one sheet, the same one the Apple Music style opens.
@@ -1176,7 +1176,7 @@ fun NowPlayingContentSpotify(
                                                     Icon(
                                                         imageVector = SimpIcons.QueueMusic,
                                                         tint = Color.White,
-                                                        contentDescription = "",
+                                                        contentDescription = "Queue",
                                                     )
                                                 }
                                             }
@@ -1953,7 +1953,7 @@ internal fun NowPlayingTrackInfoRow(
                         Icon(
                             imageVector = SimpIcons.AddCircleOutline,
                             tint = Color.White,
-                            contentDescription = "",
+                            contentDescription = "Add to playlist",
                         )
                     }
                 }

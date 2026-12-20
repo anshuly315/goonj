@@ -90,14 +90,14 @@ fun PlayerControlLayout(
                         Icon(
                             imageVector = SimpIcons.Shuffle,
                             tint = contentColor,
-                            contentDescription = "",
+                            contentDescription = "Shuffle off",
                             modifier = Modifier.size(smallIcon.first),
                         )
                     } else {
                         Icon(
                             imageVector = SimpIcons.Shuffle,
                             tint = activeColor,
-                            contentDescription = "",
+                            contentDescription = "Shuffle on",
                             modifier = Modifier.size(smallIcon.first),
                         )
                     }
@@ -124,7 +124,7 @@ fun PlayerControlLayout(
                 Icon(
                     imageVector = SimpIcons.SkipPrevious,
                     tint = if (controllerState.isPreviousAvailable) contentColor else contentColor.copy(alpha = 0.4f),
-                    contentDescription = "",
+                    contentDescription = "Previous",
                     modifier = Modifier.size(mediumIcon.first),
                 )
             }
@@ -149,14 +149,14 @@ fun PlayerControlLayout(
                         Icon(
                             imageVector = if (plainPlayPause) SimpIcons.PlayArrow else SimpIcons.PlayCircle,
                             tint = contentColor,
-                            contentDescription = "",
+                            contentDescription = "Play",
                             modifier = Modifier.size(bigIcon.first),
                         )
                     } else {
                         Icon(
                             imageVector = if (plainPlayPause) SimpIcons.Pause else SimpIcons.PauseCircle,
                             tint = contentColor,
-                            contentDescription = "",
+                            contentDescription = "Pause",
                             modifier = Modifier.size(bigIcon.first),
                         )
                     }
@@ -183,7 +183,7 @@ fun PlayerControlLayout(
                 Icon(
                     imageVector = SimpIcons.SkipNext,
                     tint = if (controllerState.isNextAvailable) contentColor else contentColor.copy(alpha = 0.4f),
-                    contentDescription = "",
+                    contentDescription = "Next",
                     modifier = Modifier.size(mediumIcon.first),
                 )
             }
@@ -208,7 +208,7 @@ fun PlayerControlLayout(
                             Icon(
                                 imageVector = SimpIcons.Repeat,
                                 tint = contentColor,
-                                contentDescription = "",
+                                contentDescription = "Repeat off",
                                 modifier = Modifier.size(smallIcon.first),
                             )
                         }
@@ -217,7 +217,7 @@ fun PlayerControlLayout(
                             Icon(
                                 imageVector = SimpIcons.Repeat,
                                 tint = activeColor,
-                                contentDescription = "",
+                                contentDescription = "Repeat all",
                                 modifier = Modifier.size(smallIcon.first),
                             )
                         }
@@ -226,7 +226,7 @@ fun PlayerControlLayout(
                             Icon(
                                 imageVector = SimpIcons.RepeatOne,
                                 tint = activeColor,
-                                contentDescription = "",
+                                contentDescription = "Repeat one",
                                 modifier = Modifier.size(smallIcon.first),
                             )
                         }

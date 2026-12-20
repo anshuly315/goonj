@@ -275,7 +275,7 @@ internal fun LocalHome(
                     return@LazyColumn
                 }
                 if (recent.isNotEmpty()) item {
-                    LastPlayedCard(recent.first(), onPlay = { play(recent, 0, "Recently played") }, onShuffleAll = { play(all.shuffled(), 0, "My music") })
+                    LastPlayedCard(recent.first(), onPlay = { play(recent, 0, "Recently played") }, onShuffleAll = { play(all.shuffled(), 0, "My Music") })
                     Spacer(Modifier.height(20.dp))
                 }
                 item {
@@ -295,7 +295,8 @@ internal fun LocalHome(
                             }
                             add(QuickTile("Playlists", Color(0xFF7FD6A5), IconGlyph(LocalIcons.PlaylistPlay)) { go(LPage.Playlists) })
                             add(QuickTile("Favourites", Color(0xFFFF8FB1), IconGlyph(LocalIcons.Favorite)) { go(LPage.Favourites) })
-                            if (recent.isNotEmpty()) add(QuickTile("Recent", Color(0xFF7FC8E8), IconGlyph(LocalIcons.History)) { go(LPage.Recent) })
+                            // Always there, so a new library's grid is the same set of tiles (9 fell into an uneven 5 + 4).
+                            add(QuickTile("Recent", Color(0xFF7FC8E8), IconGlyph(LocalIcons.History)) { go(LPage.Recent) })
                             // Tap opens the Folders page; a long press opens the folder picker, as the old pill did.
                             add(QuickTile("Folders", Color(0xFFFFD36B), IconGlyph(LocalIcons.Folder), onLongClick = onChooseFolders) { go(LPage.Folders) })
                             // No Vybe tile: mood search in the Khoj bar is Vybe, and its one-time setup is there.
@@ -336,9 +337,10 @@ internal fun LocalHome(
                     Spacer(Modifier.height(16.dp))
                 }
                 if (recent.size > 1) item {
-                    Shelf("Jump back in", { go(LPage.Recent) }) {
-                        itemsIndexed(recent.take(15)) { i, s ->
-                            Tile({ LocalArt(s, Modifier.fillMaxWidth().aspectRatio(1f), 18.dp) }, s.title, s.artist, { o, c -> SongMenu(s, o, c, library, favIds, playlists, recent) }, onClick = { play(recent, i, "Recently played") })
+                    // The latest song is already the card at the top; this shelf carries on from the one before.
+                    Shelf("Recently played", { go(LPage.Recent) }) {
+                        itemsIndexed(recent.drop(1).take(15)) { i, s ->
+                            Tile({ LocalArt(s, Modifier.fillMaxWidth().aspectRatio(1f), 18.dp) }, s.title, s.artist, { o, c -> SongMenu(s, o, c, library, favIds, playlists, recent) }, onClick = { play(recent, i + 1, "Recently played") })
                         }
                     }
                 }
@@ -376,7 +378,7 @@ internal fun LocalHome(
                 val sorted = sorter(all)
                 item {
                     Heading("All songs · ${songsLabel(sorted.size)}")
-                    PlayShuffleButtons(onPlay = { play(sorted, 0, "My music") }, onShuffle = { play(sorted.shuffled(), 0, "My music") })
+                    PlayShuffleButtons(onPlay = { play(sorted, 0, "My Music") }, onShuffle = { play(sorted.shuffled(), 0, "My Music") })
                     Spacer(Modifier.height(12.dp))
                 }
                 pinchItems(
@@ -389,16 +391,16 @@ internal fun LocalHome(
                     menu = { s, open, close -> SongMenu(s, open, close, library, favIds, playlists, sorted) },
                     columnScale = columnScale,
                     moreButton = true,
-                    onClick = { i -> play(sorted, i, "My music") },
+                    onClick = { i -> play(sorted, i, "My Music") },
                 )
             }
         }
         LPage.Songs -> {
             val sorted = sorter(all)
-            SongListPage("Songs", "${songsLabel(all.size)}", sorted, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "My music")
+            SongListPage("Songs", "${songsLabel(all.size)}", sorted, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "My Music")
         }
         LPage.Favourites -> SongListPage("Favourites", "${songsLabel(favourites.size)}", favourites, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Favourites", emptyTitle = "No favourites yet", emptyText = "Tap ♡ on any song, here or in the player, and it lands on this page.", emptyIcon = LocalIcons.Favorite, emptyTint = Color(0xFFFF8FB1))
-        LPage.Recent -> SongListPage("Recently played", "${songsLabel(recent.size)}", recent, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Recently played")
+        LPage.Recent -> SongListPage("Recently played", "${songsLabel(recent.size)}", recent, library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, "Recently played", emptyTitle = "Nothing played yet", emptyText = "Songs you play from your phone show up here, newest first.", emptyIcon = LocalIcons.History, emptyTint = Color(0xFF7FC8E8))
         is LPage.Mix -> {
             val m = mixes.firstOrNull { it.key == page.key }
             SongListPage(m?.title ?: "Mix", "${songsLabel(m?.songs?.size ?: 0)}", m?.songs.orEmpty(), library, favIds, playlists, level, ::setLevel, bottomPadding, ::back, ::play, m?.title ?: "Mix", mixKey = page.key)
@@ -1036,9 +1038,9 @@ private fun AlbumPage(
                     Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(50)).background(Ink).clickable { actions.play(songs, 0, a.title) },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(LocalIcons.PlayArrow, null, tint = Bg, modifier = Modifier.size(22.dp))
+                    Icon(LocalIcons.PlayArrow, null, tint = OnInk, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Play", color = Bg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Play", color = OnInk, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Row(
                     Modifier.weight(1f).height(52.dp).glass(RoundedCornerShape(50)).clickable { actions.play(songs.shuffled(), 0, a.title) },
@@ -1188,7 +1190,7 @@ private fun AlbumTrackRow(
                         .border(1.5.dp, if (checked) Ink else Muted, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (checked) Icon(LocalIcons.Check, null, tint = Bg, modifier = Modifier.size(16.dp))
+                    if (checked) Icon(LocalIcons.Check, null, tint = OnInk, modifier = Modifier.size(16.dp))
                 }
             }
         } else {

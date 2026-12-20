@@ -65,6 +65,19 @@ class GlassTile(
  * [accent] with a light diagonal sheen, two soft rings for depth and white type. [actions] sit at
  * the right.
  */
+/**
+ * A banner block that white type can sit on: a light accent (luminance > 0.4, e.g. gold) is kept and
+ * takes dark type; a mid-tone one (the YouTube pink, the Settings lavender, where white measured
+ * 3.5–4.1:1) is deepened until white reaches 4.5:1. Returns the block colour and its type colour.
+ */
+fun bannerColors(accent: Color): Pair<Color, Color> {
+    if (accent.luminance() > 0.4f) return accent to Color(0xFF1A1216)
+    var block = accent
+    // The type sits at the light end: the gradient's 0.22 toward white plus the corner sheen.
+    repeat(16) { if (lerp(block, Color.White, 0.35f).luminance() > 0.183f) block = lerp(block, Color.Black, 0.08f) }
+    return block to Color.White
+}
+
 @Composable
 fun TabTitle(
     title: String,
@@ -74,8 +87,9 @@ fun TabTitle(
     actions: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(28.dp)
-    val top = lerp(accent, Color.White, 0.22f)
-    val deep = lerp(accent, Color.Black, 0.18f)
+    val (block, on) = bannerColors(accent)
+    val top = lerp(block, Color.White, 0.22f)
+    val deep = lerp(block, Color.Black, 0.18f)
     Row(
         modifier
             .fillMaxWidth()
@@ -101,13 +115,11 @@ fun TabTitle(
             }.padding(horizontal = 20.dp, vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // A soft shadow under the white type keeps it readable on the light end of the block.
-        val lift = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f), androidx.compose.ui.geometry.Offset(0f, 1.5f), 6f)
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(shadow = lift))
-            Text(summary, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.ui.text.TextStyle(shadow = lift))
+            Text(title, color = on, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(summary, color = on, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        actions()
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides on) { actions() }
     }
 }
 

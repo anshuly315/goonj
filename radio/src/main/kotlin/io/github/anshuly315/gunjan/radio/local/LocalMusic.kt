@@ -172,7 +172,7 @@ class LocalPlayer(
     }
 
     /** Puts [songs] right after the playing track, in order. Starts them when nothing is queued. */
-    suspend fun playNext(songs: List<LocalSong>, queueName: String = "My music") {
+    suspend fun playNext(songs: List<LocalSong>, queueName: String = "My Music") {
         if (songs.isEmpty()) return
         if (handler.queueData.value?.data?.listTracks.isNullOrEmpty()) return play(songs, 0, queueName)
         songs.forEach { RadioStreams.register(it.trackId, it.uri) }
@@ -181,7 +181,7 @@ class LocalPlayer(
     }
 
     /** Appends [songs] to the end of the queue. Starts them when nothing is queued. */
-    suspend fun addToQueue(songs: List<LocalSong>, queueName: String = "My music") {
+    suspend fun addToQueue(songs: List<LocalSong>, queueName: String = "My Music") {
         if (songs.isEmpty()) return
         if (handler.queueData.value?.data?.listTracks.isNullOrEmpty()) return play(songs, 0, queueName)
         songs.forEach { RadioStreams.register(it.trackId, it.uri) }
@@ -201,7 +201,7 @@ class LocalPlayer(
     suspend fun play(
         songs: List<LocalSong>,
         index: Int,
-        queueName: String = "My music",
+        queueName: String = "My Music",
     ) {
         val chosen = songs.getOrNull(index) ?: return
         songs.forEach { RadioStreams.register(it.trackId, it.uri) }

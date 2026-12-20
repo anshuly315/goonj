@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +112,10 @@ internal val OnMint: Color @androidx.compose.runtime.Composable get() = LocalRad
 internal val Muted: Color @androidx.compose.runtime.Composable get() = LocalRadioTheme.current.muted
 internal val Ink: Color @androidx.compose.runtime.Composable get() = LocalRadioTheme.current.ink
 
+/** Text and icons on an Ink-filled control. Not [Bg]: with the gradient look Bg is transparent, which blanked the album's Play pill. */
+internal val OnInk: Color @androidx.compose.runtime.Composable get() =
+    if (LocalRadioTheme.current.ink.luminance() > 0.5f) Color(0xFF15110D) else Color.White
+
 /** A faint wash of the text colour: unselected chips and pills, readable in either theme. */
 internal val Wash: Color @androidx.compose.runtime.Composable get() = Ink.copy(alpha = 0.08f)
 
@@ -156,7 +163,29 @@ internal fun GlassPage(modifier: Modifier = Modifier, content: @androidx.compose
     Box(modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().ambientBackdrop().layerBackdrop(backdrop))
         androidx.compose.runtime.CompositionLocalProvider(LocalGlassSource provides backdrop) { content() }
+        StatusBarEdge()
     }
+}
+
+/**
+ * The scroll edge under the status bar: lists run edge to edge, so without it a row scrolled up sits
+ * under the clock ("1364 stations" did). A short fade from the page colour, as the Apple scroll edge
+ * effect does, rather than a solid bar. Draws nothing to touch: it only paints.
+ */
+@androidx.compose.runtime.Composable
+private fun androidx.compose.foundation.layout.BoxScope.StatusBarEdge() {
+    val t = LocalRadioTheme.current
+    // With the gradient look the page colour is transparent; fade from the warm base instead.
+    val edge = if (t.bg.alpha > 0f) t.bg else if (t.dark) Color(0xFF0D0907) else Color(0xFFFBF5EF)
+    val inset = androidx.compose.foundation.layout.WindowInsets.statusBars
+        .asPaddingValues().calculateTopPadding()
+    if (inset == 0.dp) return
+    Box(
+        Modifier.align(Alignment.TopCenter).fillMaxWidth().height(inset + 14.dp)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to edge.copy(alpha = 0.94f), inset.value / (inset.value + 14f) to edge.copy(alpha = 0.7f), 1f to Color.Transparent,
+            )),
+    )
 }
 
 /** The page backdrop: the theme background with two soft glows of the accent, so the glass has something to frost. */
@@ -844,7 +873,7 @@ private fun LocalMusicPage(
     }
     Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
         if (!granted) {
-            PageHeader("My music", back)
+            PageHeader("My Music", back)
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Allow access to the music on your phone to play it here.", color = Muted, fontSize = 15.sp)
                 Spacer(Modifier.height(16.dp))
@@ -858,7 +887,7 @@ private fun LocalMusicPage(
             return@Column
         }
         if (all.isEmpty()) {
-            PageHeader("My music", back)
+            PageHeader("My Music", back)
             Text(
                 if (scanned.isNullOrEmpty()) "No music files found on this phone." else "Every folder is switched off.",
                 color = Muted, modifier = Modifier.padding(20.dp),

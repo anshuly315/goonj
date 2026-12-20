@@ -60,6 +60,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -239,6 +240,18 @@ internal fun TabBanner(title: String, summary: String, actions: @Composable () -
     }
 }
 
+/**
+ * The banner's block and type colours. A light accent (the dark theme's gold and amber, where white
+ * type measured 2.5–2.7:1) keeps its colour and takes dark type; a deeper one is darkened until white
+ * reaches 4.5:1 at the light, sheened end where the type sits. Same rule as TabTitle in composeApp.
+ */
+private fun bannerColors(accent: Color): Pair<Color, Color> {
+    if (accent.luminance() > 0.4f) return accent to Color(0xFF1A1216)
+    var block = accent
+    repeat(16) { if (androidx.compose.ui.graphics.lerp(block, Color.White, 0.35f).luminance() > 0.183f) block = androidx.compose.ui.graphics.lerp(block, Color.Black, 0.08f) }
+    return block to Color.White
+}
+
 @Composable
 private fun TabBannerCard(title: String, summary: String, actions: @Composable () -> Unit) {
     // A solid block in the tab's own colour (chosen from the banner mockups, option D): a light
@@ -246,8 +259,9 @@ private fun TabBannerCard(title: String, summary: String, actions: @Composable (
     val t = LocalRadioTheme.current
     val shape = RoundedCornerShape(28.dp)
 
-    val top = androidx.compose.ui.graphics.lerp(Mint, Color.White, 0.22f)
-    val deep = androidx.compose.ui.graphics.lerp(Mint, Color.Black, 0.18f)
+    val (block, on) = bannerColors(Mint)
+    val top = androidx.compose.ui.graphics.lerp(block, Color.White, 0.22f)
+    val deep = androidx.compose.ui.graphics.lerp(block, Color.Black, 0.18f)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .shadow(20.dp, shape, ambientColor = Mint, spotColor = Mint)
@@ -264,21 +278,20 @@ private fun TabBannerCard(title: String, summary: String, actions: @Composable (
     ) {
         // A soft shadow under the white type, so it stays readable on the light end of the gold
         // and peach blocks.
-        val lift = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f), androidx.compose.ui.geometry.Offset(0f, 1.5f), 6f)
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(shadow = lift))
-            Text(summary, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.ui.text.TextStyle(shadow = lift))
+            Text(title, color = on, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text(summary, color = on, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // On the coloured block the buttons read as clear glass with white glyphs.
         androidx.compose.runtime.CompositionLocalProvider(
-            LocalRadioTheme provides t.copy(dark = true, ink = Color.White, muted = Color.White.copy(alpha = 0.85f), surface = Color.White.copy(alpha = 0.2f)),
+            LocalRadioTheme provides t.copy(dark = on.luminance() > 0.5f, ink = on, muted = on.copy(alpha = 0.85f), surface = on.copy(alpha = 0.14f)),
         ) {
             actions()
             // Settings, in plain sight on every tab (it used to open only by long-pressing Search).
             LocalBannerSettings.current?.takeIf { LocalKhojBar.current == null }?.let { open ->
                 Spacer(Modifier.width(10.dp))
                 GlassCircleButton("Settings", onClick = open) {
-                    Icon(LocalIcons.Settings, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(LocalIcons.Settings, null, tint = on, modifier = Modifier.size(20.dp))
                 }
             }
         }
