@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.MediaStore
 import com.maxrave.common.Config
 import com.maxrave.domain.data.model.browse.album.Track
+import com.maxrave.domain.data.model.searchResult.songs.Album
 import com.maxrave.domain.data.model.searchResult.songs.Artist
 import com.maxrave.domain.data.model.searchResult.songs.Thumbnail
 import com.maxrave.domain.data.radio.RadioStreams
@@ -227,7 +228,8 @@ class LocalPlayer(
 
 private fun LocalSong.toTrack(fallbackArt: String?): Track =
     Track(
-        album = null,
+        // The album tag, so the player can show it; no browse id, since it has no YouTube page.
+        album = album.takeIf { it.isNotBlank() && it != "<unknown>" }?.let { Album(id = "", name = it) },
         artists = listOf(Artist(id = null, name = artist)),
         duration = null,
         durationSeconds = (durationMs / 1000).toInt(),

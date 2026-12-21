@@ -115,7 +115,9 @@ fun SongsResult.toTrack(): Track =
 fun Track.toSongEntity(): SongEntity {
     return SongEntity(
         videoId = this.videoId,
-        albumId = this.album?.id,
+        // A local file's album carries a name but no browse id: keep the id null so analytics
+        // never groups every local album under one blank id.
+        albumId = this.album?.id?.takeIf { it.isNotBlank() },
         albumName = this.album?.name,
         artistId = this.artists?.toListId(),
         artistName = this.artists?.toListName(),

@@ -1989,9 +1989,10 @@ fun NowPlayingBottomSheet(
                             uiState.songUIState.album
                                 ?.name
                                 ?.takeIf { it.isNotBlank() },
-                        enable = uiState.songUIState.album != null,
+                        // A local file's album has a name but no page to open.
+                        enable = !uiState.songUIState.album?.id.isNullOrBlank(),
                     ) {
-                        uiState.songUIState.album?.id?.let { id ->
+                        uiState.songUIState.album?.id?.takeIf { it.isNotBlank() }?.let { id ->
                             onNavigateToOtherScreen()
                             navController.navigate(AlbumDestination(browseId = id))
                         }

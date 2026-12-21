@@ -101,6 +101,7 @@ import io.github.anshuly315.gunjan.ui.icon.Shuffle
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.icon.SkipNext
 import io.github.anshuly315.gunjan.ui.icon.SkipPrevious
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import io.github.anshuly315.gunjan.ui.screen.player.content.expressive.WavySeekBar
 import io.github.anshuly315.gunjan.viewModel.UIEvent
 import kotlin.math.absoluteValue
@@ -594,6 +595,9 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                                 }
                             }
                         }
+                        // The visualizer's "In cover" mode plays here, as it does in the other layouts;
+                        // a video or moving cover keeps the slot instead.
+                        PlayerCoverVisual(Modifier.matchParentSize(), enabled = !showVideo && canvasVideo == null)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
