@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.contentDescription
@@ -865,7 +866,7 @@ private fun AppleMusicMainView(
                                                 Modifier
                                                     .fillMaxWidth()
                                                     .padding(horizontal = 20.dp, vertical = 2.dp)
-                                                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                                                    .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                                                     .focusable(),
                                         )
                                         val translatedLineText =
@@ -886,7 +887,7 @@ private fun AppleMusicMainView(
                                                     Modifier
                                                         .fillMaxWidth()
                                                         .padding(horizontal = 20.dp, vertical = 2.dp)
-                                                        .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                                                        .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                                                         .focusable(),
                                             )
                                         }
@@ -926,7 +927,7 @@ private fun AppleMusicMainView(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                                                .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                                                 .focusable(),
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -937,7 +938,7 @@ private fun AppleMusicMainView(
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                                                .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                                                 .focusable(),
                                     )
                                 }
@@ -1050,7 +1051,7 @@ internal fun AppleMusicMainTitleRow(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                        .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                         .focusable(),
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -1064,7 +1065,7 @@ internal fun AppleMusicMainTitleRow(
                     maxLines = 1,
                     modifier =
                         Modifier
-                            .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately)
+                            .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
                             .focusable()
                             .clickable { actions.onNavigateToArtist() },
                 )
@@ -1164,6 +1165,7 @@ private fun AppleMusicArtworkPage(
                             .alpha(coverAlpha)
                             .appleMusicVerticalFadeEdges(topFade = topFade, bottomFade = artworkFade),
                 )
+                PlayerCoverVisual(Modifier.matchParentSize(), enabled = !pageShowsFullscreen && !pageShowsClip)
             }
             if (pageShowsClip && animatedArtwork != null) {
                 // No band blur: the frame starts below the status bar, and AppleMusicMainView lays the

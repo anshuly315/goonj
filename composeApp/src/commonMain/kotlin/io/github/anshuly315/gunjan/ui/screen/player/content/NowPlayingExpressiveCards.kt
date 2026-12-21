@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -358,6 +359,10 @@ internal fun ExpressiveArtworkCardPage(
                                 ).alpha(
                                     if (pageHasCanvas || (state.screenData.isVideo && state.shouldShowVideo)) 0f else 1f,
                                 ),
+                    )
+                    PlayerCoverVisual(
+                        Modifier.matchParentSize(),
+                        enabled = !pageHasCanvas && !(state.screenData.isVideo && state.shouldShowVideo),
                     )
 
                     // Inline video player — same condition as Classic, rendered inside the card.
@@ -979,7 +984,7 @@ internal fun ExpressiveCollapsedToolbar(
                                         .wrapContentHeight(
                                             align = Alignment.CenterVertically,
                                         ).basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
@@ -1012,7 +1017,7 @@ internal fun ExpressiveCollapsedToolbar(
                                                 .wrapContentHeight(
                                                     align = Alignment.CenterVertically,
                                                 ).basicMarquee(
-                                                    iterations = Int.MAX_VALUE,
+                                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                     animationMode = MarqueeAnimationMode.Immediately,
                                                 ).focusable(),
                                     )

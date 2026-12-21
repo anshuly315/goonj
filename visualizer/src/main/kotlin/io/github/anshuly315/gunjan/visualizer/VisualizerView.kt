@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.visualizer
 
+import android.view.Choreographer
 import android.content.Context
 import android.opengl.GLSurfaceView
 import java.util.concurrent.CountDownLatch
@@ -26,6 +27,44 @@ class VisualizerView(
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
+    /**
+     * Draw at most ~30 frames a second instead of every display frame: about half the GPU and CPU
+     * for a picture that still moves smoothly. Set on the main thread.
+     */
+    var capTo30: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            renderMode = if (value) RENDERMODE_WHEN_DIRTY else RENDERMODE_CONTINUOUSLY
+            if (value && isAttachedToWindow) startTicker() else stopTicker()
+        }
+
+    private var ticking = false
+    private var lastTickNs = 0L
+    private val ticker =
+        object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!ticking) return
+                // Every other frame at 60 Hz, every third at 90, every fourth at 120: ~33 ms apart.
+                if (frameTimeNanos - lastTickNs >= TICK_NS) {
+                    lastTickNs = frameTimeNanos
+                    requestRender()
+                }
+                Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
+
+    private fun startTicker() {
+        if (ticking) return
+        ticking = true
+        Choreographer.getInstance().postFrameCallback(ticker)
+    }
+
+    private fun stopTicker() {
+        ticking = false
+        Choreographer.getInstance().removeFrameCallback(ticker)
+    }
+
     /** Switch to [preset]; [smooth] blends from the current one instead of cutting. */
     fun show(
         preset: VisualizerPreset,
@@ -38,11 +77,13 @@ class VisualizerView(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         VisualizerFeed.clear()
-        VisualizerFeed.listening = true
+        VisualizerFeed.attach()
+        if (capTo30) startTicker()
     }
 
     override fun onDetachedFromWindow() {
-        VisualizerFeed.listening = false
+        stopTicker()
+        VisualizerFeed.detach()
         // projectM's GL objects belong to this view's context, so it must be torn down on the GL
         // thread while that context still exists — i.e. before super stops the thread.
         val done = CountDownLatch(1)
@@ -120,5 +161,8 @@ class VisualizerView(
         // the desktop defaults would cost a mid-range GPU.
         const val MESH_X = 48
         const val MESH_Y = 32
+
+        // A little under 33.3 ms, so vsync jitter cannot push a tick to the frame after.
+        const val TICK_NS = 30_000_000L
     }
 }

@@ -12,6 +12,22 @@ object VisualizerFeed {
 
     @Volatile
     var listening: Boolean = false
+        private set
+
+    private var viewers = 0
+
+    /** A view starts drawing; the feed stays on while any view is open (two can overlap mid-switch). */
+    @Synchronized
+    fun attach() {
+        viewers++
+        listening = true
+    }
+
+    @Synchronized
+    fun detach() {
+        viewers = (viewers - 1).coerceAtLeast(0)
+        listening = viewers > 0
+    }
 
     private val lock = Any()
     private val ring = FloatArray(CAPACITY_FRAMES * 2)

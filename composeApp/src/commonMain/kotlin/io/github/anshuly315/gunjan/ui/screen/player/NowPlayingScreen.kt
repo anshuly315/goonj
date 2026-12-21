@@ -119,6 +119,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -193,7 +194,14 @@ fun NowPlayingScreenContent(
     // ViewModel State
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
-    val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    // The whole page recomposes on every change to this, so it moves in 250 ms steps: 1-2 px on a
+    // seek bar, and 4 rebuilds a second instead of 10. The lyric line below and the lyric views
+    // read the fine timeline themselves (timelineFlow).
+    val timelineState by remember(sharedViewModel) {
+        sharedViewModel.timeline
+            .map { it.coarse() }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(sharedViewModel.timeline.value.coarse())
     // Audio-delay correction, read here and applied ONLY to the lyric line below. The seek bar and
     // the elapsed-time readout keep the raw position: they report where the player is, while a
     // lyric reports what the ear is hearing, and those two are what the offset separates.
@@ -602,41 +610,44 @@ fun NowPlayingScreenContent(
     }
 
     // Canvas subtitle sync
-    LaunchedEffect(timelineState, screenDataState.lyricsData?.lyrics, lyricsOffsetMs) {
-        val lyrics = screenDataState.lyricsData?.lyrics
-        if (lyrics == null || lyrics.syncType == "UNSYNCED" || lyrics.syncType == null) {
-            currentLyricLineIndex = -1
-            return@LaunchedEffect
-        }
-        val lines = lyrics.lines ?: return@LaunchedEffect
-        val translatedLines =
-            screenDataState.lyricsData
-                ?.translatedLyrics
-                ?.first
-                ?.lines
-        // What the ear is hearing right now, which is what a lyric answers to. Keyed on the offset
-        // as well so dragging the setting while paused still moves the line.
-        val nowMs = timelineState.current - lyricsOffsetMs
-        if (nowMs > 0L) {
-            lines.indices.forEach { i ->
-                val startTimeMs = lines[i].startTimeMs.toLongOrNull() ?: 0L
-                val endTimeMs =
-                    if (i < lines.size - 1) {
-                        lines[i + 1].startTimeMs.toLongOrNull() ?: 0L
-                    } else {
-                        startTimeMs + 60000
-                    }
-                if (nowMs in startTimeMs..endTimeMs) {
-                    currentLyricLineIndex = i
-                }
+    LaunchedEffect(screenDataState.lyricsData?.lyrics, lyricsOffsetMs) {
+        // The fine timeline, not the stepped one the page uses, so a line lands on its beat.
+        sharedViewModel.timeline.collect { fineTimeline ->
+            val lyrics = screenDataState.lyricsData?.lyrics
+            if (lyrics == null || lyrics.syncType == "UNSYNCED" || lyrics.syncType == null) {
+                currentLyricLineIndex = -1
+                return@collect
             }
-            if (lines.isNotEmpty() &&
-                nowMs in 0..(lines.getOrNull(0)?.startTimeMs?.toLongOrNull() ?: 0L)
-            ) {
+            val lines = lyrics.lines ?: return@collect
+            val translatedLines =
+                screenDataState.lyricsData
+                    ?.translatedLyrics
+                    ?.first
+                    ?.lines
+            // What the ear is hearing right now, which is what a lyric answers to. Keyed on the offset
+            // as well so dragging the setting while paused still moves the line.
+            val nowMs = fineTimeline.current - lyricsOffsetMs
+            if (nowMs > 0L) {
+                lines.indices.forEach { i ->
+                    val startTimeMs = lines[i].startTimeMs.toLongOrNull() ?: 0L
+                    val endTimeMs =
+                        if (i < lines.size - 1) {
+                            lines[i + 1].startTimeMs.toLongOrNull() ?: 0L
+                        } else {
+                            startTimeMs + 60000
+                        }
+                    if (nowMs in startTimeMs..endTimeMs) {
+                        currentLyricLineIndex = i
+                    }
+                }
+                if (lines.isNotEmpty() &&
+                    nowMs in 0..(lines.getOrNull(0)?.startTimeMs?.toLongOrNull() ?: 0L)
+                ) {
+                    currentLyricLineIndex = -1
+                }
+            } else {
                 currentLyricLineIndex = -1
             }
-        } else {
-            currentLyricLineIndex = -1
         }
     }
 
@@ -1092,7 +1103,39 @@ fun NowPlayingScreenContent(
         )
     }
 
-    PlayerGestureLayer(actions = actions) {
+    // Poweramp's "next / previous category": the first song of the next album in the queue, or the
+    // first song of the album before this one. Songs count as one album while they share an album id
+    // (or name, for local files without one).
+    val albumStep: (Boolean) -> Unit = { forward ->
+        val queue = artworkQueue
+        val here = currentOrderIndex
+        if (here in queue.indices) {
+            fun albumOf(i: Int): String {
+                val track = queue[i]
+                return track.album?.id?.takeIf { it.isNotBlank() } ?: track.album?.name?.takeIf { it.isNotBlank() } ?: "#${track.videoId}"
+            }
+            val current = albumOf(here)
+            val target =
+                if (forward) {
+                    (here + 1 until queue.size).firstOrNull { albumOf(it) != current }
+                } else {
+                    var start = here
+                    while (start > 0 && albumOf(start - 1) == current) start--
+                    if (start == 0) {
+                        null
+                    } else {
+                        val previous = albumOf(start - 1)
+                        var first = start - 1
+                        while (first > 0 && albumOf(first - 1) == previous) first--
+                        first
+                    }
+                }
+            if (target != null) mediaPlayerHandler.playMediaItemInMediaSource(target)
+        }
+    }
+
+    PlayerVisualizerHost(isPlaying = controllerState.isPlaying) {
+    PlayerGestureLayer(actions = actions, onAlbumStep = albumStep) {
         when (nowPlayingStyle) {
             null -> Unit
             DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
@@ -1128,6 +1171,7 @@ fun NowPlayingScreenContent(
                 )
         }
     }
+    }
 }
 
 /** The last cover colour the player worked out, and for which cover, kept while the app runs. */
@@ -1143,3 +1187,9 @@ private object PlayerColorMemory {
         color = value
     }
 }
+
+/** How coarsely the Now Playing page follows the position (see where the timeline is collected). */
+private const val PAGE_TICK_MS = 250L
+
+private fun com.maxrave.domain.data.model.streams.TimeLine.coarse() =
+    if (current > 0L) copy(current = current - current % PAGE_TICK_MS) else this

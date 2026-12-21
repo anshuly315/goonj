@@ -1,5 +1,8 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
+import io.github.anshuly315.gunjan.ui.screen.player.holdToSeek
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
@@ -584,7 +587,13 @@ private fun NowPlayingSoundCloudLayout(
                                 actions.onUIEvent(UIEvent.Backward)
                             }
                         }
-                        RoundButton(backdrop = backdrop, icon = SimpIcons.SkipPrevious, size = 52.dp, iconSize = 30.dp) {
+                        RoundButton(
+                            backdrop = backdrop,
+                            icon = SimpIcons.SkipPrevious,
+                            size = 52.dp,
+                            iconSize = 30.dp,
+                            buttonModifier = Modifier.holdToSeek(forward = false, onUIEvent = actions.onUIEvent),
+                        ) {
                             actions.onUIEvent(UIEvent.Previous)
                         }
                         RoundButton(backdrop = backdrop, icon = SimpIcons.PlayArrow, size = 76.dp, iconSize = 44.dp, onClick = togglePlayPause)
@@ -594,6 +603,7 @@ private fun NowPlayingSoundCloudLayout(
                             size = 52.dp,
                             iconSize = 30.dp,
                             enabled = state.controllerState.isNextAvailable,
+                            buttonModifier = Modifier.holdToSeek(forward = true, onUIEvent = actions.onUIEvent),
                         ) {
                             actions.onUIEvent(UIEvent.Next)
                         }
@@ -733,6 +743,7 @@ private fun NowPlayingSoundCloudLayout(
                     onClick = { actions.onUIEvent(UIEvent.Repeat) },
                 )
                 }
+                PlayerVisualizerButton(tint = colors.onSurface, activeTint = colors.primary)
                 RippleIconButton(imageVector = SimpIcons.QueueMusic, tint = colors.onSurface, contentDescription = "Queue", onClick = actions.onShowQueue)
                 RippleIconButton(imageVector = SimpIcons.MoreVert, tint = colors.onSurface, contentDescription = "More options", onClick = actions.onShowMoreSheet)
             }
@@ -873,6 +884,12 @@ private fun SoundCloudArtwork(
                 modifier = Modifier.fillMaxSize().alpha(coverAlpha),
             )
         }
+        if (isCurrentPage) PlayerCoverVisual(
+                Modifier.fillMaxSize(),
+                enabled = !showCurrentVideo && canvas == null,
+                // The cover fills the page here, with the title and controls drawn over it.
+                aboveContent = false,
+            )
         // From the bottom up to the line of lyrics the cover melts into a blurred copy of itself, faded
         // in by a DstIn mask on the smoothstep curve the scrim over it uses. At the top of the ramp the
         // copy is fully transparent, so it leaves no seam (ArtistScreen's header does the same). It fades
@@ -1030,12 +1047,13 @@ private fun RoundButton(
     iconSize: Dp,
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurface,
+    buttonModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     // A 1dp highlight, as on the other small round glass buttons: a circle this size catches only a
     // short arc of the default directional rim and reads as rimless.
     LiquidGlassContainer(backdrop = backdrop, modifier = Modifier.size(size), highlight = Highlight(width = 1.dp)) {
-        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize()) {
+        IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxSize().then(buttonModifier)) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,

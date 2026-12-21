@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.component
 
+import io.github.anshuly315.gunjan.ui.screen.player.holdToSeek
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -114,6 +115,7 @@ fun PlayerControlLayout(
                         .clip(
                             CircleShape,
                         )
+                        .holdToSeek(forward = false, onUIEvent = onUIEvent)
                         .clickable {
                             if (controllerState.isPreviousAvailable) {
                                 onUIEvent(UIEvent.Previous)
@@ -173,6 +175,7 @@ fun PlayerControlLayout(
                         .clip(
                             CircleShape,
                         )
+                        .holdToSeek(forward = true, onUIEvent = onUIEvent)
                         .clickable {
                             if (controllerState.isNextAvailable) {
                                 onUIEvent(UIEvent.Next)

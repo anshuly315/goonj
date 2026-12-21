@@ -2,6 +2,9 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
+import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
+import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.anshuly315.gunjan.ui.component.playerPanelCover
 import androidx.compose.animation.Animatable
@@ -622,6 +625,15 @@ fun NowPlayingContentSpotify(
                                                             if (!state.screenData.isVideo || !state.shouldShowVideo) 1f else 0f,
                                                         ),
                                             )
+                                            PlayerCoverVisual(
+                                                modifier =
+                                                    Modifier
+                                                        .align(Alignment.Center)
+                                                        .padding(3.dp)
+                                                        .fillMaxWidth()
+                                                        .aspectRatio(if (!state.screenData.isVideo) 1f else 16f / 9),
+                                                enabled = !state.screenData.isVideo || !state.shouldShowVideo,
+                                            )
                                         }
 
                                         // Inline video player (current page + isVideo + shouldShowVideo).
@@ -901,7 +913,7 @@ fun NowPlayingContentSpotify(
                                         .fillMaxWidth()
                                         .wrapContentHeight(align = Alignment.CenterVertically)
                                         .basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
@@ -1020,7 +1032,7 @@ fun NowPlayingContentSpotify(
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 20.dp)
                                                 .basicMarquee(
-                                                    iterations = Int.MAX_VALUE,
+                                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                     animationMode = MarqueeAnimationMode.Immediately,
                                                 ).focusable(),
                                     )
@@ -1192,6 +1204,8 @@ fun NowPlayingContentSpotify(
                                                     }
                                                 }
 
+                                                PlayerVisualizerButton(tint = Color.White)
+
                                                 // Queue Button (Right)
                                                 IconButton(
                                                     modifier =
@@ -1283,7 +1297,7 @@ fun NowPlayingContentSpotify(
                                                                     .padding(horizontal = 20.dp)
                                                                     .padding(bottom = 4.dp)
                                                                     .basicMarquee(
-                                                                        iterations = Int.MAX_VALUE,
+                                                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                                         animationMode = MarqueeAnimationMode.Immediately,
                                                                     ).focusable(),
                                                             text = lineText,
@@ -1307,7 +1321,7 @@ fun NowPlayingContentSpotify(
                                                                         .padding(horizontal = 20.dp)
                                                                         .padding(bottom = 8.dp)
                                                                         .basicMarquee(
-                                                                            iterations = Int.MAX_VALUE,
+                                                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                                             animationMode = MarqueeAnimationMode.Immediately,
                                                                         ).focusable(),
                                                                 text = translatedLineText,
@@ -1737,7 +1751,7 @@ fun NowPlayingContentSpotify(
                                             .wrapContentHeight(
                                                 align = Alignment.CenterVertically,
                                             ).basicMarquee(
-                                                iterations = Int.MAX_VALUE,
+                                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                             ).focusable(),
                                 )
@@ -1771,7 +1785,7 @@ fun NowPlayingContentSpotify(
                                                     .wrapContentHeight(
                                                         align = Alignment.CenterVertically,
                                                     ).basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
+                                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                         animationMode = MarqueeAnimationMode.Immediately,
                                                     ).focusable(),
                                         )
@@ -1904,7 +1918,7 @@ internal fun NowPlayingTrackInfoRow(
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
                         .basicMarquee(
-                            iterations = Int.MAX_VALUE,
+                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                             animationMode = MarqueeAnimationMode.Immediately,
                         ).focusable(),
             )
@@ -1937,7 +1951,7 @@ internal fun NowPlayingTrackInfoRow(
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.CenterVertically)
                                 .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                 ).focusable()
                                 .clickable {
@@ -2151,7 +2165,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
             text = state.timelineState.elapsedLabel(state.sliderValue / 100f),
             style = typo().bodyMedium,
             color = state.secondaryTextColor(),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).restartOnLongPress(actions.onUIEvent),
             textAlign = TextAlign.Left,
         )
         // Sweep head for the "Crossfading" shimmer, 0..1. Runs

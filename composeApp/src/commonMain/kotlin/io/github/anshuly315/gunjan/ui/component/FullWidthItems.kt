@@ -325,7 +325,7 @@ fun SongFullWidthItems(
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.CenterVertically)
                                 .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                 ).focusable(),
                     )
@@ -376,7 +376,7 @@ fun SongFullWidthItems(
                                     .fillMaxWidth()
                                     .wrapContentHeight(align = Alignment.CenterVertically)
                                     .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
+                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                         animationMode = MarqueeAnimationMode.Immediately,
                                     ).focusable(),
                         )
@@ -480,7 +480,7 @@ fun SuggestItems(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable(),
                 )
@@ -499,7 +499,7 @@ fun SuggestItems(
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.CenterVertically)
                                 .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                 ).focusable(),
                     )
@@ -635,7 +635,7 @@ fun PlaylistFullWidthItems(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable(),
                 )
@@ -662,7 +662,7 @@ fun PlaylistFullWidthItems(
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.CenterVertically)
                                 .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                 ).focusable(),
                     )
@@ -679,7 +679,7 @@ fun PlaylistFullWidthItems(
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.CenterVertically)
                                 .basicMarquee(
-                                    iterations = Int.MAX_VALUE,
+                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                 ).focusable(),
                     )
@@ -757,7 +757,7 @@ fun ArtistFullWidthItems(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable(),
                 )
@@ -772,7 +772,7 @@ fun ArtistFullWidthItems(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable(),
                 )

@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content.expressive
 
+import io.github.anshuly315.gunjan.ui.screen.player.holdToSeek
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -141,7 +142,8 @@ fun ExpressiveTransportRow(
             modifier =
                 Modifier
                     .weight(prevWeight)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .holdToSeek(forward = false, onUIEvent = onUIEvent),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
@@ -221,7 +223,8 @@ fun ExpressiveTransportRow(
             modifier =
                 Modifier
                     .weight(nextWeight)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .holdToSeek(forward = true, onUIEvent = onUIEvent),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(

@@ -1223,6 +1223,11 @@ fun App(
                 onClose = { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = false },
             )
         }
+        if (io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value) {
+            io.github.anshuly315.gunjan.expect.ui.VisualizerOptionsSheet(
+                onDismiss = { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = false },
+            )
+        }
         }
     }
 }

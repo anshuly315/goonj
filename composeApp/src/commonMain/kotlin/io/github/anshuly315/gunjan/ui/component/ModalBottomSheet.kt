@@ -524,7 +524,7 @@ fun InfoPlayerBottomSheet(
                                         .fillMaxWidth()
                                         .wrapContentHeight(align = Alignment.CenterVertically)
                                         .basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
@@ -570,7 +570,7 @@ fun InfoPlayerBottomSheet(
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .padding(horizontal = 10.dp)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -595,7 +595,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -621,7 +621,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -648,7 +648,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -675,7 +675,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -702,7 +702,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -729,7 +729,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -756,7 +756,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -783,7 +783,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -810,7 +810,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -838,7 +838,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -866,7 +866,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -898,7 +898,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .padding(horizontal = 10.dp),
@@ -956,7 +956,7 @@ fun InfoPlayerBottomSheet(
                             .fillMaxWidth()
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable(),
                     style = typo().bodyMedium,
@@ -1135,7 +1135,7 @@ fun QueueBottomSheet(
                                         .fillMaxWidth()
                                         .wrapContentHeight(align = Alignment.CenterVertically)
                                         .basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
@@ -1678,7 +1678,7 @@ fun NowPlayingBottomSheet(
                 }
                 if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { onOpenEffects() })
                 if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
-                    add(LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true })
+                    add(LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true })
                 }
                 if (onChooseLyrics != null) add(LocalMenuRow(SimpIcons.Lyrics, chooseLyricsText) { onChooseLyrics() })
                 if (onAddLyrics != null) add(LocalMenuRow(SimpIcons.Edit, addLyricsText) { onAddLyrics() })
@@ -1718,7 +1718,7 @@ fun NowPlayingBottomSheet(
                 LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true },
                 onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { open() } },
                 if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
-                    LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true }
+                    LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true }
                 } else {
                     null
                 },
@@ -2113,7 +2113,7 @@ fun NowPlayingBottomSheet(
                             textString = "Visualizer",
                         ) {
                             hideModalBottomSheet()
-                            io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true
+                            io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true
                         }
                     }
                     if (isLocalFile && onEditLocalTags != null) {

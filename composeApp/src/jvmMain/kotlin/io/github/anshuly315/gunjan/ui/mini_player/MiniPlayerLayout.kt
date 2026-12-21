@@ -443,7 +443,7 @@ fun MediumMiniLayout(
                                             .wrapContentHeight(
                                                 align = Alignment.CenterVertically,
                                             ).basicMarquee(
-                                                iterations = Int.MAX_VALUE,
+                                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                             ).focusable(),
                                     textAlign = TextAlign.Center,
@@ -591,7 +591,7 @@ fun SquareMiniLayout(
                                     .wrapContentHeight(
                                         align = Alignment.CenterVertically,
                                     ).basicMarquee(
-                                        iterations = Int.MAX_VALUE,
+                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                         animationMode = MarqueeAnimationMode.Immediately,
                                     ).focusable(),
                             textAlign = TextAlign.Center,
@@ -949,7 +949,7 @@ fun ExpandedMiniLayout(
                                         .wrapContentHeight(
                                             align = Alignment.CenterVertically,
                                         ).basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable()
                                         .padding(bottom = 4.dp),

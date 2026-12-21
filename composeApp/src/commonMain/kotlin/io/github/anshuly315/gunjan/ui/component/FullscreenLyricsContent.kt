@@ -382,7 +382,7 @@ fun FullscreenLyricsContent(
                                 modifier =
                                     Modifier
                                         .basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
@@ -428,7 +428,7 @@ fun FullscreenLyricsContent(
                                     modifier =
                                         Modifier
                                             .basicMarquee(
-                                                iterations = Int.MAX_VALUE,
+                                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                             ).focusable(),
                                 )

@@ -1,5 +1,14 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content.applemusic
 
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
+import io.github.anshuly315.gunjan.ui.screen.player.VisualizerModeToast
+import io.github.anshuly315.gunjan.ui.screen.player.visualizerLongPress
+import io.github.anshuly315.gunjan.ui.screen.player.visualizerTap
+import io.github.anshuly315.gunjan.expect.ui.VisualizerMode
+import io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher
+import io.github.anshuly315.gunjan.expect.ui.visualizerSupported
+import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
+import io.github.anshuly315.gunjan.ui.screen.player.holdToSeek
 import io.github.anshuly315.gunjan.ui.screen.player.content.showHeart
 import io.github.anshuly315.gunjan.ui.screen.player.content.showComments
 import io.github.anshuly315.gunjan.ui.screen.player.content.hasLyrics
@@ -582,6 +591,7 @@ internal fun AppleMusicTimesRow(
     state: NowPlayingContentState,
     typography: AppleMusicTypography,
     modifier: Modifier = Modifier,
+    onUIEvent: (UIEvent) -> Unit = {},
 ) {
     // `total` stays -1 until the player reports a duration, and SimpleMediaState.Ready carries
     // ONLY the duration — never a position. After a queue restore nothing is playing, and the
@@ -611,7 +621,7 @@ internal fun AppleMusicTimesRow(
                 // Blank for a live broadcast: where it sits in the broadcast's seek window means nothing.
                 text = if (state.timelineState.isLive) "" else formatDuration(elapsedMs),
                 style = typography.times,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).restartOnLongPress(onUIEvent),
                 textAlign = TextAlign.Left,
             )
             Text(
@@ -751,7 +761,7 @@ internal fun AppleMusicTransportRow(
         }
         IconButton(
             onClick = { if (controllerState.isPreviousAvailable) onUIEvent(UIEvent.Previous) },
-            modifier = Modifier.appleMusicPressInflate().size(56.dp).clip(CircleShape),
+            modifier = Modifier.appleMusicPressInflate().size(56.dp).clip(CircleShape).holdToSeek(forward = false, onUIEvent = onUIEvent),
         ) {
             Icon(
                 imageVector = SimpIcons.FastRewind,
@@ -783,7 +793,7 @@ internal fun AppleMusicTransportRow(
         }
         IconButton(
             onClick = { if (controllerState.isNextAvailable) onUIEvent(UIEvent.Next) },
-            modifier = Modifier.appleMusicPressInflate().size(56.dp).clip(CircleShape),
+            modifier = Modifier.appleMusicPressInflate().size(56.dp).clip(CircleShape).holdToSeek(forward = true, onUIEvent = onUIEvent),
         ) {
             Icon(
                 imageVector = SimpIcons.FastForward,
@@ -902,7 +912,7 @@ internal fun AppleMusicActionRow(
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down
         // to 36dp (the glyph still clear of the capsule's rounded ends): the row fits down to 190dp.
-        val segments = if (commentsAvailable) 3 else 2
+        val segments = (if (commentsAvailable) 3 else 2) + (if (visualizerSupported) 1 else 0)
         val segmentWidth =
             ((maxWidth - DOCK_BUTTON_SIZE * 2 - 2.dp - 16.dp) / segments).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
         // A quarter of the spare width at each end, the rest between. SpaceEvenly
@@ -975,6 +985,27 @@ internal fun AppleMusicActionRow(
                         onClick = onOpenComments,
                     )
                 }
+                if (visualizerSupported) {
+                    var toast by remember { mutableStateOf<String?>(null) }
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.20f)),
+                    )
+                    Box {
+                        AppleMusicCapsuleSegment(
+                            icon = SimpIcons.GraphicEq,
+                            width = segmentWidth,
+                            label = "Visualizer: ${VisualizerLauncher.mode.value.label}",
+                            highlighted = VisualizerLauncher.mode.value != VisualizerMode.OFF,
+                            onClick = { visualizerTap { toast = it } },
+                            onLongClick = { visualizerLongPress() },
+                        )
+                        VisualizerModeToast(toast) { toast = null }
+                    }
+                }
             }
             AppleMusicDockButton(
                 icon = SimpIcons.QueueMusic,
@@ -1003,6 +1034,7 @@ private fun AppleMusicCapsuleSegment(
     highlighted: Boolean,
     onClick: () -> Unit,
     label: String? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -1022,7 +1054,12 @@ private fun AppleMusicCapsuleSegment(
                 .width(width)
                 .fillMaxHeight()
                 .background(background)
-                .clickable(interactionSource = interactionSource, indication = LocalIndication.current, onClick = onClick),
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -1078,7 +1115,7 @@ internal fun ColumnScope.AppleMusicPlaybackControls(
             label = "Song position",
         )
     }
-    AppleMusicTimesRow(state = state, typography = typography, modifier = Modifier.padding(top = 8.dp))
+    AppleMusicTimesRow(state = state, typography = typography, modifier = Modifier.padding(top = 8.dp), onUIEvent = actions.onUIEvent)
     }
     Spacer(modifier = Modifier.height(transportGap))
     AppleMusicTransportRow(

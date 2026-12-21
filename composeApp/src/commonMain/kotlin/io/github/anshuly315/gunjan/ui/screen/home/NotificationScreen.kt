@@ -427,7 +427,7 @@ fun ItemAlbumNotification(
                         .wrapContentHeight(align = Alignment.CenterVertically)
                         .padding(top = 10.dp)
                         .basicMarquee(
-                            iterations = Int.MAX_VALUE,
+                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                             animationMode = MarqueeAnimationMode.Immediately,
                         ).focusable(),
             )
@@ -441,7 +441,7 @@ fun ItemAlbumNotification(
                         .wrapContentHeight(align = Alignment.CenterVertically)
                         .padding(top = 10.dp)
                         .basicMarquee(
-                            iterations = Int.MAX_VALUE,
+                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                             animationMode = MarqueeAnimationMode.Immediately,
                         ).focusable(),
             )

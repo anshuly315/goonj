@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -405,7 +406,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                     .fillMaxWidth()
                                     .wrapContentHeight(align = Alignment.CenterVertically)
                                     .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
+                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                         animationMode = MarqueeAnimationMode.Immediately,
                                     ).focusable(),
                         )
@@ -514,7 +515,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                             .fillMaxWidth()
                                             .padding(horizontal = 20.dp)
                                             .basicMarquee(
-                                                iterations = Int.MAX_VALUE,
+                                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                             ).focusable(),
                                 )
@@ -630,7 +631,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                                                 .padding(horizontal = 20.dp)
                                                                 .padding(bottom = 4.dp)
                                                                 .basicMarquee(
-                                                                    iterations = Int.MAX_VALUE,
+                                                                    iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                                     animationMode = MarqueeAnimationMode.Immediately,
                                                                 ).focusable(),
                                                         text = lineText,
@@ -654,7 +655,7 @@ private fun NowPlayingM3ExpressiveLayout(
                                                                     .padding(horizontal = 20.dp)
                                                                     .padding(bottom = 8.dp)
                                                                     .basicMarquee(
-                                                                        iterations = Int.MAX_VALUE,
+                                                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                                         animationMode = MarqueeAnimationMode.Immediately,
                                                                     ).focusable(),
                                                             text = translatedLineText,
@@ -747,7 +748,7 @@ internal fun ExpressiveTrackInfoRow(
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
                         .basicMarquee(
-                            iterations = Int.MAX_VALUE,
+                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                             animationMode = MarqueeAnimationMode.Immediately,
                         ).focusable(),
             )
@@ -774,7 +775,7 @@ internal fun ExpressiveTrackInfoRow(
                             .weight(1f)
                             .wrapContentHeight(align = Alignment.CenterVertically)
                             .basicMarquee(
-                                iterations = Int.MAX_VALUE,
+                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                 animationMode = MarqueeAnimationMode.Immediately,
                             ).focusable()
                             .clickable {
@@ -898,7 +899,7 @@ internal fun ColumnScope.ExpressivePlaybackControls(
             text = state.timelineState.elapsedLabel(state.sliderValue / 100f),
             style = typo().bodyMedium,
             color = state.secondaryTextColor(),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).restartOnLongPress(actions.onUIEvent),
             textAlign = TextAlign.Left,
         )
         // Sweep head for the "Crossfading" shimmer, 0..1. Runs

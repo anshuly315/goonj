@@ -5,6 +5,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +37,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import io.github.anshuly315.gunjan.expect.ui.cycleVisualizerMode
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
+import kotlin.math.abs
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.maxrave.domain.manager.DataStoreManager
@@ -78,6 +87,9 @@ enum class PlayerGestureAction(
     SHUFFLE("shuffle", "Shuffle on / off"),
     REPEAT("repeat", "Change repeat"),
     MORE("more", "Song menu"),
+    NEXT_ALBUM("next_album", "Next album in the queue"),
+    PREVIOUS_ALBUM("previous_album", "Previous album in the queue"),
+    VISUALIZER("visualizer", "Visualizer on / off"),
     ;
 
     companion object {
@@ -91,7 +103,8 @@ enum class PlayerGesture(
     val default: PlayerGestureAction,
 ) {
     DOUBLE_TAP("gesture_double_tap", "Double tap", PlayerGestureAction.PLAY_PAUSE),
-    LONG_PRESS("gesture_long_press", "Long press", PlayerGestureAction.NONE),
+    LONG_PRESS("gesture_long_press", "Long press", PlayerGestureAction.MORE),
+    SWIPE_UP("gesture_swipe_up_cover", "Swipe up on the cover", PlayerGestureAction.QUEUE),
 }
 
 private fun PlayerGestureAction.icon(): ImageVector? =
@@ -108,6 +121,9 @@ private fun PlayerGestureAction.icon(): ImageVector? =
         PlayerGestureAction.SHUFFLE -> SimpIcons.Shuffle
         PlayerGestureAction.REPEAT -> SimpIcons.Repeat
         PlayerGestureAction.MORE -> SimpIcons.MoreVert
+        PlayerGestureAction.NEXT_ALBUM -> SimpIcons.SkipNext
+        PlayerGestureAction.PREVIOUS_ALBUM -> SimpIcons.SkipPrevious
+        PlayerGestureAction.VISUALIZER -> SimpIcons.GraphicEq
     }
 
 /**
@@ -118,6 +134,7 @@ private fun PlayerGestureAction.icon(): ImageVector? =
 @Composable
 fun PlayerGestureLayer(
     actions: NowPlayingContentActions,
+    onAlbumStep: (forward: Boolean) -> Unit = {},
     dataStore: DataStoreManager = koinInject(),
     content: @Composable () -> Unit,
 ) {
@@ -127,7 +144,13 @@ fun PlayerGestureLayer(
     val longPress by remember(dataStore) {
         dataStore.getString(PlayerGesture.LONG_PRESS.key).map { PlayerGestureAction.from(it, PlayerGesture.LONG_PRESS.default) }
     }.collectAsState(PlayerGesture.LONG_PRESS.default)
+    val swipeUp by remember(dataStore) {
+        dataStore.getString(PlayerGesture.SWIPE_UP.key).map { PlayerGestureAction.from(it, PlayerGesture.SWIPE_UP.default) }
+    }.collectAsState(PlayerGesture.SWIPE_UP.default)
     val currentActions by rememberUpdatedState(actions)
+    val albumStep by rememberUpdatedState(onAlbumStep)
+    val slot = LocalPlayerArtworkSlot.current
+    var layerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val flash = remember { Animatable(0f) }
@@ -148,6 +171,9 @@ fun PlayerGestureLayer(
             PlayerGestureAction.SHUFFLE -> a.onUIEvent(UIEvent.Shuffle)
             PlayerGestureAction.REPEAT -> a.onUIEvent(UIEvent.Repeat)
             PlayerGestureAction.MORE -> a.onShowMoreSheet()
+            PlayerGestureAction.NEXT_ALBUM -> albumStep(true)
+            PlayerGestureAction.PREVIOUS_ALBUM -> albumStep(false)
+            PlayerGestureAction.VISUALIZER -> cycleVisualizerMode()
         }
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         flashIcon = action.icon()
@@ -168,7 +194,41 @@ fun PlayerGestureLayer(
                 )
             }
         }
-    Box(modifier = gestureModifier) {
+    // Swipe up on the cover. Watched on the Main pass, after everything inside: if the page scrolled
+    // or the pager moved, they consumed the movement and this stays out of it.
+    val swipeModifier =
+        if (swipeUp == PlayerGestureAction.NONE || slot == null) {
+            Modifier
+        } else {
+            Modifier.pointerInput(swipeUp) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val origin = layerCoordinates?.takeIf { it.isAttached }?.localToRoot(down.position)
+                    val cover = slot.bounds
+                    if (origin == null || cover == null || !cover.contains(origin)) return@awaitEachGesture
+                    var dx = 0f
+                    var dy = 0f
+                    var taken = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) taken = true
+                        if (!change.pressed) break
+                        val delta = change.positionChange()
+                        dx += delta.x
+                        dy += delta.y
+                    }
+                    val enough = SWIPE_UP_DISTANCE.toPx()
+                    if (!taken && dy < -enough && abs(dy) > 2f * abs(dx)) run(swipeUp)
+                }
+            }
+        }
+    Box(
+        modifier =
+            gestureModifier
+                .then(swipeModifier)
+                .onGloballyPositioned { layerCoordinates = it },
+    ) {
         content()
         val icon = flashIcon
         if (icon != null) {
@@ -190,6 +250,9 @@ fun PlayerGestureLayer(
         }
     }
 }
+
+/** How far a finger must travel up the cover to count as a swipe. */
+private val SWIPE_UP_DISTANCE = 72.dp
 
 /** The Settings rows: one per gesture, each opening a pick-one list of actions. */
 @Composable
@@ -239,5 +302,67 @@ fun PlayerGestureSettings(dataStore: DataStoreManager = koinInject()) {
                 },
             )
         }
+    }
+}
+
+/** How often a held Next / Previous steps through the song (each step is the player's 5 s). */
+private const val HOLD_SEEK_STEP_MS = 250L
+
+/**
+ * Poweramp's hold on Next / Previous: past the long-press timeout the song scans forward (or
+ * back) one step every [HOLD_SEEK_STEP_MS] until the finger lifts. From then on the touch is
+ * consumed, so the button's own tap, which would change track, is cancelled; a quick tap still
+ * changes track as before. Put it ahead of the button's clickable in the modifier chain.
+ */
+@Composable
+fun Modifier.holdToSeek(
+    forward: Boolean,
+    onUIEvent: (UIEvent) -> Unit,
+): Modifier {
+    val send by rememberUpdatedState(onUIEvent)
+    val haptics = LocalHapticFeedback.current
+    return pointerInput(forward) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val liftedEarly =
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                    var up = false
+                    while (!up) {
+                        up = awaitPointerEvent(PointerEventPass.Initial).changes.none { it.pressed }
+                    }
+                    true
+                } ?: false
+            if (liftedEarly) return@awaitEachGesture
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            while (true) {
+                send(if (forward) UIEvent.Forward else UIEvent.Backward)
+                val lifted =
+                    withTimeoutOrNull(HOLD_SEEK_STEP_MS) {
+                        var up = false
+                        while (!up) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                            up = event.changes.none { it.pressed }
+                        }
+                        true
+                    } ?: false
+                if (lifted) break
+            }
+        }
+    }
+}
+
+/** Poweramp's long press on the elapsed time: back to 0:00 of the same song. */
+@Composable
+fun Modifier.restartOnLongPress(onUIEvent: (UIEvent) -> Unit): Modifier {
+    val send by rememberUpdatedState(onUIEvent)
+    val haptics = LocalHapticFeedback.current
+    return pointerInput(Unit) {
+        detectTapGestures(
+            onLongPress = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                send(UIEvent.UpdateProgress(0f))
+            },
+        )
     }
 }

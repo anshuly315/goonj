@@ -524,7 +524,7 @@ fun MiniPlayer(
                                                         align = Alignment.CenterVertically,
                                                     ).marqueeEdgeFade()
                                                     .basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
+                                                        iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                         animationMode = MarqueeAnimationMode.Immediately,
                                                     ).padding(start = MarqueeFadeWidth)
                                                     .focusable(),
@@ -551,7 +551,7 @@ fun MiniPlayer(
                                                             align = Alignment.CenterVertically,
                                                         ).marqueeEdgeFade()
                                                         .basicMarquee(
-                                                            iterations = Int.MAX_VALUE,
+                                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                                             animationMode = MarqueeAnimationMode.Immediately,
                                                         ).padding(start = MarqueeFadeWidth)
                                                         .focusable(),
@@ -879,7 +879,7 @@ fun MiniPlayer(
                                         .wrapContentHeight(
                                             align = Alignment.CenterVertically,
                                         ).basicMarquee(
-                                            iterations = Int.MAX_VALUE,
+                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
                                             animationMode = MarqueeAnimationMode.Immediately,
                                         ).focusable(),
                             )
