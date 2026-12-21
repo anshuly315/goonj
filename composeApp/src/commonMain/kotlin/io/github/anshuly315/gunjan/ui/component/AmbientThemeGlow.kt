@@ -58,6 +58,8 @@ fun AmbientThemeGlow(
     // arrives — and the animation below is what makes it breathe in rather than pop.
     tint: Color? = null,
 ) {
+    // No glow where the page should be plain: the Flat background and AMOLED black.
+    if (!io.github.anshuly315.gunjan.ui.theme.LocalPageGlows.current) return
     val backgroundColor = MaterialTheme.colorScheme.background
     val isLightTheme = backgroundColor.luminance() > 0.5f
     val pageBackground =

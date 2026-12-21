@@ -2291,13 +2291,13 @@ fun HeartCheckBox(
             if (it) {
                 Image(
                     painter = painterResource(Res.drawable.baseline_favorite_24),
-                    contentDescription = "Favorite checked",
+                    contentDescription = "Remove from Favourites",
                     modifier = Modifier.fillMaxSize().padding(4.dp),
                 )
             } else {
                 Image(
                     imageVector = SimpIcons.FavoriteBorder,
-                    contentDescription = "Favorite unchecked",
+                    contentDescription = "Add to Favourites",
                     modifier = Modifier.fillMaxSize().padding(4.dp),
                     colorFilter = ColorFilter.tint(tint),
                 )

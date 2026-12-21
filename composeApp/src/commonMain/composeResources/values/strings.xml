@@ -31,12 +31,12 @@
     <string name="na_na">NA:NA</string>
     <string name="live_badge">LIVE</string>
     <string name="cache_size">%1$s MB</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favourite</string>
     <string name="followed">Followed</string>
     <string name="most_played">Most Played</string>
     <string name="Downloaded">Downloaded</string>
-    <string name="favorite_playlists">Favorite Playlists</string>
-    <string name="no_favorite_playlists">No favorite playlists</string>
+    <string name="favorite_playlists">Favourite Playlists</string>
+    <string name="no_favorite_playlists">No favourite playlists</string>
     <string name="downloaded_playlists">Downloaded Playlists</string>
     <string name="no_playlists_downloaded">No playlists downloaded</string>
     <string name="your_playlists">Your Local Playlists</string>
@@ -224,7 +224,7 @@
     <string name="filler">Filler</string>
     <string name="sponsorBlock">SponsorBlock</string>
     <string name="enable_sponsor_block">Enable SponsorBlock</string>
-    <string name="categories_sponsor_block">Select skip-segment behavior</string>
+    <string name="categories_sponsor_block">Select skip-segment behaviour</string>
     <string name="what_segments_will_be_skipped">What segments will be skipped</string>
     <string name="save">Save</string>
     <string name="crop_cover">Crop cover</string>
@@ -481,11 +481,11 @@
     <string name="romanization_japanese_dict_downloading">Downloading the Japanese dictionary…</string>
     <string name="romanization_japanese_dict_ready">Japanese dictionary downloaded</string>
     <string name="romanization_japanese_dict_failed">Couldn't download the Japanese dictionary. Check your connection and select Japanese again to retry.</string>
-    <string name="theme_color">Theme color</string>
+    <string name="theme_color">Theme colour</string>
     <string name="theme_color_default">Default</string>
     <string name="theme_color_wallpaper">Wallpaper</string>
     <string name="theme_color_custom">Custom</string>
-    <string name="custom_color">Custom color</string>
+    <string name="custom_color">Custom colour</string>
     <string name="donation">If you love my work, give me a coffee</string>
     <string name="relax">Relax</string>
     <string name="sleep">Sleep</string>
@@ -583,8 +583,8 @@
     <string name="default_models">Default models are "gemini-2.0-flash" and "gpt-4o"</string>
     <string name="invalid">Invalid</string>
     <string name="custom_model_id_messages">Please enter the exactly model ID from your AI provider.</string>
-    <string name="favorite_podcasts">Favorite Podcasts</string>
-    <string name="no_favorite_podcasts">No favorite podcasts</string>
+    <string name="favorite_podcasts">Favourite Podcasts</string>
+    <string name="no_favorite_podcasts">No favourite podcasts</string>
     <string name="your_sp_dc_param_of_spotify_cookie">Your sp_dc param of Spotify cookie</string>
     <string name="your_youtube_cookie">Your YouTube Cookie</string>
     <string name="your_discord_token">Your Discord token</string>
@@ -606,7 +606,7 @@
     <string name="crossfade_dj_mode">DJ-Style Transition</string>
     <string name="crossfade_dj_mode_description">Apply low-pass and high-pass filter sweeps during crossfade for a smoother, DJ-like transition (similar to Apple Music Automix).</string>
     <string name="auto_download_liked_songs">Download songs you like</string>
-    <string name="auto_download_liked_songs_description">Automatically download a song for offline playback when you add it to Favorites, using your download quality setting. Turning this on also downloads the songs you already liked. Removing a like never deletes a download.</string>
+    <string name="auto_download_liked_songs_description">Automatically download a song for offline playback when you add it to Favourites, using your download quality setting. Turning this on also downloads the songs you already liked. Removing a like never deletes a download.</string>
     <string name="downloading_liked_songs">Downloading %1$d liked songs</string>
     <string name="smart_downloads">Smart downloads</string>
     <string name="smart_downloads_description">Keeps the songs you play most downloaded, refreshed once a day when you open the app on Wi-Fi</string>
@@ -688,7 +688,7 @@
     <string name="youtube_liked_music">YouTube Liked Music</string>
     <string name="keep_your_youtube_playlist_offline">Keep showing your YouTube playlist when offline</string>
     <string name="keep_your_youtube_playlist_offline_description">Save your YT playlist to local and keep to show when offline</string>
-    <string name="combine_local_and_youtube_liked_songs">Replace Favorite by YouTube Liked when logged in</string>
+    <string name="combine_local_and_youtube_liked_songs">Replace Favourites with YouTube Liked when logged in</string>
     <string name="combine_local_and_youtube_liked_songs_description">Using only YouTube Liked (not support like a song when offline)</string>
     <string name="this_year">This year</string>
     <string name="last_90_days">Last 90 days</string>
@@ -1130,7 +1130,7 @@
     <string name="add_lyrics_repeated_word_line">A line with word times can only have one line time</string>
     <string name="add_lyrics_bad_offset">Offset must be whole milliseconds, like [offset:+250]</string>
     <string name="add_lyrics_no_timed_lines">Add at least one timed line</string>
-    <string name="recognize_song">Recognize song</string>
+    <string name="recognize_song">Recognise song</string>
     <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Hold your phone near the music</string>
     <string name="recognize_identifying">Identifying…</string>
@@ -1138,7 +1138,7 @@
     <string name="recognize_listen_again">Listen again</string>
     <string name="recognize_no_match">No match found</string>
     <string name="recognize_no_match_hint">Try again closer to the music</string>
-    <string name="recognize_failed">Couldn't recognize the song</string>
+    <string name="recognize_failed">Couldn't recognise the song</string>
     <string name="recognize_failed_hint">Check your connection and try again</string>
     <string name="recognize_try_again">Try again</string>
     <string name="recognize_mic_needed">Microphone access needed</string>

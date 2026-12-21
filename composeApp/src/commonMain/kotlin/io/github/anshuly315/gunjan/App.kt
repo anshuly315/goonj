@@ -621,7 +621,23 @@ fun App(
                         // On Android both materials go through the folding bar, which draws the mini
                         // player itself. Desktop keeps the always-open flat bar under its own one.
                         val useFoldingBar = getPlatform() == Platform.Android || isLiquidGlassEnabled == TRUE
-                        Column {
+                        // A fade behind the floating mini player and tab bar, so a row scrolling into
+                        // the gap between them dims into the page instead of showing through as a
+                        // stray strip. Clear at the top edge, the page colour by the bar's middle.
+                        val pageBottom = pageGradient?.lastOrNull() ?: MaterialTheme.colorScheme.background
+                        Column(
+                            if (getPlatform() == Platform.Android) {
+                                Modifier.background(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        0f to pageBottom.copy(alpha = 0f),
+                                        0.4f to pageBottom.copy(alpha = 0.92f),
+                                        1f to pageBottom,
+                                    ),
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ) {
                             AnimatedVisibility(
                                 isShowMiniPlayer && !useFoldingBar && isLiquidGlassEnabled == DataStoreManager.FALSE,
                                 enter = fadeIn() + slideInHorizontally(),

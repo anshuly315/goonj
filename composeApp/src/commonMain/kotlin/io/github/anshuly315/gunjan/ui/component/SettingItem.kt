@@ -24,7 +24,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.foundation.lazy.LazyRow
@@ -217,6 +216,9 @@ enum class SettingsScope(val label: String) {
 object SettingsSearch {
     var query by mutableStateOf("")
     var scope by mutableStateOf<SettingsScope?>(null)
+
+    /** The group open as its own page, by title; null shows the list of groups. */
+    var page by mutableStateOf<String?>(null)
 }
 
 internal class GroupSearch(val titleMatches: Boolean) {
@@ -228,12 +230,6 @@ internal val LocalGroupSearch = compositionLocalOf<GroupSearch?> { null }
 /** The search box and the Local / Radio / YouTube / General filter at the top of Settings. */
 @Composable
 fun SettingsSearchBar(modifier: Modifier = Modifier) {
-    DisposableEffect(Unit) {
-        onDispose {
-            SettingsSearch.query = ""
-            SettingsSearch.scope = null
-        }
-    }
     Column(modifier.fillMaxWidth().padding(top = 8.dp)) {
         OutlinedTextField(
             value = SettingsSearch.query,
@@ -317,15 +313,20 @@ fun SettingGroup(
     val searching = query.isNotEmpty()
     val chosen = SettingsSearch.scope
     val groupSearch = remember(query, title) { GroupSearch(title.contains(query, true)) }
-    var expanded by rememberSaveable(title) { mutableStateOf(!collapsible) }
-    val open = expanded || searching
-    val inScope = chosen == null || chosen == scope
+    // A group opens as a page of its own, the way iOS Settings does: the list shows only the
+    // groups' tiles, and tapping one shows that group alone under a back button.
+    val page = SettingsSearch.page
+    val onPage = collapsible && page != null && !searching
+    if (onPage && page != title) return
+    val pageOpen = onPage && page == title
+    val open = !collapsible || searching || pageOpen
+    val inScope = pageOpen || chosen == null || chosen == scope
     if (!inScope) return
     val hide = searching && !groupSearch.titleMatches && groupSearch.matched.isEmpty()
     // Groups sit in sections, joined like the rows of one list: big corners on the outside of a
     // section, small ones where two groups meet. A search or a scope chip breaks the sections up,
     // so then every group stands alone and no headings show.
-    val filtering = searching || chosen != null
+    val filtering = searching || chosen != null || pageOpen
     val placed = remember(title, filtering) { if (filtering) null else settingSectionPlace(title) }
     val spot = placed?.second ?: SectionSpot.Alone
     Column(
@@ -348,9 +349,9 @@ fun SettingGroup(
             SettingSectionHeading(placed.first)
         }
         val (groupIcon, groupTint) = settingGroupLook(title)
-        val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, label = "groupChevron")
         val dark = LocalIsDarkTheme.current
-        Row(
+        // On its own page the group's name is the page title, so the tile is not drawn.
+        if (!pageOpen) Row(
             Modifier
                 .fillMaxWidth()
                 .padding(bottom = if (open) 8.dp else 2.dp)
@@ -365,7 +366,7 @@ fun SettingGroup(
                         listOf(Color.White.copy(alpha = if (dark) 0.14f else 0.6f), Color.White.copy(alpha = if (dark) 0.04f else 0.2f)),
                     ),
                     sectionShape(spot, open),
-                ).clickable(enabled = !searching && collapsible) { expanded = !expanded }
+                ).clickable(enabled = !searching && collapsible) { SettingsSearch.page = title }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -387,9 +388,9 @@ fun SettingGroup(
             if (!searching && collapsible) {
                 Icon(
                     SimpIcons.ArrowForwardIos,
-                    contentDescription = if (open) "Close" else "Open",
+                    contentDescription = "Open",
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                    modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn },
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }

@@ -462,10 +462,12 @@ private fun HomePage(
             PresetRow(store, player)
             Spacer(Modifier.height(24.dp))
         }
-        if (history.isNotEmpty()) {
+        // The shelf skips the stations kept off home; they stay in history and under Recent.
+        val jumpBackIn = history.filterNot(::hiddenFromHome)
+        if (jumpBackIn.isNotEmpty()) {
             item {
                 SectionHeader("Jump back in", "All") { open(Page.Favourites) }
-                val recent = history.take(15)
+                val recent = jumpBackIn.take(15)
                 StationShelf(recent, onPlay = { i -> scope.launch { player.play(recent, i, "Recently played") } }, onOpen = openStation)
                 Spacer(Modifier.height(24.dp))
             }
@@ -1029,8 +1031,8 @@ fun LocalMusicScreen(
 }
 
 /**
- * Stations kept off Radio's home (Featured and Most loved), matched by name since the directory
- * lists the same station under several entries. Anshul's choice, 2026-12-19.
+ * Stations kept off Radio's home (Featured, Most loved and Jump back in), matched by name since
+ * the directory lists the same station under several entries. Anshul's choice, 2026-12-19 and 21.
  */
 private val HIDDEN_FROM_HOME = setOf("mangoradio")
 

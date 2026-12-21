@@ -673,6 +673,20 @@ fun SettingScreen(
     }
 
     val settingListState = rememberLazyListState()
+    // A group open as its own page: back closes the page before it leaves Settings, and each page
+    // starts at its top. Leaving Settings forgets the search, the chip and the page.
+    val settingsPage = io.github.anshuly315.gunjan.ui.component.SettingsSearch.page
+    io.github.anshuly315.gunjan.expect.ui.PlatformBackHandler(enabled = settingsPage != null) {
+        io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = null
+    }
+    LaunchedEffect(settingsPage) { settingListState.scrollToItem(0) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = ""
+            io.github.anshuly315.gunjan.ui.component.SettingsSearch.scope = null
+            io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = null
+        }
+    }
     // The toolbar is part of the list and scrolls away with it; a pinned, frosted copy takes over
     // once the search bar has gone under it — Playlist's and Artist's way. The search bar's height
     // is the scroll that carries it fully under the bar.
@@ -731,20 +745,26 @@ fun SettingScreen(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                             .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), CircleShape)
-                            .clickable { navController.navigateUp() },
+                            .clickable {
+                                if (settingsPage != null) {
+                                    io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = null
+                                } else {
+                                    navController.navigateUp()
+                                }
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(SimpIcons.ArrowBackIosNew, "Back", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     io.github.anshuly315.gunjan.ui.component.TabTitle(
-                        title = stringResource(Res.string.settings),
-                        summary = "Make Goonj yours",
+                        title = settingsPage ?: stringResource(Res.string.settings),
+                        summary = if (settingsPage != null) "Settings" else "Make Goonj yours",
                         accent = Color(0xFF9B8CFF),
                         modifier = Modifier.weight(1f),
                     )
                 }
-                SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
+                if (settingsPage == null) SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
                 SettingGroup(title = "Appearance") {
                     // One tap for a whole look; the rows below still change each part on its own.
                     run {
@@ -3518,7 +3538,14 @@ fun SettingScreen(
         exit = fadeOut() + slideOutVertically(),
     ) {
         SettingTopBar(
-            onBack = { navController.navigateUp() },
+            title = settingsPage,
+            onBack = {
+                if (settingsPage != null) {
+                    io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = null
+                } else {
+                    navController.navigateUp()
+                }
+            },
             // The house recipe from AlbumScreen's bars, thinned: ultraThin's built-in tint stacked
             // on this page's dark ground read as a solid lid. 0.3 keeps the blur doing the work and
             // the tint only settling legibility.
@@ -3535,13 +3562,14 @@ fun SettingScreen(
 @Composable
 private fun SettingTopBar(
     onBack: () -> Unit,
+    title: String? = null,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
 ) {
     TopAppBar(
         title = {
             Text(
-                text = stringResource(Res.string.settings),
+                text = title ?: stringResource(Res.string.settings),
                 style = typo().titleMedium,
             )
         },
