@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.maxrave.domain.manager.DataStoreManager
 import io.github.anshuly315.gunjan.ui.theme.AppBackground
 import io.github.anshuly315.gunjan.ui.theme.AppLook
@@ -115,12 +116,22 @@ fun LookPresetsRow(
                             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(9.dp)),
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
+                    // Shrinks to fit rather than clipping at a large system text size.
+                    val labelStyle = typo().labelMedium
+                    androidx.compose.foundation.text.BasicText(
                         preset.label,
-                        style = typo().labelMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
-                        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
+                        style =
+                            labelStyle.copy(
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                            ),
                         maxLines = 1,
+                        autoSize =
+                            androidx.compose.foundation.text.TextAutoSize.StepBased(
+                                minFontSize = 8.sp,
+                                maxFontSize = labelStyle.fontSize,
+                            ),
                     )
                 }
             }

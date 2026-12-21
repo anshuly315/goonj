@@ -86,6 +86,8 @@ fun ChooseLyricsSheet(
     durationSeconds: Int,
     onPick: (Lyrics) -> Unit,
     onDismiss: () -> Unit,
+    // Offered when the search finds nothing or fails: type or paste the lyrics by hand.
+    onTypeOwn: (() -> Unit)? = null,
 ) {
     val repository: LyricsCanvasRepository = koinInject()
     val colors = rememberSurfaceDarkColors()
@@ -176,8 +178,22 @@ fun ChooseLyricsSheet(
                             Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
-                        failed -> Message(stringResource(Res.string.choose_lyrics_failed), colors.subtitle)
-                        results?.isEmpty() == true -> Message(stringResource(Res.string.choose_lyrics_none), colors.subtitle)
+                        failed || results?.isEmpty() == true ->
+                            androidx.compose.foundation.layout.Column {
+                                Message(
+                                    stringResource(if (failed) Res.string.choose_lyrics_failed else Res.string.choose_lyrics_none),
+                                    colors.subtitle,
+                                )
+                                if (onTypeOwn != null) {
+                                    androidx.compose.material3.FilledTonalButton(
+                                        onClick = {
+                                            close()
+                                            onTypeOwn()
+                                        },
+                                        modifier = Modifier.padding(start = 20.dp, bottom = 24.dp),
+                                    ) { Text("Type or paste them yourself") }
+                                }
+                            }
                         else ->
                             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                                 items(results.orEmpty()) { candidate ->

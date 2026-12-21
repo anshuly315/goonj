@@ -653,6 +653,7 @@ internal fun QuickTileGrid(
     val latestTiles by androidx.compose.runtime.rememberUpdatedState(tiles)
     val latestMove by androidx.compose.runtime.rememberUpdatedState(onMove)
     if (!arranging && dragged != null) dragged = null
+    val tileHeight = (70f + (androidx.compose.ui.platform.LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) * 40f).dp
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .onGloballyPositioned { origin = it.boundsInWindow().topLeft }
@@ -711,7 +712,9 @@ internal fun QuickTileGrid(
                     val flight = LocalTileFlight.current
                     var rect by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                     Column(
-                        Modifier.weight(1f).height(70.dp)
+                        // 70dp at the normal text size, taller as Android's text size grows, so a
+                        // two-line label ("Album artists", "Favourites") is never cut off.
+                        Modifier.weight(1f).height(tileHeight)
                             .zIndex(if (lifted) 1f else 0f)
                             .onGloballyPositioned { c ->
                                 val r = c.boundsInWindow()
@@ -762,9 +765,19 @@ internal fun QuickTileGrid(
                             Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { t.glyph(SoftTint.glyph(t.tint, dark)) }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text(
-                            t.label, color = Ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        // A one-word label shrinks to stay whole ("Favourites" rather than
+                        // "Favourit-es"); two words may take two lines.
+                        val oneWord = !t.label.trim().contains(' ')
+                        androidx.compose.foundation.text.BasicText(
+                            t.label,
+                            style =
+                                androidx.compose.ui.text.TextStyle(
+                                    color = Ink, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                ),
+                            maxLines = if (oneWord) 1 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp),
                             modifier = Modifier.padding(horizontal = 2.dp),
                         )
                     }

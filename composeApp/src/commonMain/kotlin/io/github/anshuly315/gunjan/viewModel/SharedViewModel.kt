@@ -703,6 +703,12 @@ class SharedViewModel(
                     }
                 }
             if (sources.isEmpty()) return@launch
+            // With animations off (Goonj's Animation speed, or Android's "Remove animations" on
+            // System) the artwork stays still: a looping video is motion like any other.
+            if (io.github.anshuly315.gunjan.ui.theme.AppMotionScale.scaleFactor == 0f) {
+                Logger.d(tag, "getCanvas: animations are off, keeping the still cover")
+                return@launch
+            }
 
             var resolved = false
             for (source in sources) {

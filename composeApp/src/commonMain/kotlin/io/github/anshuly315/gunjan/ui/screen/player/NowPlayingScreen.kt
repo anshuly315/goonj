@@ -1011,6 +1011,7 @@ fun NowPlayingScreenContent(
             durationSeconds = seconds.toIntOrNull() ?: 0,
             onPick = { lyrics -> sharedViewModel.usePickedLyrics(videoId, lyrics) },
             onDismiss = { chooseLyricsFor = null },
+            onTypeOwn = { addLyricsFor = arrayListOf(videoId, title, artist) },
         )
     }
 

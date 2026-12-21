@@ -679,7 +679,20 @@ fun SettingScreen(
     io.github.anshuly315.gunjan.expect.ui.PlatformBackHandler(enabled = settingsPage != null) {
         io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = null
     }
-    LaunchedEffect(settingsPage) { settingListState.scrollToItem(0) }
+    // The open page outlives a rotation or a text-size change, which rebuild the screen.
+    var savedSettingsPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsPageRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(settingsPage) {
+        if (!settingsPageRestored) {
+            settingsPageRestored = true
+            if (settingsPage == null && savedSettingsPage != null) {
+                io.github.anshuly315.gunjan.ui.component.SettingsSearch.page = savedSettingsPage
+                return@LaunchedEffect
+            }
+        }
+        savedSettingsPage = settingsPage
+        settingListState.scrollToItem(0)
+    }
     androidx.compose.runtime.DisposableEffect(Unit) {
         onDispose {
             io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = ""
