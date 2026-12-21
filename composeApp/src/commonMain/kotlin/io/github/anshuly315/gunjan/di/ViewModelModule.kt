@@ -9,7 +9,6 @@ import io.github.anshuly315.gunjan.viewModel.ArtistViewModel
 import io.github.anshuly315.gunjan.viewModel.BrowseViewModel
 import io.github.anshuly315.gunjan.viewModel.BrowserLoginViewModel
 import io.github.anshuly315.gunjan.viewModel.CommentsViewModel
-import io.github.anshuly315.gunjan.viewModel.SoundCloudPlayerViewModel
 import io.github.anshuly315.gunjan.viewModel.HomeViewModel
 import io.github.anshuly315.gunjan.viewModel.ImportViewModel
 import io.github.anshuly315.gunjan.viewModel.LibraryDynamicPlaylistViewModel
@@ -74,7 +73,6 @@ val viewModelModule =
         viewModel { LibrarySyncPhoneViewModel(get()) }
         viewModel { BrowserLoginViewModel(get()) }
         viewModel { CommentsViewModel(get(), get()) }
-        viewModel { SoundCloudPlayerViewModel(get()) }
         viewModel {
             NowPlayingBottomSheetViewModel(
                 get(),

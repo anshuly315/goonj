@@ -2,6 +2,7 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.draw.drawWithContent
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
@@ -545,9 +546,9 @@ fun NowPlayingContentSpotify(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 20.dp)
+                                            .padding(horizontal = CLASSIC_COVER_SIDE_PADDING)
                                             .alpha(if (pageHasCanvas) 0f else 1f)
-                                            .aspectRatio(1f),
+                                            .aspectRatio(CLASSIC_COVER_RATIO),
                                 ) {
                                     if (isCurrentArtworkPage) {
                                         // Live artwork (drives palette extraction via setBitmap).
@@ -567,10 +568,13 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
+                                                    // The still cover melts into the page at its sides;
+                                                    // a video keeps its hard frame.
+                                                    .classicSideFade(enabled = !state.screenData.isVideo || !state.shouldShowVideo)
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = if (state.screenData.isVideo && state.shouldShowVideo) ArtworkShape else androidx.compose.ui.graphics.RectangleShape,
                                                         spotColor =
                                                             state.spotShadowColor.copy(
                                                                 alpha = 0.6f,
@@ -614,13 +618,13 @@ fun NowPlayingContentSpotify(
                                                             } else {
                                                                 Modifier
                                                                     .fillMaxWidth()
-                                                                    .aspectRatio(if (!state.screenData.isVideo) 1f else 16f / 9)
+                                                                    .aspectRatio(if (!state.screenData.isVideo) CLASSIC_COVER_RATIO else 16f / 9)
                                                             },
                                                         ).background(Color.Transparent)
                                                         // Where the mini player's cover flies to as the player opens.
                                                         .playerPanelCover(4.dp, enabled = !state.screenData.isVideo || !state.shouldShowVideo)
                                                         .clip(
-                                                            ArtworkShape,
+                                                            if (state.screenData.isVideo && state.shouldShowVideo) ArtworkShape else androidx.compose.ui.graphics.RectangleShape,
                                                         ).alpha(
                                                             if (!state.screenData.isVideo || !state.shouldShowVideo) 1f else 0f,
                                                         ),
@@ -631,7 +635,7 @@ fun NowPlayingContentSpotify(
                                                         .align(Alignment.Center)
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
-                                                        .aspectRatio(if (!state.screenData.isVideo) 1f else 16f / 9),
+                                                        .aspectRatio(if (!state.screenData.isVideo) CLASSIC_COVER_RATIO else 16f / 9),
                                                 enabled = !state.screenData.isVideo || !state.shouldShowVideo,
                                             )
                                         }
@@ -805,10 +809,11 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
+                                                    .classicSideFade()
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
-                                                        shape = ArtworkShape,
+                                                        shape = androidx.compose.ui.graphics.RectangleShape,
                                                         spotColor = Color.Black.copy(alpha = 0.4f),
                                                         ambientColor = Color.Transparent,
                                                     ),
@@ -841,8 +846,8 @@ fun NowPlayingContentSpotify(
                                                         .align(Alignment.Center)
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
-                                                        .aspectRatio(1f)
-                                                        .clip(ArtworkShape),
+                                                        .aspectRatio(CLASSIC_COVER_RATIO)
+                                                        .clip(androidx.compose.ui.graphics.RectangleShape),
                                             )
                                         }
                                     }
@@ -971,7 +976,7 @@ fun NowPlayingContentSpotify(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 20.dp)
+                                        .padding(horizontal = CLASSIC_COVER_SIDE_PADDING)
                                         .onGloballyPositioned { coords ->
                                             middleLayoutHeightDp =
                                                 with(localDensity) {
@@ -980,7 +985,7 @@ fun NowPlayingContentSpotify(
                                                         .value
                                                         .toInt()
                                                 }
-                                        }.aspectRatio(1f),
+                                        }.aspectRatio(CLASSIC_COVER_RATIO),
                             )
 
                             // Spotify-style current lyric line — vertically centered in the gap
@@ -2238,3 +2243,35 @@ internal fun ColumnScope.SpotifyPlaybackControls(
         actions.onUIEvent(it)
     }
 }
+
+/** Classic's cover: edge to edge and taller than square (width / height); its sides melt into the page. */
+private const val CLASSIC_COVER_RATIO = 0.80f
+private val CLASSIC_COVER_SIDE_PADDING = 0.dp
+
+/** How much of the cover's width, at each side, fades into the page. */
+private const val CLASSIC_SIDE_FADE = 0.22f
+
+/**
+ * Fades the left and right edges to nothing, shadow included: drawn into its own layer, then masked
+ * with a horizontal ramp (DstIn), so the page behind shows through rather than a colour painted over.
+ */
+private fun Modifier.classicSideFade(enabled: Boolean = true): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        this
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush =
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            0f to Color.Transparent,
+                            CLASSIC_SIDE_FADE to Color.Black,
+                            (1f - CLASSIC_SIDE_FADE) to Color.Black,
+                            1f to Color.Transparent,
+                        ),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+            }
+    }

@@ -576,6 +576,7 @@ private fun AppleMusicMainView(
                         maxTallness = CARDS_MAX_TALLNESS,
                         onCurrentBitmap = { coverBitmap = it },
                         onLongPress = cards.onToggleLayout,
+                        polaroid = true,
                     )
                 }
             } else HorizontalPager(
@@ -768,8 +769,11 @@ private fun AppleMusicMainView(
                                 with(localDensity) { coords.size.height.toDp().value.toInt() }
                         },
             ) {
-                AppleMusicMainTitleRow(state = state, actions = actions, typography = typography)
-                Spacer(modifier = Modifier.height(20.dp))
+                // The Cards player's polaroids carry the song name and its buttons, so no row repeats them.
+                if (cards == null) {
+                    AppleMusicMainTitleRow(state = state, actions = actions, typography = typography)
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
                 AppleMusicLyricStrip(
                     state = state,
                     typography = typography,

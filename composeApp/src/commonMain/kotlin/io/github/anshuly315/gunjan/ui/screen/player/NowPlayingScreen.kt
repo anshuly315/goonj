@@ -5,6 +5,7 @@ package io.github.anshuly315.gunjan.ui.screen.player
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -102,7 +103,6 @@ import io.github.anshuly315.gunjan.ui.navigation.destination.login.LoginDestinat
 import io.github.anshuly315.gunjan.ui.navigation.destination.player.FullscreenDestination
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentActions
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentAppleMusic
-import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentSoundCloud
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentM3Expressive
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentSpotify
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentState
@@ -526,19 +526,21 @@ fun NowPlayingScreenContent(
         }
     }
 
-    // Crossfade: RGB rainbow color cycling when transitioning between tracks
-    val infiniteTransition = rememberInfiniteTransition(label = "crossfadeRainbow")
-    val rainbowHue by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(1000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-        label = "rainbowHue",
-    )
-    val rainbowColor = hsvToColor(rainbowHue, 1f, 1f)
+    // Crossfade: RGB rainbow color cycling when transitioning between tracks. Runs ONLY while a
+    // crossfade is on: it is read here, at the top of the page, so an always-running hue rebuilt
+    // the whole player every frame (measured on the phone: ~65 frames/s with nothing moving).
+    val rainbowHue = remember { Animatable(0f) }
+    LaunchedEffect(timelineState.isCrossfading) {
+        if (timelineState.isCrossfading) {
+            while (true) {
+                rainbowHue.snapTo(0f)
+                rainbowHue.animateTo(360f, tween(1000, easing = LinearEasing))
+            }
+        } else {
+            rainbowHue.snapTo(0f)
+        }
+    }
+    val rainbowColor = if (timelineState.isCrossfading) hsvToColor(rainbowHue.value, 1f, 1f) else Color.White
     val sliderTrackColor by animateColorAsState(
         targetValue = if (timelineState.isCrossfading) rainbowColor else Color.White,
         animationSpec = tween(300),
@@ -1146,12 +1148,6 @@ fun NowPlayingScreenContent(
 
             DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC ->
                 NowPlayingContentAppleMusic(
-                    state = state,
-                    actions = actions,
-                )
-
-            DataStoreManager.NOW_PLAYING_STYLE_SOUNDCLOUD ->
-                NowPlayingContentSoundCloud(
                     state = state,
                     actions = actions,
                 )

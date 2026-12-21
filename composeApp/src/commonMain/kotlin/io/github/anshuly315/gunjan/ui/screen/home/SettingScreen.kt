@@ -377,7 +377,6 @@ import gunjan.composeapp.generated.resources.normalize_volume
 import gunjan.composeapp.generated.resources.not_available_while_casting
 import gunjan.composeapp.generated.resources.now_playing_style
 import gunjan.composeapp.generated.resources.now_playing_style_apple_music
-import gunjan.composeapp.generated.resources.now_playing_style_soundcloud
 import gunjan.composeapp.generated.resources.now_playing_style_erhu_cards
 import gunjan.composeapp.generated.resources.now_playing_style_m3_expressive
 import gunjan.composeapp.generated.resources.now_playing_style_spotify
@@ -1158,7 +1157,6 @@ fun SettingScreen(
                             DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
                             DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to
                                 stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
-                            DataStoreManager.NOW_PLAYING_STYLE_SOUNDCLOUD to stringResource(Res.string.now_playing_style_soundcloud),
                             DataStoreManager.NOW_PLAYING_STYLE_ERHU_CARDS to stringResource(Res.string.now_playing_style_erhu_cards),
                         )
                     // The old separate erhu Glass style is now the Cards style's blurred background,

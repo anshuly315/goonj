@@ -453,7 +453,6 @@
     <string name="now_playing_style_spotify">Classic</string>
     <string name="now_playing_style_m3_expressive" translatable="false">Tonal</string>
     <string name="now_playing_style_apple_music" translatable="false">Frosted</string>
-    <string name="now_playing_style_soundcloud" translatable="false">Waveform</string>
     <string name="now_playing_style_erhu_cards" translatable="false">Cards</string>
     <string name="ai_translated">AI translated</string>
     <string name="lyrics_style">Lyrics look</string>

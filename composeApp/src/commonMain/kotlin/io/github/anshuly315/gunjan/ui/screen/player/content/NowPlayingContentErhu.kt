@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.draw.blur
 import io.github.anshuly315.gunjan.ui.component.playerPanelCover
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -129,7 +130,12 @@ internal fun ErhuCardDeck(
     maxTallness: Float = 1f,
     onCurrentBitmap: (ImageBitmap) -> Unit = {},
     onLongPress: (() -> Unit)? = null,
+    polaroid: Boolean = false,
 ) {
+    if (polaroid) {
+        BoxWithConstraints(Modifier.fillMaxSize()) { PolaroidDeck(state, actions, stack, selectable, onCurrentBitmap, onLongPress) }
+        return
+    }
     val pager = state.artworkPagerState
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // With the title row below the deck (showInfo off) the card is the artwork itself, edge to
@@ -155,8 +161,8 @@ internal fun ErhuCardDeck(
             state = pager,
             contentPadding = PaddingValues(horizontal = sidePad),
             pageSpacing = 0.dp,
-            // Nothing past one place is ever on screen: a card two places out has already vanished.
-            beyondViewportPageCount = 1,
+            // The fan shows two cards each side, so two places out must already be composed.
+            beyondViewportPageCount = 2,
             verticalAlignment = Alignment.CenterVertically,
             userScrollEnabled = state.artworkQueue.isNotEmpty() && state.controllerState.repeatState !is RepeatState.One,
             key = { idx -> "erhu_${state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()}_$idx" },
@@ -165,7 +171,8 @@ internal fun ErhuCardDeck(
             // Where this card stands, read where it is used (layer and draw), never in composition:
             // read here, every card recomposed on every frame of a swipe.
             val signed = { (page - pager.currentPage) - pager.currentPageOffsetFraction }
-            val inFront by remember(page) { derivedStateOf { signed().absoluteValue < 0.5f } }
+            // Nearer cards lie on top of farther ones: 3 in front, 2 beside it, 1 two places out.
+            val layer by remember(page) { derivedStateOf { 3f - kotlin.math.round(signed().absoluteValue).coerceAtMost(3f) } }
             val isCurrent = page == pager.currentPage
             val track = state.artworkQueue.getOrNull(page)
             val hideLeft = page + 1 < state.artworkQueue.size
@@ -193,7 +200,7 @@ internal fun ErhuCardDeck(
                 Modifier
                     .height(cardH)
                     .fillMaxWidth()
-                    .zIndex(if (inFront) 1f else 0f)
+                    .zIndex(layer)
                     .graphicsLayer { depthCard(signed(), stack(), hideLeft) }
                     // A lone cover lifts off the page with a soft glow in its own colour instead of a rim.
                     .then(if (!showInfo) Modifier.shadow(22.dp, shape, ambientColor = cardColors.card.first(), spotColor = cardColors.card.first()) else Modifier)
@@ -298,7 +305,7 @@ internal fun ErhuCardDeck(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = signed().absoluteValue.coerceIn(0f, 1f) }
+                        .graphicsLayer { alpha = (signed().absoluteValue * 0.75f).coerceIn(0f, 1f) }
                         .background(Color.Black.copy(alpha = 0.45f)),
                 )
             }
@@ -306,21 +313,22 @@ internal fun ErhuCardDeck(
     }
 }
 
-/** Side cards: where they stand (share of a card's width from the centre), how small, how turned. */
-private const val SIDE_SPACING = 0.62f
-private const val SIDE_SCALE = 0.78f
-private const val SIDE_TURN_DEGREES = 32f
+/**
+ * The fan: like a hand of cards held from below. Each place out tilts a card [FAN_DEGREES] about a
+ * point [FAN_PIVOT] card-heights below its top, shifts it [FAN_SPREAD] of a width outwards and
+ * shrinks it by [FAN_SHRINK], so two cards a side peek out from behind the front one.
+ */
+private const val FAN_DEGREES = 7f
+private const val FAN_PIVOT = 2.4f
+private const val FAN_SPREAD = 0.07f
+private const val FAN_SHRINK = 0.07f
 private const val STACKED_BEHIND_SCALE = 1.06f
 private const val STACKED_HIDE_RATE = 1.5f
-private const val VANISH_DISTANCE = 1.6f
-private const val CAMERA_DISTANCE = 11f
+private const val VANISH_DISTANCE = 2.6f
 
-/**
- * In flight between two places the cards turn further than at rest and sink back a little, so a
- * track change reads as two cards rotating past each other. Zero at rest and while stacked.
- */
-private const val TRANSIT_TURN_DEGREES = 28f
-private const val TRANSIT_SINK = 0.05f
+/** In flight a card lifts a little towards the viewer, so a track change reads as one card dealt over another. */
+private const val TRANSIT_LIFT = 0.04f
+private const val FAN_SWING = 0.32f
 
 /** DataStore key and values for the card layout. */
 internal const val ERHU_STACKED_KEY = "erhu_cards_layout"
@@ -336,10 +344,9 @@ internal const val ERHU_BACKGROUND_GRADIENT = "gradient"
 internal const val ERHU_BACKGROUND_BLUR = "blur"
 
 /**
- * erhu's depth carousel, as a transform on the shell's pager pages: a card [distance] places from
- * the centre moves in to [SIDE_SPACING] of its width, shrinks and turns towards the centre, and
- * fades out past one place. [stack] gathers the neighbours into one slightly larger card behind
- * the current one. The pager lays pages one width apart, so that spacing is taken back out.
+ * Where a card [distance] places from the front stands. At [stack] 0 the cards fan out about a point
+ * below the deck; at 1 the neighbours gather into one slightly larger card behind the current one.
+ * The pager lays pages one width apart, so that spacing is taken back out.
  */
 private fun androidx.compose.ui.graphics.GraphicsLayerScope.depthCard(
     distance: Float,
@@ -352,17 +359,25 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.depthCard(
     val sign = kotlin.math.sign(distance)
     val stackedOut = 2f * minOf(near, 1f - near)
     val transit = 4f * near * (1f - near) * (1f - stack)
-    val scale = lerp(1f - (1f - SIDE_SCALE) * depth, 1f + (STACKED_BEHIND_SCALE - 1f) * depth, stack) * (1f - TRANSIT_SINK * transit)
+    val fanAway = away.coerceAtMost(2f)
+    val fanScale = (1f - FAN_SHRINK * fanAway) * (1f + TRANSIT_LIFT * transit)
+    val scale = lerp(fanScale, 1f + (STACKED_BEHIND_SCALE - 1f) * depth, stack)
     scaleX = scale
     scaleY = scale
-    val wanted = lerp(distance * size.width * SIDE_SPACING, sign * size.width * SIDE_SPACING * stackedOut, stack)
-    translationX = wanted - distance * size.width
-    rotationY = -sign * (SIDE_TURN_DEGREES * depth * (1f - stack) + TRANSIT_TURN_DEGREES * transit)
-    cameraDistance = CAMERA_DISTANCE * density
-    // A turned card is drawn flat into its own layer first, so its rounded clips stay on the GPU.
-    compositingStrategy =
-        if (rotationY != 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto
-    val vanish = (1f - (away - 1f).coerceAtLeast(0f) / (VANISH_DISTANCE - 1f)).coerceIn(0f, 1f)
+    val fanX = sign * fanAway * size.width * FAN_SPREAD
+    val wanted = lerp(fanX, sign * size.width * 0.62f * stackedOut, stack)
+    // In flight the card swings out to the side and back, so a change reads as one card dealt past another.
+    val swing = sign * transit * size.width * FAN_SWING
+    // Turned about a point well below the card, so the top swings out and the bottom stays gathered.
+    // Rotating there is rotating about the centre plus a shift; scaling stays about the centre, or the
+    // smaller cards would sink towards that point.
+    val turn = sign * fanAway * FAN_DEGREES * (1f - stack)
+    val reach = (FAN_PIVOT - 0.5f) * size.height
+    val rad = turn * (kotlin.math.PI.toFloat() / 180f)
+    rotationZ = turn
+    translationX = wanted + swing + reach * kotlin.math.sin(rad) - distance * size.width
+    translationY = reach * (1f - kotlin.math.cos(rad))
+    val vanish = (1f - (away - 2f).coerceAtLeast(0f) / (VANISH_DISTANCE - 2f)).coerceIn(0f, 1f)
     val gathered = if (hideLeft) (stack * (-distance).coerceIn(0f, 1f) * STACKED_HIDE_RATE).coerceAtMost(1f) else 0f
     alpha = vanish * (1f - gathered)
 }
@@ -422,3 +437,235 @@ private fun RoundButton(
         contentAlignment = Alignment.Center,
     ) { content() }
 }
+
+/**
+ * The "Cards" player's deck: frosted glass polaroids in a hand-of-cards fan. Each card is a frame of
+ * its own cover, blurred and frosted, with the whole cover inset at the top and the song, artist,
+ * album and the like/more buttons in the deep bottom margin. The card grows to fill the page above
+ * the controls, so no title row is needed under the deck.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidDeck(
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+    stack: () -> Float,
+    selectable: Boolean,
+    onCurrentBitmap: (ImageBitmap) -> Unit,
+    onLongPress: (() -> Unit)?,
+) {
+    val pager = state.artworkPagerState
+    val usableHeight = maxHeight / STACKED_BEHIND_SCALE
+    // Wide enough that the cover reads big, narrow enough that the fan shows either side.
+    var cardW = maxWidth * POLAROID_WIDTH_FRACTION
+    var art = cardW - POLAROID_PAD * 2
+    // Tall: as much of the page as there is, up to a polaroid's deep margin under the cover.
+    val maxCardH = art + POLAROID_PAD + POLAROID_MAX_MARGIN
+    var cardH = minOf(usableHeight, maxCardH)
+    if (cardH < art + POLAROID_PAD + POLAROID_MIN_MARGIN) {
+        // A short page: shrink the cover so the margin keeps its text.
+        art = (cardH - POLAROID_PAD - POLAROID_MIN_MARGIN).coerceAtLeast(120.dp)
+        cardW = art + POLAROID_PAD * 2
+        cardH = art + POLAROID_PAD + POLAROID_MIN_MARGIN
+    }
+    val sidePad = ((maxWidth - cardW) / 2).coerceAtLeast(0.dp)
+    val shape = RoundedCornerShape(28.dp)
+    val artShape = io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp)
+    HorizontalPager(
+        state = pager,
+        contentPadding = PaddingValues(horizontal = sidePad),
+        pageSpacing = 0.dp,
+        beyondViewportPageCount = 2,
+        verticalAlignment = Alignment.CenterVertically,
+        userScrollEnabled = state.artworkQueue.isNotEmpty() && state.controllerState.repeatState !is RepeatState.One,
+        key = { idx -> "polaroid_${state.artworkQueue.getOrNull(idx)?.videoId.orEmpty()}_$idx" },
+        modifier = Modifier.fillMaxSize(),
+    ) { page ->
+        val signed = { (page - pager.currentPage) - pager.currentPageOffsetFraction }
+        val layer by remember(page) { derivedStateOf { 3f - kotlin.math.round(signed().absoluteValue).coerceAtMost(3f) } }
+        val isCurrent = page == pager.currentPage
+        val track = state.artworkQueue.getOrNull(page)
+        val hideLeft = page + 1 < state.artworkQueue.size
+        var url by remember(page, state.screenData.thumbnailURL, track?.videoId) {
+            mutableStateOf(
+                if (isCurrent) state.screenData.thumbnailURL else track?.thumbnails?.maxByOrNull { it.width * it.height }?.url,
+            )
+        }
+        var pageBitmap by remember(track?.videoId) { mutableStateOf<ImageBitmap?>(null) }
+        val cardColors = rememberErhuColors(pageBitmap ?: if (isCurrent) state.screenData.bitmap else null, state.startColor.value)
+        androidx.compose.runtime.LaunchedEffect(isCurrent, pageBitmap) {
+            val image = pageBitmap
+            if (isCurrent && image != null) {
+                actions.onArtworkBitmap(image)
+                onCurrentBitmap(image)
+            }
+        }
+        val title = if (isCurrent) state.screenData.nowPlayingTitle else track?.title.orEmpty()
+        val artist = if (isCurrent) state.screenData.artistName else track?.artists?.joinToString { it.name }.orEmpty()
+        val album = track?.album?.name.orEmpty()
+        val request =
+            ImageRequest
+                .Builder(LocalPlatformContext.current)
+                .data(url)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .crossfade(300)
+                .build()
+        Box(
+            Modifier
+                .height(cardH)
+                .fillMaxWidth()
+                .zIndex(layer)
+                .graphicsLayer { depthCard(signed(), stack(), hideLeft) }
+                .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(shape)
+                // Solid underneath, so a song with no cover (nothing to blur) never lets the card behind show through.
+                .background(Color(0xFF17171C))
+                // Under the frost: the song's own tint, all a phone below Android 12 (no blur) shows.
+                .erhuCardSurface(cardColors, shape, glass = true, rim = false)
+                .combinedClickable(
+                    onClick = { if (!isCurrent && selectable) actions.onSeekToQueueIndex(page) },
+                    onLongClick = onLongPress,
+                ),
+        ) {
+            // The frame: the cover itself, blown up and blurred, then frosted with a white veil.
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.22f), androidx.compose.ui.graphics.BlendMode.SrcAtop),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.6f
+                            scaleY = 1.6f
+                        }.blur(30.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.05f)),
+                        ),
+                    ),
+            )
+            Column(Modifier.fillMaxSize().padding(start = POLAROID_PAD, end = POLAROID_PAD, top = POLAROID_PAD)) {
+                Box(
+                    Modifier
+                        .size(art)
+                        .shadow(8.dp, artShape)
+                        .clip(artShape),
+                ) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = track?.title,
+                        contentScale = ContentScale.Crop,
+                        placeholder = rememberHolderPainter(),
+                        error = rememberHolderPainter(),
+                        onSuccess = { pageBitmap = it.result.image.toImageBitmap() },
+                        onError = {
+                            val fallback = url?.replace("maxresdefault", "hqdefault")
+                            if (fallback != null && fallback != url) url = fallback
+                        },
+                        modifier = Modifier.fillMaxSize().playerPanelCover(16.dp, enabled = isCurrent),
+                    )
+                    if (isCurrent) {
+                        val canvasVideo = state.screenData.canvasData?.takeIf { it.isVideo }?.url
+                        val showVideo = state.screenData.isVideo && state.shouldShowVideo
+                        if (showVideo || canvasVideo != null) {
+                            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                                if (showVideo) {
+                                    MediaPlayerViewWithSubtitle(
+                                        playerName = MAIN_PLAYER,
+                                        modifier = Modifier.align(Alignment.Center),
+                                        shouldShowSubtitle = true,
+                                        shouldPip = false,
+                                        shouldScaleDownSubtitle = true,
+                                        timelineState = state.timelineState,
+                                        lyricsData = state.screenData.lyricsData?.lyrics,
+                                        translatedLyricsData = state.screenData.lyricsData?.translatedLyrics?.first,
+                                        isInPipMode = state.isInPipMode,
+                                        mainTextStyle = typo().bodyLarge,
+                                        translatedTextStyle = typo().bodyMedium,
+                                    )
+                                } else if (canvasVideo != null) {
+                                    MediaPlayerView(url = canvasVideo, modifier = Modifier.fillMaxSize(), cropToBounds = true)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                Text(
+                    artist,
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .then(if (isCurrent) Modifier.clickable { actions.onNavigateToArtist() } else Modifier),
+                )
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.22f)))
+                Row(
+                    Modifier.fillMaxWidth().height(POLAROID_ROW).padding(start = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        album,
+                        color = Color.White.copy(alpha = 0.75f),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // The like and more buttons belong to the playing song, so only the front card has them.
+                    if (isCurrent) {
+                        io.github.anshuly315.gunjan.ui.screen.player.content.applemusic.AppleMusicHeaderActions(
+                            state = state,
+                            actions = actions,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+            // A bright rim along the top where light catches the glass, fading below.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .border(
+                        BorderStroke(
+                            1.5.dp,
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.22f))),
+                        ),
+                        shape,
+                    ),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = (signed().absoluteValue * 0.75f).coerceIn(0f, 1f) }
+                    .background(Color.Black.copy(alpha = 0.45f)),
+            )
+        }
+    }
+}
+
+private const val POLAROID_WIDTH_FRACTION = 0.82f
+private val POLAROID_PAD = 15.dp
+private val POLAROID_ROW = 48.dp
+/** The bottom margin's range: enough for the title, artist and the button row; no deeper than a real polaroid's. */
+private val POLAROID_MIN_MARGIN = 124.dp
+private val POLAROID_MAX_MARGIN = 140.dp
