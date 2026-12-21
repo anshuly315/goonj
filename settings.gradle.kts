@@ -64,6 +64,7 @@ include(
     ":listenTogether",
     ":loginSync",
     ":radio",
+    ":visualizer",
 )
 
 // core modules

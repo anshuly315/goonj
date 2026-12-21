@@ -46,6 +46,7 @@ android {
 dependencies {
 
     implementation(libs.core.ktx)
+    implementation(projects.visualizer)
     implementation(libs.appcompat)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

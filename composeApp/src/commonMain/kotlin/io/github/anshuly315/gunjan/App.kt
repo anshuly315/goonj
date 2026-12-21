@@ -1218,6 +1218,11 @@ fun App(
                 }
             }
         }
+        if (io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value) {
+            io.github.anshuly315.gunjan.expect.ui.VisualizerOverlay(
+                onClose = { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = false },
+            )
+        }
         }
     }
 }

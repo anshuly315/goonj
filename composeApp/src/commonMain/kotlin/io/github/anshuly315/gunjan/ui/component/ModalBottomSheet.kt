@@ -180,6 +180,7 @@ import io.github.anshuly315.gunjan.ui.icon.Sync
 import io.github.anshuly315.gunjan.ui.icon.SyncDisabled
 import io.github.anshuly315.gunjan.ui.icon.ThumbDownOutline
 import io.github.anshuly315.gunjan.ui.icon.Tune
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
 import io.github.anshuly315.gunjan.ui.icon.Update
 import io.github.anshuly315.gunjan.ui.navigation.destination.list.AlbumDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.list.ArtistDestination
@@ -1676,6 +1677,9 @@ fun NowPlayingBottomSheet(
                     add(LocalMenuRow(SimpIcons.Speed, speedText) { changePlaybackSpeedPitch = true })
                 }
                 if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { onOpenEffects() })
+                if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+                    add(LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true })
+                }
                 if (onChooseLyrics != null) add(LocalMenuRow(SimpIcons.Lyrics, chooseLyricsText) { onChooseLyrics() })
                 if (onAddLyrics != null) add(LocalMenuRow(SimpIcons.Edit, addLyricsText) { onAddLyrics() })
                 if (onEditLyrics != null) add(LocalMenuRow(SimpIcons.Edit, "Edit lyrics") { onEditLyrics() })
@@ -1713,6 +1717,11 @@ fun NowPlayingBottomSheet(
             listOfNotNull(
                 LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true },
                 onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { open() } },
+                if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+                    LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true }
+                } else {
+                    null
+                },
             )
         if (stationOpen) {
             io.github.anshuly315.gunjan.ui.screen.radio.StationMenuHost(
@@ -2095,6 +2104,16 @@ fun NowPlayingBottomSheet(
                         ) {
                             hideModalBottomSheet()
                             onOpenEffects()
+                        }
+                    }
+                    if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+                        ActionButton(
+                            icon = SimpIcons.GraphicEq,
+                            text = null,
+                            textString = "Visualizer",
+                        ) {
+                            hideModalBottomSheet()
+                            io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.open.value = true
                         }
                     }
                     if (isLocalFile && onEditLocalTags != null) {

@@ -95,6 +95,7 @@ kotlin {
             api(projects.media3)
             api(projects.media3Ui)
             implementation(projects.radio)
+            implementation(projects.visualizer)
 
             // Google Cast (gated: real SDK for full builds, no-op stub for FOSS builds)
             if (isFullBuild) {

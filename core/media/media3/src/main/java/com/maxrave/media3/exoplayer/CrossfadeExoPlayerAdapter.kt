@@ -728,6 +728,8 @@ internal class CrossfadeExoPlayerAdapter(
         val tone = com.maxrave.media3.audio.SoundTuningAudioProcessor { internalSoundTuning }
         val reverb = ConvolutionReverbAudioProcessor { internalAudioEffects }
         val eightD = EightDAudioProcessor(eightDOrbit)
+        // Last of all, so the visualiser sees exactly what is played (see VisualizerTapAudioProcessor).
+        val visualizerTap = com.maxrave.media3.audio.VisualizerTapAudioProcessor()
 
         val perPlayerRenderers =
             object : DefaultRenderersFactory(context) {
@@ -767,7 +769,7 @@ internal class CrossfadeExoPlayerAdapter(
                                 // duration even when playback speed or DJ tempo changes.
                                 // DefaultAudioSink builds its pipeline from getAudioProcessors()
                                 // (media3 1.11.1 DefaultAudioSink.java:759).
-                                private val processorsWithEightD = super.getAudioProcessors() + eightD
+                                private val processorsWithEightD = super.getAudioProcessors() + eightD + visualizerTap
 
                                 override fun getAudioProcessors(): Array<AudioProcessor> = processorsWithEightD
                             },
