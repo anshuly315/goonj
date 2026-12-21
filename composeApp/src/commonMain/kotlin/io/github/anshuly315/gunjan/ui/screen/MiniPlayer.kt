@@ -54,6 +54,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -585,7 +587,13 @@ fun MiniPlayer(
                     ) {
                         Crossfade(targetState = loading, label = "") {
                             if (it) {
-                                Box(modifier = Modifier.size(controlSize), contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(controlSize)
+                                            .clearAndSetSemantics { contentDescription = "Loading" },
+                                    contentAlignment = Alignment.Center,
+                                ) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(18.dp),
                                         color = playColor,

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -356,7 +357,8 @@ private fun LiquidGlassTab(
             .width(width)
             .fillMaxHeight()
             .clip(CapsuleShape)
-            .clickable(
+            .selectable(
+                selected = selected,
                 interactionSource = press,
                 indication = null,
                 role = Role.Tab,

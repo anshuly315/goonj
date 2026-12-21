@@ -9,6 +9,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.constraintlayout.compose.ChainStyle
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -255,8 +261,17 @@ actual fun LiquidGlassAppBottomNavigationBar(
     // The folded bar is one circle holding the selected tab; tapping it opens the bar again.
     val collapsedCircle: @Composable () -> Unit = {
         val selectedScreen = bottomNavScreens.find { it.ordinal == selectedIndex } ?: BottomNavScreen.Local
+        val circleLabel = stringResource(selectedScreen.title) + ", show tabs"
         Box(
-            modifier = Modifier.fillMaxSize().clickable(enabled = !isExpanded) { isExpanded = true },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clickable(enabled = !isExpanded, onClickLabel = "Show tabs", role = Role.Button) { isExpanded = true }
+                    .clearAndSetSemantics {
+                        contentDescription = circleLabel
+                        role = Role.Button
+                        if (!isExpanded) onClick(label = "Show tabs") { isExpanded = true; true }
+                    },
             contentAlignment = Alignment.Center,
         ) {
             // The folded circle is the selected tab, so it wears that tab's own colour.
