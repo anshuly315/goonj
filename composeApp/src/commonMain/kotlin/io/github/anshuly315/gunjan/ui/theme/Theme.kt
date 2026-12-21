@@ -234,7 +234,8 @@ fun AppTheme(
                 LocalForcedDarkColorScheme provides forcedDarkScheme,
                 LocalLiquidGlassEnabled provides liquidGlassEnabled,
                 LocalPageGradient provides pageGradient,
-                LocalPageGlows provides (background != AppBackground.FLAT),
+                // AMOLED promises pure black pages, so the colour glows go with it, as on Flat.
+                LocalPageGlows provides (background != AppBackground.FLAT && !(amoled && isDark)),
                 LocalAppFont provides font,
                 LocalAmoled provides (amoled && isDark),
                 content = content,

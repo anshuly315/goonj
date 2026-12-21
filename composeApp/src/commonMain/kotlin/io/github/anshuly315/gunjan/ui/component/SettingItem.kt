@@ -322,6 +322,12 @@ fun SettingGroup(
     val inScope = chosen == null || chosen == scope
     if (!inScope) return
     val hide = searching && !groupSearch.titleMatches && groupSearch.matched.isEmpty()
+    // Groups sit in sections, joined like the rows of one list: big corners on the outside of a
+    // section, small ones where two groups meet. A search or a scope chip breaks the sections up,
+    // so then every group stands alone and no headings show.
+    val filtering = searching || chosen != null
+    val placed = remember(title, filtering) { if (filtering) null else settingSectionPlace(title) }
+    val spot = placed?.second ?: SectionSpot.Alone
     Column(
         modifier
             .fillMaxWidth()
@@ -332,22 +338,23 @@ fun SettingGroup(
                         layout(0, 0) {}
                     }
                 } else {
-                    // Tiles sit close together, as a list of places to go; an open group gets its
-                    // breathing room from the gap under its card instead.
-                    Modifier.padding(top = 4.dp)
+                    Modifier
                 },
             ),
     ) {
         // Each group opens from a tile in the tabs' style: a lit disc in the group's own colour,
         // its name, and a chevron that turns as it opens.
+        if (!hide && placed != null && (spot == SectionSpot.First || spot == SectionSpot.Alone)) {
+            SettingSectionHeading(placed.first)
+        }
         val (groupIcon, groupTint) = settingGroupLook(title)
         val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 90f else 0f, label = "groupChevron")
         val dark = LocalIsDarkTheme.current
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp)
-                .clip(RoundedCornerShape(22.dp))
+                .padding(bottom = if (open) 8.dp else 2.dp)
+                .clip(sectionShape(spot, open))
                 .background(
                     androidx.compose.ui.graphics.Brush.horizontalGradient(
                         listOf(groupTint.copy(alpha = SoftTint.wash(dark)), MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)),
@@ -357,7 +364,7 @@ fun SettingGroup(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         listOf(Color.White.copy(alpha = if (dark) 0.14f else 0.6f), Color.White.copy(alpha = if (dark) 0.04f else 0.2f)),
                     ),
-                    RoundedCornerShape(22.dp),
+                    sectionShape(spot, open),
                 ).clickable(enabled = !searching && collapsible) { expanded = !expanded }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -408,6 +415,77 @@ fun SettingGroup(
                 }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+        }
+    }
+}
+
+internal enum class SectionSpot { Alone, First, Middle, Last }
+
+private class SettingSection(val name: String, val caption: String?, val members: List<String>)
+
+// The order here is the order on the page. A group missing on this platform or build is left out
+// before positions are worked out, so the section still has a first and a last.
+private val SettingSections =
+    listOf(
+        SettingSection("Look and feel", null, listOf("appearance", "now playing")),
+        SettingSection("Your music", null, listOf("local music", "radio")),
+        SettingSection("Listening", null, listOf("playback", "sound", "equalizer & effects", "lyrics")),
+        SettingSection("YouTube", null, listOf("youtube", "streaming quality & downloads")),
+        SettingSection("Your data", null, listOf("listening history", "storage", "backup & restore")),
+        SettingSection("Advanced", "Connected services and tools for tinkerers", listOf("last.fm", "sponsorblock", "ai", "network", "developer")),
+        SettingSection("", null, listOf("about")),
+    )
+
+private fun settingGroupPresent(key: String): Boolean =
+    when (key) {
+        "local music", "storage" -> getPlatform() == Platform.Android
+        "last.fm" -> org.simpmusic.lastfm.isLastfmAvailable()
+        else -> true
+    }
+
+private fun settingSectionPlace(title: String): Pair<SettingSection, SectionSpot>? {
+    val key = title.trim().lowercase()
+    for (section in SettingSections) {
+        val here = section.members.filter(::settingGroupPresent)
+        val i = here.indexOf(key)
+        if (i < 0) continue
+        val spot =
+            when {
+                here.size == 1 -> SectionSpot.Alone
+                i == 0 -> SectionSpot.First
+                i == here.lastIndex -> SectionSpot.Last
+                else -> SectionSpot.Middle
+            }
+        return section to spot
+    }
+    return null
+}
+
+private val SectionOuter = 22.dp
+private val SectionInner = 6.dp
+
+/** Big corners on a section's outside edge, small ones where two groups meet. An open group's
+ *  tile keeps small bottom corners: its own card follows straight under it. */
+private fun sectionShape(spot: SectionSpot, open: Boolean): RoundedCornerShape {
+    val top = if (spot == SectionSpot.Alone || spot == SectionSpot.First) SectionOuter else SectionInner
+    val bottom = if (!open && (spot == SectionSpot.Alone || spot == SectionSpot.Last)) SectionOuter else SectionInner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+@Composable
+private fun SettingSectionHeading(section: SettingSection) {
+    if (section.name.isEmpty()) {
+        androidx.compose.foundation.layout.Spacer(Modifier.height(22.dp))
+        return
+    }
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)) {
+        Text(
+            section.name.uppercase(),
+            style = typo().labelMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (section.caption != null) {
+            Text(section.caption, style = typo().bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
         }
     }
 }

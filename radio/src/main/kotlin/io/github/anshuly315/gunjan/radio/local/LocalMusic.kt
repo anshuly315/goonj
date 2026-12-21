@@ -56,7 +56,11 @@ data class LocalSong(
             return if (kbps > 0 && kind != "FLAC" && kind != "WAV" && kind != "ALAC") "$kind $kbps" else kind
         }
 
-    val albumArt: String get() = "content://media/external/audio/albumart/$albumId"
+    /** The phone's own album-art slot for this song's album; empty when no file in it has a cover. */
+    val contentArt: String get() = "content://media/external/audio/albumart/$albumId"
+
+    /** What every screen shows: a cover found online for an album without one, else the phone's own. */
+    val albumArt: String get() = LocalArtwork.override(albumId) ?: contentArt
     val trackId: String get() = RadioStreams.PREFIX + "local-" + id
 }
 

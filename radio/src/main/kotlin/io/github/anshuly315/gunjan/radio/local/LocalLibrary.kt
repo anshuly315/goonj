@@ -18,6 +18,10 @@ data class LocalPlaylist(
 /** Favourites and playlists for the Local tab. Small, so one JSON blob in preferences is enough. */
 class LocalLibrary private constructor(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("local_library", Context.MODE_PRIVATE)
+    init {
+        LocalArtwork.init(context)
+    }
+
     private val _favourites = MutableStateFlow(readFavourites())
     private val _playlists = MutableStateFlow(readPlaylists())
 

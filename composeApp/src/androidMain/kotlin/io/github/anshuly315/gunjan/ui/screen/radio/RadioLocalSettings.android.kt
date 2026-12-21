@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import io.github.anshuly315.gunjan.ui.component.SettingGroup
 import io.github.anshuly315.gunjan.ui.component.SettingItem
 import io.github.anshuly315.gunjan.ui.component.SettingsScope
@@ -59,6 +60,7 @@ actual fun RadioLocalSettingsGroup() {
                 toast("All music folders shown")
             },
         )
+        AlbumCoversItem()
         SettingItem(
             title = "Reset play counts",
             subtitle = "Clear the counts behind Most played, Recently played and the smart mixes",
@@ -91,6 +93,70 @@ actual fun RadioLocalSettingsGroup() {
             title = "Reset list layouts",
             subtitle = "Stations, songs, albums, artists and playlists back to their default views",
             onClick = { store.resetLayouts(); toast("Layouts reset. Reopen the tab to see it.") },
+        )
+    }
+}
+
+/**
+ * Albums with no cover: how many, and a tap to look them up online. Nothing is sent until tapped,
+ * and only album and artist names go out. Covers found are kept in the app; files are not changed.
+ */
+@Composable
+private fun AlbumCoversItem() {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var missing by remember { mutableStateOf<List<io.github.anshuly315.gunjan.radio.local.LocalArtwork.Missing>?>(null) }
+    var progress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var foundOnline by remember { mutableStateOf(io.github.anshuly315.gunjan.radio.local.LocalArtwork.foundCount) }
+    var checkTick by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(checkTick) {
+        missing = null
+        val songs = runCatching { io.github.anshuly315.gunjan.radio.local.LocalMusic.scan(context) }.getOrDefault(emptyList())
+        missing = io.github.anshuly315.gunjan.radio.local.LocalArtwork.findMissing(context, songs)
+        foundOnline = io.github.anshuly315.gunjan.radio.local.LocalArtwork.foundCount
+    }
+    val m = missing
+    val p = progress
+    SettingItem(
+        title = "Album covers",
+        subtitle =
+            when {
+                p != null -> "Looking up ${p.first + 1} of ${p.second}…"
+                m == null -> "Checking your albums…"
+                m.isEmpty() -> "Every album has a cover"
+                else -> {
+                    val songs = m.sumOf { it.songs }
+                    "${m.size} album${if (m.size == 1) "" else "s"} ($songs song${if (songs == 1) "" else "s"}) have no cover. Tap to look them up on MusicBrainz; only album and artist names are sent."
+                }
+            },
+        isEnable = p == null && !m.isNullOrEmpty(),
+        onClick = {
+            val list = m ?: return@SettingItem
+            scope.launch {
+                val r = io.github.anshuly315.gunjan.radio.local.LocalArtwork.lookUp(context, list) { done, total -> progress = done to total }
+                progress = null
+                val message =
+                    when {
+                        r.found > 0 && r.unanswered > 0 -> "Found ${r.found} cover${if (r.found == 1) "" else "s"}. MusicBrainz was busy for ${r.unanswered}; try again later for those."
+                        r.found > 0 -> "Found ${r.found} cover${if (r.found == 1) "" else "s"}"
+                        r.unanswered > 0 -> "MusicBrainz is busy or out of reach. Try again in a few minutes."
+                        else -> "No covers found for these albums"
+                    }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                checkTick++
+            }
+        },
+    )
+    if (foundOnline > 0) {
+        SettingItem(
+            title = "Covers found online",
+            subtitle = "$foundOnline album${if (foundOnline == 1) " uses" else "s use"} a cover from the Cover Art Archive. Tap to remove them.",
+            onClick = {
+                io.github.anshuly315.gunjan.radio.local.LocalArtwork.clear(context)
+                foundOnline = 0
+                Toast.makeText(context, "Online covers removed", Toast.LENGTH_SHORT).show()
+                checkTick++
+            },
         )
     }
 }

@@ -215,7 +215,7 @@ fun QuickSettingsSheet(
                     accent = accent,
                     modifier = Modifier.weight(1f),
                 ) { if (sleep.timeRemaining > 0) shared.stopSleepTimer() else showSleep = true }
-                QuickTile(SimpIcons.Tune, "Equaliser", "Bands and presets", lit = false, accent = accent, modifier = Modifier.weight(1f)) { settings("Equalizer") }
+                QuickTile(SimpIcons.Tune, "Equalizer", "Bands and presets", lit = false, accent = accent, modifier = Modifier.weight(1f)) { settings("Equalizer") }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

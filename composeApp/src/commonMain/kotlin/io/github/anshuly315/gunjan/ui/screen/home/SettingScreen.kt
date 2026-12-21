@@ -746,6 +746,32 @@ fun SettingScreen(
                 }
                 SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
                 SettingGroup(title = "Appearance") {
+                    // One tap for a whole look; the rows below still change each part on its own.
+                    run {
+                        val presetLook by remember { sharedViewModel.getAppLook() }
+                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN)
+                        val presetBackground by remember { sharedViewModel.getAppBackground() }
+                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppBackground.PLAIN)
+                        io.github.anshuly315.gunjan.ui.component.LookPresetsRow(
+                            current =
+                                io.github.anshuly315.gunjan.ui.component.LookPreset.entries.firstOrNull {
+                                    it.matches(presetLook, presetBackground, enableLiquidGlass, nowPlayingStyle)
+                                },
+                            onApply = { preset ->
+                                sharedViewModel.setAppLook(preset.look)
+                                sharedViewModel.setAppBackground(preset.background)
+                                viewModel.setEnableLiquidGlass(preset.glass)
+                                if (preset.glass) sharedViewModel.setGlassLook(preset.glassLook)
+                                sharedViewModel.setNowPlayingStyle(preset.player)
+                                // Pure black only shows on the dark theme.
+                                if (preset == io.github.anshuly315.gunjan.ui.component.LookPreset.AMOLED &&
+                                    themeMode == DataStoreManager.THEME_MODE_LIGHT
+                                ) {
+                                    sharedViewModel.setThemeMode(DataStoreManager.THEME_MODE_DARK)
+                                }
+                            },
+                        )
+                    }
                     SettingItem(
                         title = stringResource(Res.string.language),
                         subtitle = SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US"),
@@ -2352,70 +2378,6 @@ fun SettingScreen(
                 )
             }
         }
-        item(key = "about_us") {
-            SettingGroup(title = "About") {
-                SettingItem(
-                    title = stringResource(Res.string.version),
-                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
-                    onClick = {
-                        navController.navigate(CreditDestination)
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.auto_check_for_update),
-                    subtitle = stringResource(Res.string.auto_check_for_update_description),
-                    switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
-                )
-                SettingItem(
-                    title = stringResource(Res.string.check_for_update),
-                    subtitle = checkForUpdateSubtitle,
-                    onClick = {
-                        sharedViewModel.checkForUpdate()
-                    },
-                )
-                // Gunjan's own links; the projects it is built from keep their credit here and in
-                // the Version page's credits.
-                SettingItem(
-                    title = "Source code",
-                    subtitle = "github.com/anshuly315/gunjan · GPL-3.0",
-                    onClick = {
-                        uriHandler.openUri("https://github.com/anshuly315/gunjan")
-                    },
-                )
-                SettingItem(
-                    title = "Built on",
-                    subtitle = "SimpMusic by maxrave-dev, with parts of erhu and Zenith",
-                    onClick = {
-                        uriHandler.openUri("https://github.com/maxrave-dev/SimpMusic")
-                    },
-                )
-                SettingItem(
-                    title = stringResource(Res.string.third_party_libraries),
-                    subtitle = stringResource(Res.string.description_and_licenses),
-                    onClick = {
-                        showThirdPartyLibraries = true
-                    },
-                )
-            }
-        }
-        // Everything past here is for connected services and tools most people never open. They
-        // stay one tap away, under their own heading, instead of mixed in with the everyday settings.
-        // A heading over groups, not a setting: a search shows only what matched.
-        if (io.github.anshuly315.gunjan.ui.component.SettingsSearch.query.isBlank()) item(key = "advanced_heading") {
-            Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 28.dp, bottom = 6.dp)) {
-                Text(
-                    "Advanced",
-                    style = typo().titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    "Connected services and tools for tinkerers",
-                    style = typo().bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
         // Hidden entirely when the build carries no Last.fm credentials — a FOSS build, or a full
         // build whose local.properties has no key.
         if (viewModel.lastfmAvailable) {
@@ -2889,6 +2851,52 @@ fun SettingScreen(
                     subtitle = stringResource(Res.string.app_log_description),
                     onClick = {
                         navController.navigate(AppLogDestination)
+                    },
+                )
+            }
+        }
+        item(key = "about_us") {
+            SettingGroup(title = "About") {
+                SettingItem(
+                    title = stringResource(Res.string.version),
+                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
+                    onClick = {
+                        navController.navigate(CreditDestination)
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.auto_check_for_update),
+                    subtitle = stringResource(Res.string.auto_check_for_update_description),
+                    switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
+                )
+                SettingItem(
+                    title = stringResource(Res.string.check_for_update),
+                    subtitle = checkForUpdateSubtitle,
+                    onClick = {
+                        sharedViewModel.checkForUpdate()
+                    },
+                )
+                // Gunjan's own links; the projects it is built from keep their credit here and in
+                // the Version page's credits.
+                SettingItem(
+                    title = "Source code",
+                    subtitle = "github.com/anshuly315/gunjan · GPL-3.0",
+                    onClick = {
+                        uriHandler.openUri("https://github.com/anshuly315/gunjan")
+                    },
+                )
+                SettingItem(
+                    title = "Built on",
+                    subtitle = "SimpMusic by maxrave-dev, with parts of erhu and Zenith",
+                    onClick = {
+                        uriHandler.openUri("https://github.com/maxrave-dev/SimpMusic")
+                    },
+                )
+                SettingItem(
+                    title = stringResource(Res.string.third_party_libraries),
+                    subtitle = stringResource(Res.string.description_and_licenses),
+                    onClick = {
+                        showThirdPartyLibraries = true
                     },
                 )
             }

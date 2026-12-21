@@ -448,7 +448,8 @@ internal fun LocalHome(
             if (creating) NameDialog("New playlist", "", "Create", { creating = false }) { n -> val p = library.createPlaylist(n); creating = false; go(LPage.Playlist(p.id)) }
             Column(Modifier.fillMaxSize()) {
                 PageHeader("Playlists", ::back) {
-                    Text("+ New", color = Mint, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { creating = true }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    // The empty state carries its own Create button; one way to do it at a time.
+                    if (playlists.isNotEmpty()) Text("+ New", color = Mint, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { creating = true }.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
                 if (playlists.isEmpty()) {
                     EmptyState(
@@ -820,7 +821,8 @@ private fun SongListPage(
                 menu(menuOpen) { menuOpen = false }
             }
         }
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // An empty page says so once, in its empty state; a "0 songs" line above it repeats it.
+        if (songs.isNotEmpty() || mixKey != null || art != null) Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (mixKey != null) {
                 MixArtwork(key = mixKey, title = title, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)))
                 Spacer(Modifier.width(14.dp))
