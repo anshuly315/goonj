@@ -10,6 +10,20 @@ interface AutoEqRepository {
         limit: Int = 60,
     ): List<AutoEqEntryEntity>
 
+    /**
+     * Cached profiles matching [query], from [source] only and of [form] only ("in-ear",
+     * "over-ear", "earbud") when those are given.
+     */
+    suspend fun filter(
+        query: String,
+        source: String?,
+        form: String?,
+        limit: Int = 10_000,
+    ): List<AutoEqEntryEntity>
+
+    /** Each measurement source with how many profiles it has, largest first. */
+    suspend fun sources(): List<com.maxrave.domain.data.entities.AutoEqSourceCount>
+
     /** How many profiles are cached. Zero means the index has never been downloaded. */
     suspend fun cachedCount(): Int
 

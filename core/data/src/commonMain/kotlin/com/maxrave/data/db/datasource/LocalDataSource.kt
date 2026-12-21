@@ -840,6 +840,15 @@ internal class LocalDataSource(
             databaseDao.searchAutoEqEntries(query.escapeForLike(), limit)
         }
 
+    suspend fun filterAutoEqEntries(
+        query: String,
+        source: String?,
+        form: String?,
+        limit: Int,
+    ): List<AutoEqEntryEntity> = databaseDao.filterAutoEqEntries(query.escapeForLike(), source, form, limit)
+
+    suspend fun getAutoEqSourceCounts() = databaseDao.getAutoEqSourceCounts()
+
     suspend fun getAutoEqCurve(path: String): AutoEqCurveEntity? = databaseDao.getAutoEqCurve(path)
 
     suspend fun insertAutoEqCurve(curve: AutoEqCurveEntity) = databaseDao.insertAutoEqCurve(curve)

@@ -2,6 +2,7 @@ package io.github.anshuly315.gunjan.viewModel
 
 import androidx.lifecycle.viewModelScope
 import com.maxrave.domain.data.entities.AutoEqEntryEntity
+import com.maxrave.domain.data.entities.AutoEqSourceCount
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.AutoEqRepository
 import io.github.anshuly315.gunjan.viewModel.base.BaseViewModel
@@ -9,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** What the picker is doing, so it can say so instead of looking empty. */
@@ -36,6 +38,21 @@ class AutoEqViewModel(
     private val _results = MutableStateFlow<List<AutoEqEntryEntity>>(emptyList())
     val results: StateFlow<List<AutoEqEntryEntity>> = _results
 
+    /** Headphone form filter: "in-ear", "over-ear", "earbud", or null for all. */
+    private val _form = MutableStateFlow<String?>(null)
+    val form: StateFlow<String?> = _form
+
+    /** Measurement source filter, or null for every source. */
+    private val _source = MutableStateFlow<String?>(null)
+    val source: StateFlow<String?> = _source
+
+    /** Only profiles whose curve is already on disk, so they work with no connection. */
+    private val _savedOnly = MutableStateFlow(false)
+    val savedOnly: StateFlow<Boolean> = _savedOnly
+
+    private val _sources = MutableStateFlow<List<AutoEqSourceCount>>(emptyList())
+    val sources: StateFlow<List<AutoEqSourceCount>> = _sources
+
     private val _status = MutableStateFlow(AutoEqStatus.READY)
     val status: StateFlow<AutoEqStatus> = _status
 
@@ -47,15 +64,42 @@ class AutoEqViewModel(
         viewModelScope.launch {
             // collectLatest cancels the pending delay on the next keystroke, which is the whole of
             // what debounce would do here — without depending on a preview flow operator.
-            _query.collectLatest { term ->
-                delay(SEARCH_DEBOUNCE_MS)
-                _results.emit(autoEqRepository.search(term))
-            }
+            combine(_query, _form, _source, _savedOnly) { q, f, src, saved -> Filters(q, f, src, saved) }
+                .collectLatest { filters ->
+                    delay(SEARCH_DEBOUNCE_MS)
+                    _results.emit(load(filters))
+                }
         }
     }
 
     fun onQueryChange(value: String) {
         _query.value = value
+    }
+
+    fun onFormChange(value: String?) {
+        _form.value = value
+    }
+
+    fun onSourceChange(value: String?) {
+        _source.value = value
+    }
+
+    fun onSavedOnlyChange(value: Boolean) {
+        _savedOnly.value = value
+    }
+
+    private data class Filters(
+        val query: String,
+        val form: String?,
+        val source: String?,
+        val savedOnly: Boolean,
+    )
+
+    private fun currentFilters() = Filters(_query.value, _form.value, _source.value, _savedOnly.value)
+
+    private suspend fun load(filters: Filters): List<AutoEqEntryEntity> {
+        val rows = autoEqRepository.filter(filters.query, filters.source, filters.form)
+        return if (filters.savedOnly) rows.filter { it.path in _cachedPaths.value } else rows
     }
 
     /**
@@ -70,10 +114,16 @@ class AutoEqViewModel(
             _cachedPaths.value = autoEqRepository.cachedCurvePaths()
             val cached = autoEqRepository.cachedCount()
             _status.value = if (cached == 0) AutoEqStatus.DOWNLOADING else AutoEqStatus.READY
-            if (cached > 0) _results.emit(autoEqRepository.search(_query.value))
+            if (cached > 0) {
+                _sources.value = autoEqRepository.sources()
+                _results.emit(load(currentFilters()))
+            }
 
             val changed = autoEqRepository.refreshIndex()
-            if (changed) _results.emit(autoEqRepository.search(_query.value))
+            if (changed || cached == 0) {
+                _sources.value = autoEqRepository.sources()
+                _results.emit(load(currentFilters()))
+            }
             _status.value =
                 if (autoEqRepository.cachedCount() == 0) AutoEqStatus.UNAVAILABLE else AutoEqStatus.READY
         }

@@ -65,3 +65,9 @@ data class AutoEqCurveEntity(
     val bandsDb: String,
     val preampDb: Float,
 )
+
+/** How many profiles one measurement source contributed, for the picker's source filter. */
+data class AutoEqSourceCount(
+    val source: String,
+    val count: Int,
+)

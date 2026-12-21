@@ -30,6 +30,21 @@ internal class AutoEqRepositoryImpl(
             localDataSource.searchAutoEqEntries(query.trim(), limit)
         }
 
+    override suspend fun filter(
+        query: String,
+        source: String?,
+        form: String?,
+        limit: Int,
+    ): List<AutoEqEntryEntity> =
+        withContext(Dispatchers.IO) {
+            localDataSource.filterAutoEqEntries(query.trim(), source, form, limit)
+        }
+
+    override suspend fun sources() =
+        withContext(Dispatchers.IO) {
+            localDataSource.getAutoEqSourceCounts()
+        }
+
     override suspend fun cachedCount(): Int =
         withContext(Dispatchers.IO) {
             localDataSource.getAutoEqEntryCount()

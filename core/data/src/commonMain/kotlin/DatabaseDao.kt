@@ -1631,6 +1631,29 @@ interface DatabaseDao {
         limit: Int,
     ): List<AutoEqEntryEntity>
 
+    /**
+     * Name search narrowed by source and by headphone form.
+     *
+     * [form] is matched against the stored path, whose rig folder ends in the form —
+     * `GRAS%20RA0045%20in-ear/` or plain `over-ear/` — so `"in-ear/"` cannot match `"over-ear/"`.
+     * A null [source] or [form] leaves that filter off.
+     */
+    @Query(
+        "SELECT * FROM autoeq_entry WHERE name LIKE '%' || :query || '%' ESCAPE '\\' " +
+            "AND (:source IS NULL OR source = :source) " +
+            "AND (:form IS NULL OR path LIKE '%' || :form || '/%') " +
+            "ORDER BY name COLLATE NOCASE LIMIT :limit",
+    )
+    suspend fun filterAutoEqEntries(
+        query: String,
+        source: String?,
+        form: String?,
+        limit: Int,
+    ): List<AutoEqEntryEntity>
+
+    @Query("SELECT source, COUNT(*) AS count FROM autoeq_entry GROUP BY source ORDER BY count DESC")
+    suspend fun getAutoEqSourceCounts(): List<com.maxrave.domain.data.entities.AutoEqSourceCount>
+
     @Query("SELECT * FROM autoeq_curve WHERE path = :path")
     suspend fun getAutoEqCurve(path: String): AutoEqCurveEntity?
 
