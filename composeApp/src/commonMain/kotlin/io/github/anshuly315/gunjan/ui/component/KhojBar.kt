@@ -254,7 +254,7 @@ private fun QuickTile(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp)
     val onLit = if (accent.luminance() > 0.5f) Color(0xFF1A1206) else Color.White
     val fg = if (lit) onLit else MaterialTheme.colorScheme.onSurface
     Column(
@@ -285,7 +285,7 @@ private fun QuickRow(
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp)).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))

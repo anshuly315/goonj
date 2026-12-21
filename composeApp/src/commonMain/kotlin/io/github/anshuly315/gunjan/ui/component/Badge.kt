@@ -45,7 +45,7 @@ fun AIBadge() {
         modifier = Modifier.height(24.dp)
             .padding(3.dp)
             .wrapContentWidth()
-            .clip(RoundedCornerShape(2.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(2.dp))
             .background(Color.LightGray),
         contentAlignment = Alignment.Center,
     ) {

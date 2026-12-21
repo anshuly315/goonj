@@ -200,8 +200,8 @@ fun ListenTogetherSettingsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f), RoundedCornerShape(14.dp)),
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp))
+                                .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f), io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp)),
                         decorationBox = { inner ->
                             Box(
                                 modifier = Modifier.fillMaxSize().padding(horizontal = 15.dp),
@@ -296,7 +296,7 @@ fun ListenTogetherSettingsScreen(
             backdrop = backdrop,
             imageVector = SimpIcons.ArrowBackIosNew,
             tint = MaterialTheme.colorScheme.onSurface,
-            shape = RoundedCornerShape(24.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp),
             modifier =
                 Modifier
                     .align(Alignment.TopStart)
@@ -325,7 +325,7 @@ private fun ServerOption(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp))
                 .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.07f)) else Modifier)
                 .border(
                     1.dp,
@@ -336,7 +336,7 @@ private fun ServerOption(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.20f)
                     },
-                    RoundedCornerShape(16.dp),
+                    io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp),
                 ).clickable { onClick() }
                 .padding(15.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -401,7 +401,7 @@ private fun LtSwitch(checked: Boolean) {
         modifier =
             Modifier
                 .size(width = 44.dp, height = 26.dp)
-                .clip(RoundedCornerShape(13.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(13.dp))
                 .background(if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.26f)),
     ) {
         Box(
@@ -433,8 +433,8 @@ private fun SmallAction(
         modifier =
             Modifier
                 .height(30.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f), RoundedCornerShape(15.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(15.dp))
+                .border(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f), io.github.anshuly315.gunjan.ui.theme.appRounded(15.dp))
                 .clickable { onClick() }
                 .padding(horizontal = 13.dp),
         contentAlignment = Alignment.Center,

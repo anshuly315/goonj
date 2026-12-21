@@ -232,7 +232,7 @@ internal fun QuickRow(vararg items: QuickAction) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         items.forEach { a ->
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = a.onClick).padding(vertical = 6.dp),
+                Modifier.weight(1f).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)).clickable(onClick = a.onClick).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(48.dp).clip(CircleShape).background(Wash), Alignment.Center) {

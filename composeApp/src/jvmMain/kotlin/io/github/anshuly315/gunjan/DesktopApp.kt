@@ -451,7 +451,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                         .fillMaxSize()
                         .then(
                             if (!nativeTitleBar) {
-                                Modifier.clip(RoundedCornerShape(12.dp))
+                                Modifier.clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
                             } else {
                                 Modifier
                             },

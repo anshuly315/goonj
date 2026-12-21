@@ -122,7 +122,7 @@ fun HomeDiscoverSection(
                     Modifier
                         .fillMaxSize()
                         .then(hoverModifier)
-                        .maskClip(RoundedCornerShape(28.dp))
+                        .maskClip(io.github.anshuly315.gunjan.ui.theme.appRounded(28.dp))
                         .combinedClickable(
                             onClick = play,
                             onLongClick = { sheetTrack = song.toTrack() },

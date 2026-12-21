@@ -557,7 +557,7 @@ private fun Shelf(title: String, onMore: () -> Unit, content: LazyListScope.() -
 @OptIn(ExperimentalFoundationApi::class)
 private fun Tile(art: @Composable () -> Unit, title: String, subtitle: String, menu: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> }, onClick: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.width(146.dp).clip(RoundedCornerShape(18.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
+    Column(Modifier.width(146.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(18.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
         menu(open) { open = false }
         art()
         Spacer(Modifier.height(6.dp))
@@ -570,7 +570,7 @@ private fun Tile(art: @Composable () -> Unit, title: String, subtitle: String, m
 @OptIn(ExperimentalFoundationApi::class)
 private fun AlbumTile(a: LocalAlbum, modifier: Modifier, menu: @Composable (Boolean, () -> Unit) -> Unit, onClick: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
+    Column(modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(12.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
         menu(open) { open = false }
         LocalArt(a.songs.first(), Modifier.fillMaxWidth().aspectRatio(1f), 14.dp)
         Spacer(Modifier.height(6.dp))
@@ -584,7 +584,7 @@ private fun AlbumTile(a: LocalAlbum, modifier: Modifier, menu: @Composable (Bool
 private fun PlaylistTile(p: LocalPlaylist, songsOf: (LocalPlaylist) -> List<LocalSong>, modifier: Modifier, menu: @Composable (Boolean, () -> Unit) -> Unit, onClick: () -> Unit) {
     val songs = remember(p) { songsOf(p) }
     var open by remember { mutableStateOf(false) }
-    Column(modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
+    Column(modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(12.dp)).combinedClickable(onClick = onClick, onLongClick = { open = true })) {
         menu(open) { open = false }
         PlaylistArt(p, songs, Modifier.fillMaxWidth().aspectRatio(1f))
         Spacer(Modifier.height(6.dp))
@@ -598,21 +598,21 @@ private fun PlaylistTile(p: LocalPlaylist, songsOf: (LocalPlaylist) -> List<Loca
 private fun PlaylistArt(p: LocalPlaylist, songs: List<LocalSong>, modifier: Modifier) {
     val covers = songs.distinctBy { it.albumId }.take(4)
     if (covers.size >= 4) {
-        Column(modifier.clip(RoundedCornerShape(14.dp))) {
+        Column(modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp))) {
             Row(Modifier.weight(1f)) { LocalArt(covers[0], Modifier.weight(1f).fillMaxSize(), 0.dp); LocalArt(covers[1], Modifier.weight(1f).fillMaxSize(), 0.dp) }
             Row(Modifier.weight(1f)) { LocalArt(covers[2], Modifier.weight(1f).fillMaxSize(), 0.dp); LocalArt(covers[3], Modifier.weight(1f).fillMaxSize(), 0.dp) }
         }
     } else if (covers.isNotEmpty()) {
         LocalArt(covers[0], modifier, 14.dp)
     } else {
-        MixArtwork(key = "playlist:" + p.id, title = p.name, modifier = modifier.clip(RoundedCornerShape(14.dp)))
+        MixArtwork(key = "playlist:" + p.id, title = p.name, modifier = modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)))
     }
 }
 
 @Composable
 private fun NewTile(modifier: Modifier, onClick: () -> Unit) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Surface), Alignment.Center) { Text("+", color = Mint, fontSize = 36.sp) }
+    Column(modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(12.dp)).clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)).background(Surface), Alignment.Center) { Text("+", color = Mint, fontSize = 36.sp) }
         Spacer(Modifier.height(6.dp))
         Text("New playlist", color = Ink, fontSize = 13.sp)
     }
@@ -824,7 +824,7 @@ private fun SongListPage(
         // An empty page says so once, in its empty state; a "0 songs" line above it repeats it.
         if (songs.isNotEmpty() || mixKey != null || art != null) Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (mixKey != null) {
-                MixArtwork(key = mixKey, title = title, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)))
+                MixArtwork(key = mixKey, title = title, modifier = Modifier.size(96.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp)))
                 Spacer(Modifier.width(14.dp))
             } else if (art != null) { LocalArt(art, Modifier.size(72.dp), 14.dp); Spacer(Modifier.width(14.dp)) }
             Text(subtitle, color = Muted, fontSize = 13.sp)
@@ -1105,7 +1105,7 @@ private fun BoxScope.SelectionBar(
             .align(Alignment.BottomCenter)
             .padding(bottom = bottomPadding + 8.dp, start = 12.dp, end = 12.dp)
             .fillMaxWidth()
-            .glass(RoundedCornerShape(26.dp))
+            .glass(io.github.anshuly315.gunjan.radio.ui.appRounded(26.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1148,7 +1148,7 @@ private fun BoxScope.SelectionBar(
 private fun SelectionAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     val tint = if (enabled) Ink else Muted.copy(alpha = 0.5f)
     Column(
-        Modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
+        Modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))

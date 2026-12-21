@@ -211,3 +211,66 @@ object AppMotionScale : MotionDurationScale {
                 MotionSpeed.OFF -> 0f
             }
 }
+
+/**
+ * Settings → Appearance → Corners. Scales every fixed corner in the app (cards, tiles, sheets,
+ * Material's own shapes); pills and circles keep their shape, since those are half the height.
+ */
+enum class CornerStyle(
+    val key: String,
+    val label: String,
+    val scale: Float,
+) {
+    ROUND("ROUND", "Round · Goonj's own", 1f),
+    EXTRA("EXTRA", "Extra round · softer still", 1.35f),
+    SUBTLE("SUBTLE", "Subtle · gently rounded", 0.55f),
+    SQUARE("SQUARE", "Square · nearly sharp", 0.2f),
+    ;
+
+    companion object {
+        const val STORE_KEY = "corner_style"
+
+        fun fromKey(key: String?): CornerStyle = entries.firstOrNull { it.key == key } ?: ROUND
+    }
+}
+
+/**
+ * The corner scale every [appRounded] corner is cut at. A snapshot state, so a corner drawn in
+ * composition redraws when it changes; [onScale] passes it on to the radio module's own copy.
+ */
+object AppCorners {
+    var scale by mutableFloatStateOf(1f)
+        private set
+
+    var onScale: ((Float) -> Unit)? = null
+
+    fun apply(style: CornerStyle) {
+        if (scale == style.scale) return
+        scale = style.scale
+        onScale?.invoke(style.scale)
+    }
+}
+
+/** A rounded corner of [size] at the chosen corner style. */
+fun appRounded(size: androidx.compose.ui.unit.Dp): androidx.compose.foundation.shape.RoundedCornerShape =
+    androidx.compose.foundation.shape.RoundedCornerShape(size * AppCorners.scale)
+
+/**
+ * Settings → Appearance → Layout. Compact draws everything about 10% smaller while text keeps its
+ * size, so more fits on each screen; it works like a smaller display size that leaves text alone.
+ */
+enum class LayoutDensity(
+    val key: String,
+    val label: String,
+    val factor: Float,
+) {
+    COMFORTABLE("COMFORTABLE", "Comfortable", 1f),
+    COMPACT("COMPACT", "Compact · more on each screen, same text size", 0.9f),
+    ;
+
+    companion object {
+        const val STORE_KEY = "layout_density"
+
+        fun fromKey(key: String?): LayoutDensity = entries.firstOrNull { it.key == key } ?: COMFORTABLE
+    }
+}

@@ -178,7 +178,7 @@ fun PodcastScreen(
                                         Modifier
                                             .fillMaxWidth()
                                             .height(260.dp)
-                                            .clip(RoundedCornerShape(8.dp))
+                                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                                             .angledGradientBackground(gradientColors, 25f),
                                 )
                                 Box(

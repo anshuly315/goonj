@@ -102,7 +102,7 @@ private fun ShareTasteCard(
             modifier
                 .fillMaxWidth()
                 .widthIn(max = ShareLyricsCardMaxWidth)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp))
                 .background(Brush.verticalGradient(listOf(background, lerp(background, Color.Black, 0.28f))))
                 .padding(24.dp),
     ) {

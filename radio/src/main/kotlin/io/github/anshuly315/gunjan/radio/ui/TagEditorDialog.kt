@@ -126,14 +126,14 @@ fun LocalTagEditorDialog(
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(suggestions) { s ->
                             Column(
-                                Modifier.width(120.dp).clip(RoundedCornerShape(8.dp)).clickable {
+                                Modifier.width(120.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(8.dp)).clickable {
                                     title = s.title; artist = s.artist; album = s.album
                                     if (s.genre.isNotBlank()) genre = s.genre
                                     if (s.year.isNotBlank()) year = s.year
                                     artUrl = s.artwork
                                 },
                             ) {
-                                AsyncImage(s.artwork.replace("1200x1200bb", "300x300bb"), null, Modifier.size(120.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                                AsyncImage(s.artwork.replace("1200x1200bb", "300x300bb"), null, Modifier.size(120.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(8.dp)), contentScale = ContentScale.Crop)
                                 Text(s.title, maxLines = 1, style = MaterialTheme.typography.labelLarge)
                                 Text(s.artist, maxLines = 1, style = MaterialTheme.typography.labelSmall)
                             }
@@ -142,7 +142,7 @@ fun LocalTagEditorDialog(
                 }
                 if (artUrl != null) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AsyncImage(artUrl!!.replace("1200x1200bb", "300x300bb"), null, Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop)
+                        AsyncImage(artUrl!!.replace("1200x1200bb", "300x300bb"), null, Modifier.size(56.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(6.dp)), contentScale = ContentScale.Crop)
                         Text("This cover will be written into the file", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { artUrl = null }) { Text("Remove") }
                     }

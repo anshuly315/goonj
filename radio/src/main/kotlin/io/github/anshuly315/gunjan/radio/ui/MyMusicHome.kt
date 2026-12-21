@@ -72,7 +72,7 @@ internal fun MyMusicTitle(summary: String, trailing: @Composable () -> Unit) {
 /** The song played last, ready to start again: the first thing on the page, like Radio's now-playing card. */
 @Composable
 internal fun LastPlayedCard(song: LocalSong, onPlay: () -> Unit, onShuffleAll: () -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(28.dp)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(shape).clip(shape).clickable(onClick = onPlay).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -102,7 +102,7 @@ internal fun ArtistCircles(artists: List<LocalArtist>, onOpen: (LocalArtist) -> 
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         items(artists, key = { it.name }) { a ->
             Column(
-                Modifier.width(88.dp).clip(RoundedCornerShape(16.dp)).clickable { onOpen(a) }.semantics { contentDescription = a.name },
+                Modifier.width(88.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp)).clickable { onOpen(a) }.semantics { contentDescription = a.name },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 LocalArt(a.songs.first(), Modifier.size(84.dp).border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape), 42.dp)
@@ -118,7 +118,7 @@ internal fun ArtistCircles(artists: List<LocalArtist>, onOpen: (LocalArtist) -> 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MostPlayedCard(songs: List<Pair<LocalSong, Int>>, onPlay: (Int) -> Unit, onLong: (LocalSong) -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(24.dp)).padding(vertical = 6.dp)) {
         songs.forEachIndexed { i, (s, plays) ->
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { onPlay(i) }, onLongClick = { onLong(s) }).padding(horizontal = 14.dp, vertical = 9.dp),

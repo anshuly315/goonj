@@ -704,7 +704,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier =
                             Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                                 .clickable {
                                     doNotShowAgain = !doNotShowAgain
                                 }.fillMaxWidth(),
@@ -1362,7 +1362,7 @@ private fun HomeAccountButton(
                 Modifier
                     .widthIn(max = 280.dp)
                     .fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

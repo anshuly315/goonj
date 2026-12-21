@@ -135,7 +135,7 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Previous)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(34.dp),
             color = colorScheme.secondaryContainer,
             interactionSource = prevInteraction,
             modifier =
@@ -215,7 +215,7 @@ fun ExpressiveTransportRow(
                     onUIEvent(UIEvent.Next)
                 }
             },
-            shape = RoundedCornerShape(34.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(34.dp),
             color = colorScheme.secondaryContainer,
             interactionSource = nextInteraction,
             modifier =
@@ -260,7 +260,7 @@ private fun RowScope.ExpressiveToggleButton(
     val colorScheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(34.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(34.dp),
         color = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
         modifier =
             Modifier

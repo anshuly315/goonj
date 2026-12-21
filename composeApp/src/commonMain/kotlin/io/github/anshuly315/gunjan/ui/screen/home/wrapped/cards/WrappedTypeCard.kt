@@ -240,7 +240,7 @@ private fun RadarLegend(
             Box(
                 Modifier
                     .size(width = SWATCH_WIDTH, height = 2.5.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(2.dp))
                     .background(MaterialTheme.colorScheme.primary),
             )
             Text(text = "$year", style = legendStyle)

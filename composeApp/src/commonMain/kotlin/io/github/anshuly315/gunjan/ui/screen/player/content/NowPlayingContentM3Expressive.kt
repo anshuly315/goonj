@@ -412,7 +412,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     }
                     IconButton(
                         onClick = { actions.onShowMoreSheet() },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp),
                         colors =
                             IconButtonDefaults.iconButtonColors(
                                 containerColor = colorScheme.surfaceContainerHigh,
@@ -983,7 +983,7 @@ private fun ExpressiveConnectedGroup(
     val colorScheme = MaterialTheme.colorScheme
     val startCap = RoundedCornerShape(topStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp, bottomStart = 24.dp)
     val endCap = RoundedCornerShape(topStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 6.dp)
-    val middle = RoundedCornerShape(6.dp)
+    val middle = io.github.anshuly315.gunjan.ui.theme.appRounded(6.dp)
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,

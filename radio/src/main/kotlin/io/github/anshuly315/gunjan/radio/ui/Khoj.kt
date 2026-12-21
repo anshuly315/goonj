@@ -286,7 +286,7 @@ fun KhojScreen(
                 item { KhojLabel("Try describing a mood") }
                 items(Moods) { m ->
                     Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).card(RoundedCornerShape(16.dp))
+                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp)).card(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp))
                             .clickable { query = m; submitted = m }.padding(horizontal = 14.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -300,7 +300,7 @@ fun KhojScreen(
                     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Equalizer", "Sleep timer", "Theme", "Settings").forEach { s ->
                             Box(
-                                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp)).card(RoundedCornerShape(14.dp))
+                                Modifier.weight(1f).height(52.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)).card(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp))
                                     .clickable { host.openSettings(if (s == "Settings") null else s) },
                                 contentAlignment = Alignment.Center,
                             ) { Text(s, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
@@ -420,7 +420,7 @@ private fun SongRow(
 ) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // A note sits underneath, so a song with no cover is not a blank square.
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Wash), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(10.dp)).background(Wash), contentAlignment = Alignment.Center) {
             Text("♪", color = Muted, fontSize = 22.sp)
             AsyncImage(model = "content://media/external/audio/albumart/${s.albumId}", contentDescription = null, modifier = Modifier.fillMaxSize())
         }
@@ -448,7 +448,7 @@ private fun StationRow(
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Wash), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(10.dp)).background(Wash), contentAlignment = Alignment.Center) {
             if (s.favicon.isNotBlank()) {
                 AsyncImage(model = s.favicon, contentDescription = null, modifier = Modifier.fillMaxSize())
             } else {
@@ -486,7 +486,7 @@ private fun ArtRow(
     onClick: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(model = art, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Wash))
+        AsyncImage(model = art, contentDescription = null, modifier = Modifier.size(48.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(10.dp)).background(Wash))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -498,7 +498,7 @@ private fun ArtRow(
 /** Vybe's one-time setup: what it is, the download, its progress, and a retry if it failed. */
 @Composable
 private fun VybeSetupCard(status: VybeStatus, onDownload: () -> Unit, onCancel: () -> Unit) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(20.dp)
     val tint = Color(0xFFFF9A6B)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)

@@ -836,7 +836,7 @@ fun NowPlayingScreenContent(
                                     with(density) { windowSize.width.toDp() },
                                     with(density) { windowSize.height.toDp() },
                                 ).then(
-                                    if (windowIsRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier,
+                                    if (windowIsRounded) Modifier.clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp)) else Modifier,
                                 ),
                     ) {
                         FullscreenLyricsContent(

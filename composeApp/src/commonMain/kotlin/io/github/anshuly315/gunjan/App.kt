@@ -540,7 +540,12 @@ fun App(
         .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.GlassLook.LIQUID)
     val motionSpeed by remember(viewModel) { viewModel.getMotionSpeed() }
         .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.MotionSpeed.SYSTEM)
+    val cornerStyle by remember(viewModel) { viewModel.getCornerStyle() }
+        .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.CornerStyle.ROUND)
+    val layoutDensity by remember(viewModel) { viewModel.getLayoutDensity() }
+        .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.LayoutDensity.COMFORTABLE)
     androidx.compose.runtime.SideEffect {
+        io.github.anshuly315.gunjan.ui.theme.AppCorners.apply(cornerStyle)
         io.github.anshuly315.gunjan.ui.component.GlassTuning.look = glassLook
         io.github.anshuly315.gunjan.ui.component.GlassTuning.amoled =
             appBackground == io.github.anshuly315.gunjan.ui.theme.AppBackground.AMOLED ||
@@ -551,6 +556,7 @@ fun App(
         appLook = appLook,
         background = appBackground,
         font = appFont,
+        layoutDensity = layoutDensity,
         themeMode = themeMode,
         themeColorSource = themeColorSource,
         customThemeColor = parseThemeColorHex(customThemeColorHex),
@@ -817,7 +823,7 @@ fun App(
                                             if (isDesktopShell) {
                                                 Modifier
                                                     .padding(8.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
                                                     .background(desktopPanel)
                                             } else {
                                                 Modifier
@@ -915,7 +921,7 @@ fun App(
                                                     Modifier
                                                 },
                                             ).clip(
-                                                RoundedCornerShape(12.dp),
+                                                io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                                             ).then(
                                                 if (isDesktopShell) {
                                                     Modifier.background(desktopPanel)

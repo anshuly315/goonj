@@ -91,7 +91,7 @@ fun LookPresetsRow(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LookPreset.entries.forEach { preset ->
                 val on = preset == current
-                val shape = RoundedCornerShape(14.dp)
+                val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp)
                 Column(
                     Modifier
                         .weight(1f)
@@ -111,9 +111,9 @@ fun LookPresetsRow(
                         Modifier
                             .fillMaxWidth()
                             .height(40.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(9.dp))
                             .background(Brush.linearGradient(preset.swatch))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(9.dp)),
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), io.github.anshuly315.gunjan.ui.theme.appRounded(9.dp)),
                     )
                     Spacer(Modifier.height(6.dp))
                     // Shrinks to fit rather than clipping at a large system text size.

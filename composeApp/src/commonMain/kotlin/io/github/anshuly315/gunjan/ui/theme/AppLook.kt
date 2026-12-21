@@ -248,11 +248,30 @@ private val ZenithShapes =
         extraLarge = RoundedCornerShape(28.dp).continuous(),
     )
 
-internal fun AppLook.shapes(): Shapes =
-    when (this) {
-        AppLook.GUNJAN -> Shapes()
-        AppLook.ERHU -> ErhuShapes
-        AppLook.ZENITH -> ZenithShapes
+internal fun AppLook.shapes(scale: Float = 1f): Shapes =
+    if (scale == 1f) {
+        when (this) {
+            AppLook.GUNJAN -> Shapes()
+            AppLook.ERHU -> ErhuShapes
+            AppLook.ZENITH -> ZenithShapes
+        }
+    } else {
+        // The look's own corner sizes at the Corners setting's scale.
+        val sizes =
+            when (this) {
+                AppLook.GUNJAN -> listOf(4, 8, 12, 16, 28)
+                AppLook.ERHU -> listOf(8, 24, 16, 28, 28)
+                AppLook.ZENITH -> listOf(8, 12, 16, 20, 28)
+            }.map { RoundedCornerShape((it * scale).dp) }
+        val cut: (RoundedCornerShape) -> androidx.compose.foundation.shape.CornerBasedShape =
+            if (this == AppLook.ZENITH) { s -> s.continuous() } else { s -> s }
+        Shapes(
+            extraSmall = cut(sizes[0]),
+            small = cut(sizes[1]),
+            medium = cut(sizes[2]),
+            large = cut(sizes[3]),
+            extraLarge = cut(sizes[4]),
+        )
     }
 
 /**
@@ -262,7 +281,7 @@ internal fun AppLook.shapes(): Shapes =
 @Composable
 @ReadOnlyComposable
 fun lookCornerShape(radius: Dp): CornerBasedShape =
-    if (LocalAppLook.current == AppLook.ZENITH) RoundedCornerShape(radius).continuous() else RoundedCornerShape(radius)
+    appRounded(radius).let { if (LocalAppLook.current == AppLook.ZENITH) it.continuous() else it }
 
 /**
  * Letter spacing for text of [fontSize] in this look; [title] for the bold title styles.

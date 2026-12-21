@@ -172,7 +172,7 @@ fun ShimmerSearchItem() {
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp))
                 .background(LocalAppColors.current.shimmerBackground)
                 .shimmer()
         )
@@ -185,7 +185,7 @@ fun ShimmerSearchItem() {
                 modifier = Modifier
                     .width(200.dp)
                     .height(16.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp))
                     .background(LocalAppColors.current.shimmerBackground)
                     .shimmer()
             )
@@ -196,7 +196,7 @@ fun ShimmerSearchItem() {
                 modifier = Modifier
                     .width(150.dp)
                     .height(14.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp))
                     .background(LocalAppColors.current.shimmerBackground)
                     .shimmer()
             )
@@ -207,7 +207,7 @@ fun ShimmerSearchItem() {
                 modifier = Modifier
                     .width(80.dp)
                     .height(12.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp))
                     .background(LocalAppColors.current.shimmerBackground)
                     .shimmer()
             )

@@ -41,7 +41,7 @@ private val scrollBarStyle =
     ScrollbarStyle(
         minimalHeight = 8.dp,
         thickness = 4.dp,
-        shape = RoundedCornerShape(8.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
         hoverDurationMillis = 300,
         unhoverColor = Color.Gray.copy(alpha = 0.2f),
         hoverColor = Color.Gray.copy(alpha = 0.6f),

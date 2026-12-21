@@ -1147,7 +1147,7 @@ private fun TimedCommentBubble(comment: TimedComment) {
             overflow = TextOverflow.Ellipsis,
             modifier =
                 Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
         )
@@ -1207,7 +1207,7 @@ private fun compact(
 
 // Read off SoundCloud's own player (Mobbin, iOS 2024, and the owner's iOS captures), converted from
 // its 390pt-wide frame.
-private val CARD_SHAPE = RoundedCornerShape(20.dp)
+private val CARD_SHAPE = io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp)
 private val CARD_PADDING = 16.dp
 private const val LABELS_WIDTH_FRACTION = 0.78f
 private const val TITLE_MAX_LINES = 3

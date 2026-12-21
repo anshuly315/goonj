@@ -690,7 +690,7 @@ internal fun TileFlightOverlay(flight: TileFlight, badge: HeaderBadge?, hostPos:
     val k = anim.value
     fun lerpF(a: Float, b: Float) = a + (b - a) * k
     val d = androidx.compose.ui.platform.LocalDensity.current
-    val shape = RoundedCornerShape(22.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)
     val dark = LocalRadioTheme.current.dark
     val tint = badge.tint
     Box(
@@ -745,7 +745,7 @@ internal fun PageHeader(
         if (badge != null) {
             // A My Music section page: its tile's icon and colour on a small banner, the same card
             // for every section (Songs, Albums, Artists, Genres, Playlists, Favourites, Folders).
-            val shape = RoundedCornerShape(22.dp)
+            val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)
             Row(
                 Modifier.weight(1f).height(56.dp)
                     .onGloballyPositioned { badge.bounds = it.boundsInWindow() }
@@ -813,7 +813,7 @@ internal fun SearchBox(
     hint: String = "Search stations, countries, genres",
     onSearch: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().height(48.dp).glass(RoundedCornerShape(24.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(48.dp).glass(io.github.anshuly315.gunjan.radio.ui.appRounded(24.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("⌕", color = Muted, fontSize = 20.sp)
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
@@ -1065,7 +1065,7 @@ private fun RadioStats(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(Modifier.fillMaxWidth().card(RoundedCornerShape(22.dp)).padding(16.dp)) {
+            Row(Modifier.fillMaxWidth().card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(16.dp)) {
                 StatFact("Listened", if (total > 0) listenTime(total) else "—", Modifier.weight(1f))
                 StatFact("Stations", all.count { it.value.seconds >= 60 }.toString(), Modifier.weight(1f))
                 StatFact("Plays", all.values.sumOf { it.plays }.toString(), Modifier.weight(1f))
@@ -1080,7 +1080,7 @@ private fun RadioStats(
             items(top.size) { i ->
                 val (station, stat) = top[i]
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onPlay(stations, i) }.padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().clip(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp)).clickable { onPlay(stations, i) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("${i + 1}", color = Muted, fontSize = 14.sp, modifier = Modifier.width(26.dp))

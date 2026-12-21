@@ -140,7 +140,7 @@ fun EqualizerSection(
     // the reset button read as three unrelated rows in the list.
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -161,7 +161,7 @@ fun EqualizerSection(
                 Row(
                     modifier =
                         Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                             .clickable { presetMenuOpen = true }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

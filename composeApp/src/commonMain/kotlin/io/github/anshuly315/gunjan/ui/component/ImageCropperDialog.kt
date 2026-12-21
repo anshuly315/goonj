@@ -101,7 +101,7 @@ fun ImageCropperDialog(
         // occupy — everything else stays see-through onto whatever sits behind the dialog.
         Surface(
             modifier = Modifier.fillMaxWidth().widthIn(max = MAX_DIALOG_WIDTH),
-            shape = RoundedCornerShape(16.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp),
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
         ) {
@@ -120,7 +120,7 @@ fun ImageCropperDialog(
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(STAGE_ASPECT)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
                             .background(Color.Black)
                             .onSizeChanged { size ->
                                 if (size.width != frameSizePx && size.width > 0) {

@@ -334,6 +334,24 @@ internal class CrossfadeExoPlayerAdapter(
     // VideoId -> PrecachedPlayer
     private val precachedPlayers = ConcurrentHashMap<String, PrecachedPlayer>()
 
+    // ========== Gapless ==========
+    //
+    // Each track normally gets a player of its own, and the next one starts only once the last has
+    // drained — about 0.13 s of silence between tracks. When no crossfade will run, the next track is
+    // instead queued in the CURRENT player shortly before the end, so ExoPlayer joins the two itself,
+    // sample-accurately and with encoder delay and padding trimmed. When ExoPlayer moves on
+    // ([Player.Listener.onMediaItemTransition], reason AUTO) the adapter catches up in
+    // [commitGaplessTransition]. Anything that changes what plays next drops the queued track again
+    // ([syncGaplessQueue] checks it on every position tick), and a player swap leaves it behind
+    // with the old player.
+
+    /** The track queued after the current one in [gaplessQueuedOn], or null. */
+    private var gaplessQueuedId: String? = null
+    private var gaplessQueuedOn: ExoPlayer? = null
+
+    /** The waveform recorder of each player's sink, so a queued track is recorded under its own id. */
+    private val waveformTargets = java.util.WeakHashMap<ExoPlayer, com.maxrave.media3.waveform.WaveformTarget>()
+
     // ========== Audio Output ==========
 
     /**
@@ -702,6 +720,7 @@ internal class CrossfadeExoPlayerAdapter(
      * (see the Audio Focus section) so it survives every player swap (#2155).
      */
     private fun createExoPlayerInstance(mediaId: String? = null): PlayerWithFilter {
+        val waveformTarget = waveformReader.targetFor(mediaId)
         val crossfadeFilter = CrossfadeFilterAudioProcessor()
         val sleepFade = SleepFadeAudioProcessor { internalSleepFadeFactor }
         val equalizer = EqualizerAudioProcessor { internalEqualizerCurve }
@@ -752,7 +771,7 @@ internal class CrossfadeExoPlayerAdapter(
 
                                 override fun getAudioProcessors(): Array<AudioProcessor> = processorsWithEightD
                             },
-                        ).build().let { waveformReader.playbackSink(it, mediaId) }
+                        ).build().let { waveformReader.playbackSink(it, waveformTarget) }
             }
 
         val player =
@@ -775,6 +794,8 @@ internal class CrossfadeExoPlayerAdapter(
                 .setMediaSourceFactory(mediaSourceFactory)
                 .setRenderersFactory(perPlayerRenderers)
                 .build()
+
+        waveformTarget?.let { synchronized(waveformTargets) { waveformTargets[player] = it } }
 
         // The output the user picked, if any: a player built for the next track, a crossfade or a
         // precache starts where the others are playing rather than back on the system's choice.
@@ -1987,6 +2008,16 @@ internal class CrossfadeExoPlayerAdapter(
 
         val listener =
             object : Player.Listener {
+                override fun onMediaItemTransition(
+                    mediaItem: androidx.media3.common.MediaItem?,
+                    reason: Int,
+                ) {
+                    if (player != currentPlayer || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
+                    if (gaplessQueuedOn === player && mediaItem?.mediaId == gaplessQueuedId) {
+                        commitGaplessTransition(player)
+                    }
+                }
+
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     when (playbackState) {
                         Player.STATE_ENDED -> {
@@ -2060,6 +2091,16 @@ internal class CrossfadeExoPlayerAdapter(
                     if (player != currentPlayer) {
                         Logger.d(TAG, "Ignoring onPlayerError from non-current player")
                         return
+                    }
+                    // A queued gapless track: if the player had already moved onto it, the error is
+                    // that track's, so the adapter catches up first and the retries below reload the
+                    // right one. Otherwise the queue is simply dropped.
+                    if (gaplessQueuedOn === player) {
+                        if (player.currentMediaItemIndex > 0 && player.currentMediaItem?.mediaId == gaplessQueuedId) {
+                            commitGaplessTransition(player)
+                        } else {
+                            dropGaplessQueue(player)
+                        }
                     }
 
                     // Retry for source errors (expired/invalid stream URL)
@@ -3198,6 +3239,9 @@ internal class CrossfadeExoPlayerAdapter(
         /** Floor for the shortest track worth crossfading, in ms. */
         private const val MIN_CROSSFADE_TRACK_MS = 20_000L
 
+        /** How long before a track ends the next one is queued for a gapless join. */
+        private const val GAPLESS_LEAD_MS = 20_000L
+
         // DJ crossfade sigmoid steepness (higher = sharper S-curve transition)
         private const val DJ_FILTER_SIGMOID_K = 6f
 
@@ -3296,6 +3340,132 @@ internal class CrossfadeExoPlayerAdapter(
         triggerPrecachingInternal()
     }
 
+    // ========== Internal: Gapless ==========
+
+    /** Whether a crossfade will carry the current track into the next: then gapless stays out of it. */
+    private fun crossfadeWouldRunAtEnd(): Boolean =
+        crossfadeEnabled &&
+            !crossfadeSuppressed &&
+            internalRepeatMode != PlayerConstants.REPEAT_MODE_ONE &&
+            hasNextMediaItem() &&
+            !isCurrentTrackVideo() &&
+            !isNextTrackVideo() &&
+            !isCurrentTrackLive() &&
+            !isNextTrackLive() &&
+            !isCurrentTrackTooShortForCrossfade() &&
+            !isWithinAlbum()
+
+    /** The track to queue for a gapless join, or null when the next change must go the usual way. */
+    private fun gaplessCandidateId(): String? {
+        if (isCastActive || isCrossfading || internalRepeatMode == PlayerConstants.REPEAT_MODE_ONE || !hasNextMediaItem()) return null
+        if (crossfadeWouldRunAtEnd()) return null
+        // Videos need their own surface and merged source; stations never end; neither joins.
+        if (isCurrentTrackVideo() || isNextTrackVideo() || isCurrentTrackLive() || isNextTrackLive()) return null
+        val current = playlist.getOrNull(localCurrentMediaItemIndex)?.mediaId ?: return null
+        val next = playlist.getOrNull(getNextMediaItemIndex())?.mediaId ?: return null
+        if (com.maxrave.domain.data.radio.RadioStreams.isStation(current) ||
+            com.maxrave.domain.data.radio.RadioStreams.isStation(next)
+        ) {
+            return null
+        }
+        return next
+    }
+
+    private fun waveformTargetOf(player: ExoPlayer) = synchronized(waveformTargets) { waveformTargets[player] }
+
+    /**
+     * Keeps the current player's queued track in step with the queue: queues the next track once it is
+     * [GAPLESS_LEAD_MS] away, and drops it again when something changed what comes next (a queue edit,
+     * shuffle, repeat, crossfade switched on).
+     */
+    private fun syncGaplessQueue(
+        player: ExoPlayer,
+        timeRemainingMs: Long,
+    ) {
+        if (gaplessQueuedOn != null && gaplessQueuedOn !== player) {
+            // Left behind on a player that is no longer current.
+            gaplessQueuedOn = null
+            gaplessQueuedId = null
+        }
+        val queued = gaplessQueuedId
+        if (queued != null && player.mediaItemCount < 2) {
+            // The player was given a new item list (a reload), which took the queued track with it.
+            gaplessQueuedId = null
+            gaplessQueuedOn = null
+            waveformTargetOf(player)?.pending = null
+        }
+        val want = gaplessCandidateId()
+        if (gaplessQueuedId != null) {
+            if (want != gaplessQueuedId && player.currentMediaItemIndex == 0) {
+                Logger.d(TAG, "Gapless: next track changed, dropping $gaplessQueuedId")
+                dropGaplessQueue(player)
+            }
+            return
+        }
+        if (want == null || timeRemainingMs !in 1..GAPLESS_LEAD_MS || player.mediaItemCount != 1) return
+        val item = playlist.getOrNull(getNextMediaItemIndex()) ?: return
+        player.addMediaItem(item.toMedia3MediaItem())
+        gaplessQueuedId = want
+        gaplessQueuedOn = player
+        waveformTargetOf(player)?.pending = waveformReader.targetFor(want)?.current
+        Logger.d(TAG, "Gapless: queued $want after the current track")
+    }
+
+    private fun dropGaplessQueue(player: ExoPlayer) {
+        try {
+            if (player.mediaItemCount > 1 && player.currentMediaItemIndex == 0) {
+                player.removeMediaItems(1, player.mediaItemCount)
+            }
+        } catch (e: Exception) {
+            Logger.w(TAG, "Gapless: could not drop the queued track: ${e.message}")
+        }
+        waveformTargetOf(player)?.pending = null
+        gaplessQueuedId = null
+        gaplessQueuedOn = null
+    }
+
+    /**
+     * ExoPlayer has moved onto the queued track: the adapter makes it the current one, as a normal
+     * track change would, without touching the audio.
+     */
+    private fun commitGaplessTransition(player: ExoPlayer) {
+        val id = gaplessQueuedId
+        gaplessQueuedId = null
+        gaplessQueuedOn = null
+        // The finished track leaves the player, so its own index is 0 again.
+        try {
+            if (player.currentMediaItemIndex > 0) player.removeMediaItems(0, player.currentMediaItemIndex)
+        } catch (e: Exception) {
+            Logger.w(TAG, "Gapless: could not drop the finished track: ${e.message}")
+        }
+        val nextIndex = getNextMediaItemIndex()
+        val item = playlist.getOrNull(nextIndex)
+        if (item == null || item.mediaId != id) {
+            // The queue changed in the instant before the join; load what really comes next.
+            Logger.w(TAG, "Gapless: joined $id but the queue now wants ${item?.mediaId}; reloading")
+            if (item != null) seekTo(nextIndex, 0)
+            return
+        }
+        Logger.d(TAG, "Gapless: now playing $id")
+        localCurrentMediaItemIndex = nextIndex
+        unpinCurrent()
+        // Its precached player was never needed.
+        precachedPlayers.remove(id)?.let { cached ->
+            cached.retryListener?.let { cached.player.removeListener(it) }
+            cached.player.release()
+        }
+        cachedPosition = 0L
+        player.duration.takeIf { it > 0 }?.let { cachedDuration = it }
+        retryCount = 0
+        retryVideoId = null
+        listeners.forEach { it.onMediaItemTransition(item, PlayerConstants.MEDIA_ITEM_TRANSITION_REASON_AUTO) }
+        forwardingPlayer.notifyMediaItemChanged()
+        if (crossfadeEnabled && crossfadeDurationMs == DataStoreManager.CROSSFADE_DURATION_AUTO) {
+            coroutineScope.launch { loadAudioMetaIfNeeded(id) }
+        }
+        triggerPrecachingInternal()
+    }
+
     // ========== Internal: Position Updates ==========
 
     /**
@@ -3323,6 +3493,11 @@ internal class CrossfadeExoPlayerAdapter(
                                 if (pos >= 0) cachedPosition = pos
                                 if (dur > 0) cachedDuration = dur
                                 if (buf >= 0) cachedBufferedPosition = buf
+
+                                if (!isCrossfading && dur > 0 && pos >= 0) {
+                                    val speed = internalPlaybackSpeed.coerceAtLeast(0.1f)
+                                    syncGaplessQueue(player, ((dur - pos) / speed).toLong())
+                                }
 
                                 // Check if should trigger crossfade.
                                 // Add a preparation buffer (3s) so that if the next track

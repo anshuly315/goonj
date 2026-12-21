@@ -534,7 +534,7 @@ fun FullscreenLyricsContent(
                                                             .padding(
                                                                 horizontal = 3.dp,
                                                             ).clip(
-                                                                RoundedCornerShape(8.dp),
+                                                                io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                                             ),
                                                     color = Color.Gray,
                                                     trackColor = Color.DarkGray,
@@ -552,7 +552,7 @@ fun FullscreenLyricsContent(
                                                             .padding(
                                                                 horizontal = 3.dp,
                                                             ).clip(
-                                                                RoundedCornerShape(8.dp),
+                                                                io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                                             ),
                                                     color = Color.Gray,
                                                     trackColor = Color.DarkGray,
@@ -1025,7 +1025,7 @@ private fun FullscreenLyricsDesktopChrome(
             modifier =
                 Modifier
                     .height(48.dp)
-                    .liquidGlass(backdrop, RoundedCornerShape(24.dp)),
+                    .liquidGlass(backdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onDismiss) {
@@ -1046,7 +1046,7 @@ private fun FullscreenLyricsDesktopChrome(
                     .height(48.dp)
                     // Static glass: the press swell scales the whole pill, which would slide the
                     // slider out from under a pointer that is dragging it.
-                    .liquidGlass(backdrop, RoundedCornerShape(24.dp), interactive = false)
+                    .liquidGlass(backdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp), interactive = false)
                     .padding(end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

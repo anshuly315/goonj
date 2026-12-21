@@ -225,7 +225,7 @@ fun HomeSectionHeader(
             if (channelId != null) {
                 Modifier
                     .focusable(true)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                     .combinedClickable(
                         onClick = {
                             navController.navigate(
@@ -240,7 +240,7 @@ fun HomeSectionHeader(
                 // The section title carries the same endpoint as its "More" button, as on the web.
                 Modifier
                     .focusable(true)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                     .combinedClickable(
                         onClick = { navController.navigateToMoreEndpoint(moreEndpoint, data.title) },
                         onLongClick = onToggleCollapse,
@@ -632,7 +632,7 @@ fun HomeItemContentPlaylist(
             .then(hoverModifier)
             .wrapContentSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .clickable {
                 onClick()
             },
@@ -894,7 +894,7 @@ fun QuickPicksItem(
                 .wrapContentHeight()
                 .width(widthDp - 30.dp)
                 .focusable(true)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -1019,7 +1019,7 @@ fun HomeItemSong(
                 .then(hoverModifier)
                 .fillMaxSize()
                 .focusable(true)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -1130,7 +1130,7 @@ fun HomeItemVideo(
             .then(hoverModifier)
             .fillMaxSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1227,7 +1227,7 @@ internal fun LiveBadge(modifier: Modifier = Modifier) {
         modifier =
             modifier
                 // YouTube's own live red, so the chip reads the same as on the web.
-                .background(LiveBadgeRed, RoundedCornerShape(2.dp))
+                .background(LiveBadgeRed, io.github.anshuly315.gunjan.ui.theme.appRounded(2.dp))
                 .padding(horizontal = 3.dp),
     )
 }
@@ -1249,7 +1249,7 @@ fun HomeItemArtist(
         Modifier
             .fillMaxSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .clickable {
                 onClick()
             },
@@ -1328,7 +1328,7 @@ fun MoodMomentAndGenreHomeItem(
                 defaultElevation = 6.dp,
             ),
         onClick = onClick,
-        shape = RoundedCornerShape(5.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(5.dp),
         modifier =
             (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp))
                 .height(50.dp)
@@ -1368,7 +1368,7 @@ fun ItemVideoChart(
         Modifier
             .wrapContentSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .clickable {
                 onClick()
             },
@@ -1468,7 +1468,7 @@ fun ItemArtistChart(
         Modifier
             .wrapContentSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .clickable {
                 onClick()
             },
@@ -1569,7 +1569,7 @@ fun ItemTrackChart(
             Modifier
                 .wrapContentSize()
                 .focusable(true)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                 .clickable {
                     onClick()
                 },

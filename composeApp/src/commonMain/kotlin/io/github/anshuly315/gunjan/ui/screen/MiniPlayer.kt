@@ -307,7 +307,7 @@ fun MiniPlayer(
                 modifier
                     .then(
                         if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                            Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp), blurScale = 1.8f, minScrim = 0.45f, maxScrim = 0.6f, minBlur = 14.dp)
+                            Modifier.liquidGlass(backdrop, layer, luminance, io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp), blurScale = 1.8f, minScrim = 0.45f, maxScrim = 0.6f, minBlur = 14.dp)
                         } else {
                             Modifier
                         },
@@ -621,7 +621,7 @@ fun MiniPlayer(
                                         .height(1.dp)
                                         .background(
                                             color = Color.Transparent,
-                                            shape = RoundedCornerShape(4.dp),
+                                            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp),
                                         ),
                                 color = textColor,
                                 trackColor = Color.Transparent,
@@ -1122,7 +1122,7 @@ fun MiniPlayer(
                                             .hoverable(popupInteraction)
                                             .width(44.dp)
                                             .height(VOLUME_POPUP_HEIGHT)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp))
                                             // Theme surface, not `background` — that one animates to the
                                             // artwork's palette colour, which turned the popup olive green
                                             // for one cover and pink for the next.
@@ -1286,7 +1286,7 @@ private fun CapsuleProgress(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(trackHeight)
-                                    .clip(RoundedCornerShape(8.dp)),
+                                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp)),
                             // The capsule's own colours, not NowPlaying's hardcoded greys: this track
                             // sits on liquid glass whose tone follows the artwork behind it.
                             color = progressColor,

@@ -2557,7 +2557,7 @@ fun SleepTimerBottomSheet(
                                     customMinutes = ""
                                 },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                                 colors =
                                     ButtonDefaults.outlinedButtonColors(
                                         containerColor = if (isSelected) seed.copy(alpha = 0.15f) else Color.Transparent,
@@ -2595,7 +2595,7 @@ fun SleepTimerBottomSheet(
                             customMinutes = ""
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                         colors =
                             ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (isEndSelected) seed.copy(alpha = 0.15f) else Color.Transparent,
@@ -2623,7 +2623,7 @@ fun SleepTimerBottomSheet(
                             selectedPreset = -1
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                         colors =
                             ButtonDefaults.outlinedButtonColors(
                                 containerColor = if (isCustomSelected) seed.copy(alpha = 0.15f) else Color.Transparent,
@@ -2671,7 +2671,7 @@ fun SleepTimerBottomSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                         )
                     }
                 }
@@ -2720,7 +2720,7 @@ fun SleepTimerBottomSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = seed,

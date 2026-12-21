@@ -128,7 +128,7 @@ internal fun StationPage(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 StationArt(
                     station,
-                    Modifier.size(220.dp).shadow(28.dp, RoundedCornerShape(44.dp), ambientColor = Mint, spotColor = Mint),
+                    Modifier.size(220.dp).shadow(28.dp, io.github.anshuly315.gunjan.radio.ui.appRounded(44.dp), ambientColor = Mint, spotColor = Mint),
                     44.dp,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -143,7 +143,7 @@ internal fun StationPage(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 val reconnecting = isThis && control.isPlaying && stalled
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if (isThis && control.isPlaying && !reconnecting) Color(0xFFFF4D4D) else Muted))
                 Spacer(Modifier.width(8.dp))
@@ -199,7 +199,7 @@ internal fun StationPage(
                         }
                     }
                 }) {
-                    Box(Modifier.size(if (recordingThis) 16.dp else 20.dp).clip(if (recordingThis) RoundedCornerShape(4.dp) else CircleShape).background(RecordRed))
+                    Box(Modifier.size(if (recordingThis) 16.dp else 20.dp).clip(if (recordingThis) io.github.anshuly315.gunjan.radio.ui.appRounded(4.dp) else CircleShape).background(RecordRed))
                 }
             }
         }
@@ -217,7 +217,7 @@ internal fun StationPage(
                 val secs = ((now - (r?.startedAt ?: now)) / 1000).coerceAtLeast(0)
                 val mb = (r?.bytes ?: 0) / (1024f * 1024f)
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(RecordRed))
@@ -236,7 +236,7 @@ internal fun StationPage(
         if (heard.isNotEmpty()) {
             item {
                 SectionHeader("Played on this station")
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(horizontal = 16.dp, vertical = 4.dp)) {
                     val fmt = remember { java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()) }
                     heard.take(8).forEachIndexed { i, e ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -256,7 +256,7 @@ internal fun StationPage(
             val health = remember(station.uuid, mine?.plays) { io.github.anshuly315.gunjan.radio.data.StationHealthLog.record(station.uuid) }
             if (mine != null || health != null) {
                 SectionHeader("Your listening")
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row {
                         Fact("Time listened", mine?.let { listenTime(it.seconds) } ?: "—", Modifier.weight(1f))
                         Fact("Plays", mine?.plays?.takeIf { it > 0 }?.toString() ?: "—", Modifier.weight(1f))
@@ -272,7 +272,7 @@ internal fun StationPage(
         }
         item {
             SectionHeader("About")
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     Fact("Votes", if (station.votes > 0) "%,d".format(station.votes) else "—", Modifier.weight(1f))
                     Fact("Stream", streamQuality.ifBlank { if (station.isHls) "HLS" else "—" }, Modifier.weight(1f))
@@ -282,7 +282,7 @@ internal fun StationPage(
                     Fact("Language", prettyList(station.language).ifBlank { "—" }, Modifier.weight(1f))
                 }
                 if (station.homepage.startsWith("http")) {
-                    Column(Modifier.clip(RoundedCornerShape(8.dp)).clickable {
+                    Column(Modifier.clip(io.github.anshuly315.gunjan.radio.ui.appRounded(8.dp)).clickable {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(station.homepage)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }) {
                         Text("Website", color = Muted, fontSize = 12.sp)

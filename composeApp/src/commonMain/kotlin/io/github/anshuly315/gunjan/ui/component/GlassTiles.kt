@@ -86,7 +86,7 @@ fun TabTitle(
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {},
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(28.dp)
     val (block, on) = bannerColors(accent)
     val top = lerp(block, Color.White, 0.22f)
     val deep = lerp(block, Color.Black, 0.18f)
@@ -151,7 +151,7 @@ fun GlassTileGrid(
                 row.forEach { t ->
                     // Same tile as Radio and My Music: a wash of its colour from the top-left, a white
                     // glyph on a solid lit disc, and a slight dip while pressed.
-                    val shape = RoundedCornerShape(22.dp)
+                    val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(22.dp)
                     val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     val pressed = press.collectIsPressedAsState().value
                     val scale = androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.95f else 1f, label = "tilePress").value
@@ -259,7 +259,7 @@ private fun TileOpening(tile: GlassTile, start: androidx.compose.ui.geometry.Rec
             val width = lerpF(lerpF(start.width, endW, k), w, u)
             val height = lerpF(lerpF(start.height, endH, k), h, u)
             val corner = lerpF(22f, 0f, u)
-            val shape = RoundedCornerShape(corner.dp)
+            val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(corner.dp)
             Box(
                 Modifier
                     .offset { androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt()) }

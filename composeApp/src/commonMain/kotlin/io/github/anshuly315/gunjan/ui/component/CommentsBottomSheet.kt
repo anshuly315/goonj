@@ -502,7 +502,7 @@ private fun CommentRow(
                     text = stringResource(Res.string.reply),
                     style = typo().labelSmall,
                     color = colors.subtitle,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { actions.onReply(comment.id) }.padding(4.dp),
+                    modifier = Modifier.clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp)).clickable { actions.onReply(comment.id) }.padding(4.dp),
                 )
                 if (comment.isHearted) {
                     FavoriteHeart(size = 14.dp)
@@ -647,7 +647,7 @@ private fun SignedInInput(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(20.dp))
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp))
                                 .background(colors.content.copy(alpha = 0.08f))
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {

@@ -314,4 +314,4 @@ private fun EmptySleeve(
     )
 }
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape = io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp)

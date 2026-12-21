@@ -201,7 +201,7 @@ actual fun LoginSyncDialog(onDismiss: () -> Unit) {
                             .widthIn(max = 340.dp)
                             .fillMaxWidth()
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp))
                             .background(if (step == Step.Scanning) Color.Black else colors.disabled.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -388,7 +388,7 @@ internal fun SheetButton(
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
         colors = ButtonDefaults.buttonColors(),
     ) {
         Text(

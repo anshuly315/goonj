@@ -481,7 +481,7 @@ private fun BentoTile(
     onClick: () -> Unit,
 ) {
     val c = tileColour(if (kind == "country") f.code else f.name)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(22.dp)
     val native = if (kind == "language") Languages.native(f.name) else null
     BoxWithConstraints(
         modifier.clip(shape)
@@ -547,7 +547,7 @@ private fun HomeCountryCard(
     onClick: () -> Unit,
 ) {
     val c = tileColour(f.code)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(24.dp)
     Row(
         modifier.fillMaxWidth().height(104.dp).clip(shape)
             .background(Brush.horizontalGradient(listOf(lerp(c, Color.Black, 0.2f), lerp(c, Color.White, 0.08f))))

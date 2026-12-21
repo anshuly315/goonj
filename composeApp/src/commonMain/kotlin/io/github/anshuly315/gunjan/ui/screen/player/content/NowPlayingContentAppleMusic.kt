@@ -351,7 +351,7 @@ fun NowPlayingContentAppleMusic(
                 LiquidGlassIconButton(
                     backdrop = panelBackdrop,
                     imageVector = state.dismissIcon,
-                    shape = RoundedCornerShape(24.dp),
+                    shape = io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp),
                     // Same as AnalyticsScreen's back button: a 48dp circle catches only a short arc
                     // of the default directional sweep and reads as rimless. 1.dp is the smallest
                     // step that stays visible without looking like a plain border.

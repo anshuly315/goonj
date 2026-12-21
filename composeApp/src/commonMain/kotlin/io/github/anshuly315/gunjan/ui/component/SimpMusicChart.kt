@@ -34,7 +34,7 @@ fun SimpMusicChartButton(
     Surface(
         modifier = modifier,
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor)
     ) {

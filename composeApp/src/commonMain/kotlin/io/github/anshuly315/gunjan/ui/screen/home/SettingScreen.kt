@@ -1008,6 +1008,61 @@ fun SettingScreen(
                             )
                         },
                     )
+                    // Corners and Layout: one choice each, applied across the whole app.
+                    run {
+                        val cornerStyle by remember { sharedViewModel.getCornerStyle() }
+                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.CornerStyle.ROUND)
+                        val cornerLabels = io.github.anshuly315.gunjan.ui.theme.CornerStyle.entries.map { it to it.label }
+                        SettingItem(
+                            title = "Corners",
+                            subtitle = cornerStyle.label,
+                            onClick = {
+                                viewModel.setAlertData(
+                                    SettingAlertState(
+                                        title = "Corners",
+                                        selectOne =
+                                            SettingAlertState.SelectData(
+                                                listSelect = cornerLabels.map { (it.first == cornerStyle) to it.second },
+                                            ),
+                                        confirm =
+                                            runBlocking { getString(Res.string.change) } to { state ->
+                                                val selected = state.selectOne?.getSelected()
+                                                cornerLabels.firstOrNull { it.second == selected }?.first?.let {
+                                                    sharedViewModel.setCornerStyle(it)
+                                                }
+                                            },
+                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                    ),
+                                )
+                            },
+                        )
+                        val layoutDensity by remember { sharedViewModel.getLayoutDensity() }
+                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.LayoutDensity.COMFORTABLE)
+                        val densityLabels = io.github.anshuly315.gunjan.ui.theme.LayoutDensity.entries.map { it to it.label }
+                        SettingItem(
+                            title = "Layout",
+                            subtitle = layoutDensity.label,
+                            onClick = {
+                                viewModel.setAlertData(
+                                    SettingAlertState(
+                                        title = "Layout",
+                                        selectOne =
+                                            SettingAlertState.SelectData(
+                                                listSelect = densityLabels.map { (it.first == layoutDensity) to it.second },
+                                            ),
+                                        confirm =
+                                            runBlocking { getString(Res.string.change) } to { state ->
+                                                val selected = state.selectOne?.getSelected()
+                                                densityLabels.firstOrNull { it.second == selected }?.first?.let {
+                                                    sharedViewModel.setLayoutDensity(it)
+                                                }
+                                            },
+                                        dismiss = runBlocking { getString(Res.string.cancel) },
+                                    ),
+                                )
+                            },
+                        )
+                    }
                     // After Lede's motion setting: speeds up or stops every animation (see AppMotionScale).
                     if (getPlatform() == Platform.Android) {
                         val motionSpeed by remember { sharedViewModel.getMotionSpeed() }
@@ -2048,7 +2103,7 @@ fun SettingScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
                                     .onGloballyPositioned { layoutCoordinates ->
                                         with(localDensity) {
                                             width =
@@ -3022,7 +3077,7 @@ fun SettingScreen(
                                     modifier =
                                         Modifier
                                             .weight(1f)
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
                                             .clickable { pendingHex = hex.takeLast(6) }
                                             .padding(vertical = 4.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,

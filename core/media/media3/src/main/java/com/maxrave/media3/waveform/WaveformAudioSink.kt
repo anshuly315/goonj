@@ -11,13 +11,26 @@ import com.maxrave.domain.data.player.LiveStreamRegistry
 import com.maxrave.logger.Logger
 import java.nio.ByteBuffer
 
+/**
+ * Which track a playback sink is recording. A player normally plays one track, but gapless playback
+ * queues the next track in the same player: [pending] names it, and the sink moves over to it when
+ * the renderer starts the next stream (a new output stream offset), not when the queue is set up —
+ * the sink receives the new track's PCM while the old one is still playing out.
+ */
+internal class WaveformTarget(initial: String) {
+    @Volatile var current: String = initial
+
+    @Volatile var pending: String? = null
+}
+
 /** Reads only PCM actually consumed by the existing sink; never owns playback or another decoder. */
 @OptIn(UnstableApi::class)
 internal class WaveformAudioSink(
     delegate: AudioSink,
-    private val mediaId: String,
+    private val target: WaveformTarget,
     private val waveforms: PlaybackWaveforms,
 ) : ForwardingAudioSink(delegate) {
+    private val mediaId: String get() = target.current
     private var format: Format? = null
     private var streamOffsetUs = 0L
     private var currentBuffer: ByteBuffer? = null
@@ -40,6 +53,13 @@ internal class WaveformAudioSink(
     }
 
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
+        // A new stream in the same player is the queued gapless track.
+        if (outputStreamOffsetUs != streamOffsetUs) {
+            target.pending?.let {
+                target.current = it
+                target.pending = null
+            }
+        }
         streamOffsetUs = outputStreamOffsetUs
         super.setOutputStreamOffsetUs(outputStreamOffsetUs)
     }

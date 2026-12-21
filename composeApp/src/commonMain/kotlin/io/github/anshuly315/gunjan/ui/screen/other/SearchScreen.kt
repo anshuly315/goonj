@@ -523,7 +523,7 @@ fun SearchScreen(
                                                 }
                                             },
                                         ).padding(horizontal = 12.dp, vertical = 2.dp)
-                                        .clip(RoundedCornerShape(8.dp)),
+                                        .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp)),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -1199,7 +1199,7 @@ fun SearchScreen(
                     .onFocusChanged {
                         isFocused = it.isFocused
                     }.padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(8.dp),
+            shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
             // See the note on SongSelectionTopAppBar above — the Column owns the status-bar inset.
             windowInsets = WindowInsets(0),
             content = {},
@@ -1279,7 +1279,7 @@ fun SuggestItemRow(
             modifier =
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(4.dp)),
+                    .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp)),
         ) {
             AsyncImage(
                 model =

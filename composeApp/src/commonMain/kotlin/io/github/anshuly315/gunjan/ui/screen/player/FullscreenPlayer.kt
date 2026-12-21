@@ -559,7 +559,7 @@ fun FullscreenPlayer(
                                                                 .padding(
                                                                     horizontal = 3.dp,
                                                                 ).clip(
-                                                                    RoundedCornerShape(8.dp),
+                                                                    io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                                                 ),
                                                         color = Color.Gray,
                                                         trackColor = Color.DarkGray,
@@ -577,7 +577,7 @@ fun FullscreenPlayer(
                                                                 .padding(
                                                                     horizontal = 3.dp,
                                                                 ).clip(
-                                                                    RoundedCornerShape(8.dp),
+                                                                    io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                                                 ),
                                                         color = Color.Gray,
                                                         trackColor = Color.DarkGray,

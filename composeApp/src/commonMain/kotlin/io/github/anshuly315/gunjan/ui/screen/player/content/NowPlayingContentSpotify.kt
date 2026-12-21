@@ -1342,7 +1342,7 @@ fun NowPlayingContentSpotify(
                         ) {
                             ElevatedCard(
                                 onClick = {},
-                                shape = RoundedCornerShape(8.dp),
+                                shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                 colors =
                                     CardDefaults.elevatedCardColors().copy(
                                         containerColor = state.startColor.value,
@@ -1519,7 +1519,7 @@ fun NowPlayingContentSpotify(
                                 onClick = {
                                     actions.onNavigateToArtist()
                                 },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                 colors =
                                     CardDefaults.elevatedCardColors().copy(
                                         containerColor = Color(0xFF212121),
@@ -1604,7 +1604,7 @@ fun NowPlayingContentSpotify(
                         AnimatedVisibility(visible = state.screenData.songInfoData != null) {
                             ElevatedCard(
                                 onClick = {},
-                                shape = RoundedCornerShape(8.dp),
+                                shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                 colors =
                                     CardDefaults.elevatedCardColors().copy(
                                         containerColor = state.startColor.value,
@@ -1814,7 +1814,7 @@ fun NowPlayingContentSpotify(
                                     .height(1.dp)
                                     .background(
                                         color = Color.Transparent,
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp),
                                     ),
                             color = Color.White,
                             trackColor = Color.Gray.copy(alpha = 0.4f),
@@ -2040,7 +2040,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
                                     .padding(
                                         horizontal = 3.dp,
                                     ).clip(
-                                        RoundedCornerShape(8.dp),
+                                        io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                     ),
                             color = Color.Gray,
                             trackColor = Color.DarkGray,
@@ -2058,7 +2058,7 @@ internal fun ColumnScope.SpotifyPlaybackControls(
                                     .padding(
                                         horizontal = 3.dp,
                                     ).clip(
-                                        RoundedCornerShape(8.dp),
+                                        io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                     ),
                             color = Color.Gray,
                             trackColor =

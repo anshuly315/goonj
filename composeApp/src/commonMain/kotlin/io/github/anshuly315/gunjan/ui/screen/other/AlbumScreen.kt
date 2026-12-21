@@ -366,7 +366,7 @@ fun AlbumScreen(
                                                         .padding(12.dp)
                                                         .windowInsetsPadding(WindowInsets.statusBars)
                                                         .height(48.dp)
-                                                        .liquidGlass(artworkBackdrop, RoundedCornerShape(24.dp)),
+                                                        .liquidGlass(artworkBackdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp)),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 Box(
@@ -625,7 +625,7 @@ fun AlbumScreen(
                                                 LiquidGlassIconButton(
                                                     backdrop = headerBackdrop,
                                                     imageVector = SimpIcons.ArrowBackIosNew,
-                                                    shape = RoundedCornerShape(24.dp),
+                                                    shape = io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp),
                                                     // Same directional style as the like/⋯ pill, a touch thicker. The default
                                                     // width of 0.5.dp becomes a ~2px stroke (HighlightModifier: ceil(width.toPx()) * 2),
                                                     // which reads along the pill's long edge but vanishes around a 48dp circle. 1.dp
@@ -648,7 +648,7 @@ fun AlbumScreen(
                                                         .windowInsetsPadding(WindowInsets.statusBars)
                                                         .padding(end = 32.dp, top = 16.dp)
                                                         .height(48.dp)
-                                                        .liquidGlass(headerBackdrop, RoundedCornerShape(24.dp)),
+                                                        .liquidGlass(headerBackdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp)),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 Box(

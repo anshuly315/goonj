@@ -133,7 +133,7 @@ fun CreateActions(
                     .height(44.dp)
                     .liquidGlass(
                         backdrop,
-                        RoundedCornerShape(24.dp),
+                        io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp),
                         // Alone, the "+" is a small circle, which the directional default rim misses.
                         highlight = if (onSettings == null) Highlight(width = 1.dp) else Highlight.Default,
                     ),

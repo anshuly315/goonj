@@ -57,7 +57,7 @@ private val LightAppColors =
 val LocalAppColors = staticCompositionLocalOf { DarkAppColors }
 
 /** The one corner every rounded artwork takes — covers, thumbnails, sleeves — as Spotify's 4dp. */
-val ArtworkShape = RoundedCornerShape(4.dp)
+val ArtworkShape = io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp)
 
 /** True in dark theme. Provided by [AppTheme] so platform glass (blur/tint) can adapt reliably. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
@@ -148,6 +148,7 @@ fun AppTheme(
     appLook: AppLook = AppLook.GUNJAN,
     background: AppBackground = AppBackground.PLAIN,
     font: AppFont = AppFont.LOOK,
+    layoutDensity: LayoutDensity = LayoutDensity.COMFORTABLE,
     content:
         @Composable()
         () -> Unit,
@@ -223,7 +224,7 @@ fun AppTheme(
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
-        shapes = appLook.shapes(),
+        shapes = appLook.shapes(AppCorners.scale),
         content = {
             CompositionLocalProvider(
                 LocalAppLook provides appLook,
@@ -238,8 +239,21 @@ fun AppTheme(
                 LocalPageGlows provides (background != AppBackground.FLAT && !(amoled && isDark)),
                 LocalAppFont provides font,
                 LocalAmoled provides (amoled && isDark),
-                content = content,
-            )
+            ) {
+                // Compact: every dp a little smaller, text the same size (the font scale makes up
+                // the difference), so more fits on each screen.
+                // Always provided, even at 1, so switching it keeps the screen's state rather than
+                // rebuilding it as a different tree.
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit.Density(
+                            density.density * layoutDensity.factor,
+                            density.fontScale / layoutDensity.factor,
+                        ),
+                    content = content,
+                )
+            }
         },
         typography = typo(colorScheme, look = appLook, font = font),
     )

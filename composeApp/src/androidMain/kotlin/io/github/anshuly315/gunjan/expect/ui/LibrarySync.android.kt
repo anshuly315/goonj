@@ -219,7 +219,7 @@ actual fun LibrarySyncDialog(onDismiss: () -> Unit) {
                                 .widthIn(max = 340.dp)
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(24.dp))
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp))
                                 .background(if (step == Step.Scanning) Color.Black else colors.disabled.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center,
                     ) {

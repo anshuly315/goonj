@@ -73,7 +73,7 @@ fun MiniPlayerRoot(
     Surface(
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         color = Color(0xFF1C1C1E),
-        shape = RoundedCornerShape(12.dp),
+        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
             if (!hasTrack) {

@@ -61,12 +61,12 @@ internal class WaveformReader(
             storedBars(name) ?: playbackWaveforms.observe(mediaId, onProgress)
         }
 
-    fun playbackSink(delegate: AudioSink, mediaId: String?): AudioSink =
-        if (mediaId.isNullOrBlank()) {
-            delegate
-        } else {
-            WaveformAudioSink(delegate, mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO), playbackWaveforms)
-        }
+    fun playbackSink(delegate: AudioSink, target: WaveformTarget?): AudioSink =
+        if (target == null) delegate else WaveformAudioSink(delegate, target, playbackWaveforms)
+
+    /** What a player's sink records under: the track's id without the video prefix. Null for none. */
+    fun targetFor(mediaId: String?): WaveformTarget? =
+        mediaId?.takeIf { it.isNotBlank() }?.let { WaveformTarget(it.removePrefix(MERGING_DATA_TYPE.VIDEO)) }
 
     /** AutoMix's measurements of the track; null when it has none (yet, or ever). */
     suspend fun structure(mediaId: String): TrackStructure? =

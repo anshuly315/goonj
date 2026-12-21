@@ -187,7 +187,7 @@ internal fun QrCode(
         }
     Canvas(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
             .background(Color.White)
             .padding(8.dp),
     ) {

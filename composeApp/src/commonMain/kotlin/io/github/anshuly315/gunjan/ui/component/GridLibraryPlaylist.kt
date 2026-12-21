@@ -186,7 +186,7 @@ internal inline fun <reified T> GridLibraryPlaylist(
                                         Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(1f)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(10.dp))
                                             .angledGradientBackground(
                                                 colors =
                                                     listOf(

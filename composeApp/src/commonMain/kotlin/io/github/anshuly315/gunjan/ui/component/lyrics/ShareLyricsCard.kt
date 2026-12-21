@@ -92,7 +92,7 @@ internal fun ShareLyricsCard(
             modifier
                 .fillMaxWidth()
                 .widthIn(max = ShareLyricsCardMaxWidth)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp))
                 // Not a flat fill: Spotify's card ramps its tint top-to-bottom, which is what stops
                 // a large block of one colour from reading as a coloured rectangle rather than a
                 // designed object.
@@ -105,7 +105,7 @@ internal fun ShareLyricsCard(
                     bitmap = artwork,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(5.dp)),
+                    modifier = Modifier.size(38.dp).clip(io.github.anshuly315.gunjan.ui.theme.appRounded(5.dp)),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
             }

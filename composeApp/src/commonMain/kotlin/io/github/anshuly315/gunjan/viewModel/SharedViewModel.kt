@@ -2223,6 +2223,21 @@ class SharedViewModel(
         viewModelScope.launch { dataStoreManager.putString(io.github.anshuly315.gunjan.ui.theme.MotionSpeed.STORE_KEY, speed.key) }
     }
 
+    fun getCornerStyle() =
+        dataStoreManager.getString(io.github.anshuly315.gunjan.ui.theme.CornerStyle.STORE_KEY).map { io.github.anshuly315.gunjan.ui.theme.CornerStyle.fromKey(it) }
+
+    fun setCornerStyle(style: io.github.anshuly315.gunjan.ui.theme.CornerStyle) {
+        io.github.anshuly315.gunjan.ui.theme.AppCorners.apply(style)
+        viewModelScope.launch { dataStoreManager.putString(io.github.anshuly315.gunjan.ui.theme.CornerStyle.STORE_KEY, style.key) }
+    }
+
+    fun getLayoutDensity() =
+        dataStoreManager.getString(io.github.anshuly315.gunjan.ui.theme.LayoutDensity.STORE_KEY).map { io.github.anshuly315.gunjan.ui.theme.LayoutDensity.fromKey(it) }
+
+    fun setLayoutDensity(density: io.github.anshuly315.gunjan.ui.theme.LayoutDensity) {
+        viewModelScope.launch { dataStoreManager.putString(io.github.anshuly315.gunjan.ui.theme.LayoutDensity.STORE_KEY, density.key) }
+    }
+
     fun getCustomThemeColor() = dataStoreManager.customThemeColor
 
     fun getNowPlayingStyle() = dataStoreManager.nowPlayingStyle

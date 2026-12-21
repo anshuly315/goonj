@@ -135,10 +135,10 @@ import gunjan.composeapp.generated.resources.unsynced
 import gunjan.composeapp.generated.resources.view_count
 
 // Shared shape for the below-the-fold tonal cards.
-private val ExpressiveCardShape = RoundedCornerShape(20.dp)
+private val ExpressiveCardShape = io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp)
 
 // Artwork card corner radius — the signature shape of the "Tonal pills" design.
-private val ArtworkCardShape = RoundedCornerShape(28.dp)
+private val ArtworkCardShape = io.github.anshuly315.gunjan.ui.theme.appRounded(28.dp)
 
 /**
  * Width / height of the slot the artwork card takes in the column: the video's own shape while
@@ -1060,7 +1060,7 @@ internal fun ExpressiveCollapsedToolbar(
                                     .height(1.dp)
                                     .background(
                                         color = Color.Transparent,
-                                        shape = RoundedCornerShape(4.dp),
+                                        shape = io.github.anshuly315.gunjan.ui.theme.appRounded(4.dp),
                                     ),
                             color = colorScheme.primary,
                             trackColor = colorScheme.surfaceContainerHighest,

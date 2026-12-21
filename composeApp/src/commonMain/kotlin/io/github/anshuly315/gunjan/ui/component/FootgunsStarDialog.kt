@@ -101,7 +101,7 @@ fun FootgunsStarDialog(
                             Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(SOCIAL_IMAGE_ASPECT_RATIO)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp)),
                     )
                     Spacer(Modifier.height(14.dp))
                 }

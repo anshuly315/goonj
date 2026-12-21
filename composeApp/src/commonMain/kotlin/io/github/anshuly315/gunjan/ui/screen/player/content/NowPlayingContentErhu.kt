@@ -149,7 +149,7 @@ internal fun ErhuCardDeck(
         val cardH = artHeight + pad * 2 + metaH
         val sidePad = ((maxWidth - cardW) / 2).coerceAtLeast(0.dp)
         // Tinted glass: a soft 18dp corner on the artwork, the card padding on the card around it.
-        val artShape = RoundedCornerShape(18.dp)
+        val artShape = io.github.anshuly315.gunjan.ui.theme.appRounded(18.dp)
         val shape = RoundedCornerShape(18.dp + pad)
         HorizontalPager(
             state = pager,

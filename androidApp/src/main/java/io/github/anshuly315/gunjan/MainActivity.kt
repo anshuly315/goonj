@@ -258,6 +258,9 @@ class MainActivity : AppCompatActivity() {
         // Compose reads the scale from the recomposer's context; createLifecycleAwareWindowRecomposer
         // keeps a scale passed in and only falls back to the system's when none is.
         io.github.anshuly315.gunjan.ui.theme.AppMotionScale.systemScale = systemAnimatorScale()
+        // My Music and Radio live in the radio module, which keeps its own copy of the corner scale.
+        io.github.anshuly315.gunjan.ui.theme.AppCorners.onScale = { io.github.anshuly315.gunjan.radio.ui.AppCorners.scale = it }
+        io.github.anshuly315.gunjan.radio.ui.AppCorners.scale = io.github.anshuly315.gunjan.ui.theme.AppCorners.scale
         window.decorView.compositionContext =
             window.decorView.createLifecycleAwareWindowRecomposer(
                 io.github.anshuly315.gunjan.ui.theme.AppMotionScale,

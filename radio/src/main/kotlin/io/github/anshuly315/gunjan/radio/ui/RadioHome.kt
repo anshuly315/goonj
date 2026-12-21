@@ -257,7 +257,7 @@ private fun TabBannerCard(title: String, summary: String, actions: @Composable (
     // A solid block in the tab's own colour (chosen from the banner mockups, option D): a light
     // diagonal sheen, two soft rings for depth, white type, and the actions as clear glass on it.
     val t = LocalRadioTheme.current
-    val shape = RoundedCornerShape(28.dp)
+    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(28.dp)
 
     val (block, on) = bannerColors(Mint)
     val top = androidx.compose.ui.graphics.lerp(block, Color.White, 0.22f)
@@ -345,7 +345,7 @@ internal fun LoadingRow(height: Dp = 160.dp) {
 
 @Composable
 internal fun FailedRow(message: String, onRetry: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(20.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(20.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Couldn't reach the station directory ($message).", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         AccentChip("Retry", true, onRetry)
@@ -369,7 +369,7 @@ internal fun FeaturedCarousel(
         SectionHeader("Featured")
         HorizontalPager(pager, contentPadding = PaddingValues(start = 20.dp, end = 56.dp), pageSpacing = 12.dp) { i ->
             val s = stations[i]
-            val shape = RoundedCornerShape(26.dp)
+            val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(26.dp)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -458,7 +458,7 @@ internal fun GenreGrid(
                         Modifier
                             .weight(1f)
                             .height(80.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(io.github.anshuly315.gunjan.radio.ui.appRounded(20.dp))
                             .background(Brush.linearGradient(listOf(a, b)))
                             .clickable { onOpen(g) }
                             .padding(14.dp),
@@ -489,7 +489,7 @@ internal fun CountryRow(
     val ordered = remember(countries, home) { countries.sortedByDescending { it.code.equals(home, true) } }
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(ordered) { _, c ->
-            Column(Modifier.width(68.dp).clip(RoundedCornerShape(16.dp)).clickable { onOpen(c) }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(68.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(16.dp)).clickable { onOpen(c) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(64.dp).card(CircleShape), contentAlignment = Alignment.Center) {
                     Text(flagOf(c.code), fontSize = 32.sp)
                 }
@@ -508,7 +508,7 @@ internal fun RankedList(
     onPlay: (Int) -> Unit,
     onOpen: (RadioStation) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(RoundedCornerShape(24.dp)).padding(vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).card(io.github.anshuly315.gunjan.radio.ui.appRounded(24.dp)).padding(vertical = 6.dp)) {
         stations.forEachIndexed { i, s ->
             Row(
                 Modifier.fillMaxWidth().combinedClickable(onClick = { onPlay(i) }, onLongClick = { onOpen(s) }).padding(horizontal = 14.dp, vertical = 9.dp),
@@ -695,7 +695,7 @@ internal fun QuickTileGrid(
                 row.forEach { t ->
                     // Tinted glass: the tile carries a wash of its own colour from the top-left, its
                     // glyph sits white on a solid lit disc, and it dips slightly while pressed.
-                    val shape = RoundedCornerShape(18.dp)
+                    val shape = io.github.anshuly315.gunjan.radio.ui.appRounded(18.dp)
                     val dark = LocalRadioTheme.current.dark
                     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     val pressed by press.collectIsPressedAsState()

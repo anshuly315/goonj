@@ -468,8 +468,9 @@ private val SectionInner = 6.dp
 /** Big corners on a section's outside edge, small ones where two groups meet. An open group's
  *  tile keeps small bottom corners: its own card follows straight under it. */
 private fun sectionShape(spot: SectionSpot, open: Boolean): RoundedCornerShape {
-    val top = if (spot == SectionSpot.Alone || spot == SectionSpot.First) SectionOuter else SectionInner
-    val bottom = if (!open && (spot == SectionSpot.Alone || spot == SectionSpot.Last)) SectionOuter else SectionInner
+    val scale = io.github.anshuly315.gunjan.ui.theme.AppCorners.scale
+    val top = (if (spot == SectionSpot.Alone || spot == SectionSpot.First) SectionOuter else SectionInner) * scale
+    val bottom = (if (!open && (spot == SectionSpot.Alone || spot == SectionSpot.Last)) SectionOuter else SectionInner) * scale
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
@@ -506,7 +507,7 @@ private fun settingGroupColor(): Color =
 @Composable
 private fun settingGroupShape() =
     when (io.github.anshuly315.gunjan.ui.theme.currentAppLook) {
-        io.github.anshuly315.gunjan.ui.theme.AppLook.ERHU -> RoundedCornerShape(16.dp)
+        io.github.anshuly315.gunjan.ui.theme.AppLook.ERHU -> io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp)
         else -> io.github.anshuly315.gunjan.ui.theme.lookCornerShape(20.dp)
     }
 private val SettingRowPaddingHorizontal = 16.dp

@@ -45,7 +45,7 @@ fun MoodCategoryCard(
     // shouted over everything else on the page.
     val wash = playlistTitleGradient(title)
     val dark = io.github.anshuly315.gunjan.ui.theme.LocalIsDarkTheme.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(20.dp)
     Box(
         modifier =
             modifier

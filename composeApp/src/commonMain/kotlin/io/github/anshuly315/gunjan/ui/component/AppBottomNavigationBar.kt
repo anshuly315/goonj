@@ -710,12 +710,12 @@ internal fun TabIconHighlight(
                     val grow = (0.7f + 0.3f * lit) * (if (pressed) 1.1f else 1f)
                     scaleX = grow
                     scaleY = grow
-                }.clip(RoundedCornerShape(16.dp))
+                }.clip(io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp))
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         listOf(accent.copy(alpha = 0.38f), accent.copy(alpha = 0.16f)),
                     ),
-                ).border(0.8.dp, accent.copy(alpha = 0.40f), RoundedCornerShape(16.dp)),
+                ).border(0.8.dp, accent.copy(alpha = 0.40f), io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp)),
         )
         }
         Box(Modifier.graphicsLayer { scaleX = pop; scaleY = pop }) {

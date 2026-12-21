@@ -251,7 +251,7 @@ fun DesktopSidebar(
         modifier
             .width(width)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
             .background(containerColor),
     ) {
         // Off, the controls draw flat and nothing reads the recording.
@@ -421,8 +421,8 @@ private fun SidebarNavRow(
         Modifier
             .padding(horizontal = if (collapsed) 12.dp else 8.dp)
             .then(if (collapsed) Modifier.size(48.dp) else Modifier.fillMaxWidth().height(48.dp))
-            .then(if (selected) Modifier.liquidGlass(backdrop, RoundedCornerShape(24.dp), highlight = SidebarGlassRim) else Modifier)
-            .clip(RoundedCornerShape(24.dp))
+            .then(if (selected) Modifier.liquidGlass(backdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp), highlight = SidebarGlassRim) else Modifier)
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = if (collapsed) 0.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -464,11 +464,11 @@ private fun LibraryHeader(
             .height(48.dp)
             .then(
                 if (selected && !searching) {
-                    Modifier.liquidGlass(backdrop, RoundedCornerShape(24.dp), highlight = SidebarGlassRim)
+                    Modifier.liquidGlass(backdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp), highlight = SidebarGlassRim)
                 } else {
                     Modifier
                 },
-            ).clip(RoundedCornerShape(24.dp))
+            ).clip(io.github.anshuly315.gunjan.ui.theme.appRounded(24.dp))
             .clickable(enabled = !searching, onClick = onOpenLibrary)
             .padding(start = 4.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -564,7 +564,7 @@ private fun LibrarySearchField(
     Row(
         modifier
             .height(36.dp)
-            .liquidGlass(backdrop, RoundedCornerShape(18.dp), interactive = false, highlight = SidebarGlassRim)
+            .liquidGlass(backdrop, io.github.anshuly315.gunjan.ui.theme.appRounded(18.dp), interactive = false, highlight = SidebarGlassRim)
             .padding(start = 12.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -669,7 +669,7 @@ private fun SidebarLibraryRow(
         Modifier
             .padding(horizontal = if (collapsed) 12.dp else 8.dp)
             .then(if (collapsed) Modifier.size(width = 48.dp, height = 56.dp) else Modifier.fillMaxWidth().height(56.dp))
-            .clip(RoundedCornerShape(8.dp))
+            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = if (collapsed) 0.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
