@@ -76,4 +76,8 @@ below was checked on the emulator (Medium Phone, API 37) and, where marked, on t
    looks covers the "presets" part.
 3. **MANGORADIO** still shows in Radio's "Jump back in", because it is in listening history.
 4. **Per-output EQ** switching between outputs: only checkable with earbuds on the phone.
-5. **Album covers lookup** on the real library: run it on the phone when MusicBrainz is not busy.
+5. **Album covers on the real library** (phone, build 58): 48 albums had no cover. MusicBrainz
+   found 2, Apple's iTunes search (added as the second source) 4 more; 42 remain, almost all
+   spiritual talks, Art of Living bhajans and call/voice recordings that neither catalogue lists.
+   Matching was checked by hand: "Gurudev" and "Jagadambe" are accepted, "Golmaal Returns" is
+   rejected for "Golmaal 3".

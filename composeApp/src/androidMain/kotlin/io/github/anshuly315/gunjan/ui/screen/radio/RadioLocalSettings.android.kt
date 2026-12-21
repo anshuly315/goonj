@@ -126,7 +126,7 @@ private fun AlbumCoversItem() {
                 m.isEmpty() -> "Every album has a cover"
                 else -> {
                     val songs = m.sumOf { it.songs }
-                    "${m.size} album${if (m.size == 1) "" else "s"} ($songs song${if (songs == 1) "" else "s"}) have no cover. Tap to look them up on MusicBrainz; only album and artist names are sent."
+                    "${m.size} album${if (m.size == 1) "" else "s"} ($songs song${if (songs == 1) "" else "s"}) have no cover. Tap to look them up on MusicBrainz and iTunes; only album and artist names are sent."
                 }
             },
         isEnable = p == null && !m.isNullOrEmpty(),
@@ -137,9 +137,9 @@ private fun AlbumCoversItem() {
                 progress = null
                 val message =
                     when {
-                        r.found > 0 && r.unanswered > 0 -> "Found ${r.found} cover${if (r.found == 1) "" else "s"}. MusicBrainz was busy for ${r.unanswered}; try again later for those."
+                        r.found > 0 && r.unanswered > 0 -> "Found ${r.found} cover${if (r.found == 1) "" else "s"}. ${r.unanswered} could not be checked; try again later for those."
                         r.found > 0 -> "Found ${r.found} cover${if (r.found == 1) "" else "s"}"
-                        r.unanswered > 0 -> "MusicBrainz is busy or out of reach. Try again in a few minutes."
+                        r.unanswered > 0 -> "The cover services are busy or out of reach. Try again in a few minutes."
                         else -> "No covers found for these albums"
                     }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -150,7 +150,7 @@ private fun AlbumCoversItem() {
     if (foundOnline > 0) {
         SettingItem(
             title = "Covers found online",
-            subtitle = "$foundOnline album${if (foundOnline == 1) " uses" else "s use"} a cover from the Cover Art Archive. Tap to remove them.",
+            subtitle = "$foundOnline album${if (foundOnline == 1) " uses" else "s use"} a cover found online. Tap to remove them.",
             onClick = {
                 io.github.anshuly315.gunjan.radio.local.LocalArtwork.clear(context)
                 foundOnline = 0

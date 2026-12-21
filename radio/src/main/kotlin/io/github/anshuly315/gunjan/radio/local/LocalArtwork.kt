@@ -18,8 +18,8 @@ import org.json.JSONObject
  * [LocalSong.albumArt] hands it out in place of the empty album-art slot, so every list, the
  * player and the notification show it. Clearing the list brings the files' own state back.
  *
- * Lookups go to MusicBrainz (album and artist name only) and the Cover Art Archive, and only when
- * the user asks. Both are open data; MusicBrainz asks for at most one request a second and a
+ * Lookups go to MusicBrainz and the Cover Art Archive, then Apple's iTunes search for albums
+ * MusicBrainz cannot match (album and artist names only), and only when the user asks. Both are open data; MusicBrainz asks for at most one request a second and a
  * User-Agent naming the app.
  */
 object LocalArtwork {
@@ -121,7 +121,36 @@ object LocalArtwork {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
+    /**
+     * MusicBrainz first, Apple's iTunes search second. iTunes is asked when MusicBrainz has no
+     * match and also when it is too busy to answer, so a busy MusicBrainz alone does not leave an
+     * album unanswered. Throws only when neither could be asked.
+     */
     private suspend fun coverFor(album: String, artist: String): String? {
+        var asked = false
+        val fromMusicBrainz =
+            try {
+                musicBrainzCover(album, artist).also { asked = true }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        if (fromMusicBrainz != null) return fromMusicBrainz
+        val fromITunes =
+            try {
+                iTunesCover(album, artist).also { asked = true }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        if (fromITunes != null) return fromITunes
+        if (!asked) throw Busy()
+        return null
+    }
+
+    private suspend fun musicBrainzCover(album: String, artist: String): String? {
         val query = "releasegroup:${quoted(album)} AND artist:${quoted(artist)}"
         val json = JSONObject(get("https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=3&query=" + URLEncoder.encode(query, "UTF-8")))
         val groups = json.optJSONArray("release-groups") ?: return null
@@ -134,6 +163,56 @@ object LocalArtwork {
         }
         return null
     }
+
+    /**
+     * Apple's free search, strong on Indian film albums where MusicBrainz is thin. The album must
+     * match by name once bracketed notes ("(Original Motion Picture Soundtrack)") are set aside,
+     * share at least one artist name, and not be a single or a "From …" release.
+     */
+    private suspend fun iTunesCover(album: String, artist: String): String? {
+        val base = baseTitle(album)
+        val leadArtist = artist.split(',', '&', '/', ';').first().trim()
+        val country = java.util.Locale.getDefault().country.takeIf { it.length == 2 } ?: "US"
+        val url = "https://itunes.apple.com/search?entity=album&limit=8&country=$country&term=" +
+            URLEncoder.encode("$base $leadArtist", "UTF-8")
+        val results = JSONObject(getOnceITunes(url)).optJSONArray("results") ?: return null
+        val wantKey = key(base)
+        val wantArtists = artistTokens(artist)
+        if (wantKey.isEmpty()) return null
+        for (i in 0 until results.length()) {
+            val r = results.getJSONObject(i)
+            val name = r.optString("collectionName")
+            if (name.contains(" - Single") || name.contains(" - EP") || name.contains("(From ")) continue
+            if (key(baseTitle(name)) != wantKey) continue
+            if (artistTokens(r.optString("artistName")).none { it in wantArtists }) continue
+            val art = r.optString("artworkUrl100")
+            if (art.isBlank()) continue
+            return art.replace("100x100bb", "600x600bb")
+        }
+        return null
+    }
+
+    private fun baseTitle(s: String) = s.replace(Regex("""\s*[(\[][^)\]]*[)\]]"""), "").substringBefore(" - ").trim()
+
+    private fun key(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+    private fun artistTokens(s: String) =
+        s.lowercase().split(Regex("""[^\p{L}\p{N}]+""")).filter { it.length >= 3 }.toSet()
+
+    private suspend fun getOnceITunes(url: String): String =
+        withContext(Dispatchers.IO) {
+            val c = URL(url).openConnection() as HttpURLConnection
+            try {
+                c.connectTimeout = 10000
+                c.readTimeout = 15000
+                c.setRequestProperty("User-Agent", USER_AGENT)
+                val code = c.responseCode
+                if (code !in 200..299) error("HTTP $code")
+                c.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                c.disconnect()
+            }
+        }
 
     /** A Lucene phrase: quotes and backslashes are the only characters that need escaping in one. */
     private fun quoted(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
