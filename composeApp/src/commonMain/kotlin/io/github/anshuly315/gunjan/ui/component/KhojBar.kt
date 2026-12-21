@@ -1,5 +1,13 @@
 package io.github.anshuly315.gunjan.ui.component
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -152,27 +160,73 @@ fun LiveBarsButton(
     }
 }
 
+/** Period of each bar's bounce, in ms, and how much later each one starts. */
+private val LIVE_BAR_PERIODS = intArrayOf(520, 430, 610, 470)
+private const val LIVE_BAR_STAGGER_MS = 60
+private val LIVE_BAR_REST = floatArrayOf(0.45f, 0.8f, 1f, 0.6f)
+
+/** The bars only need to look alive, so they step at ~30 fps instead of the display's 90-120. */
+private const val LIVE_BAR_FRAME_MS = 33L
+
+/**
+ * How long the bars bounce once playback starts or the screen comes back. Every bounce repaints
+ * the whole window, glass included (~25-30% of a core on a phone), so after this they hold
+ * [LIVE_BAR_HELD], a still pose that still reads as "playing" against the paused [LIVE_BAR_REST].
+ */
+private const val LIVE_BAR_BOUNCE_MS = 8_000L
+private val LIVE_BAR_HELD = floatArrayOf(0.55f, 1f, 0.7f, 0.9f)
+private const val CLOCK_REST = -1L
+private const val CLOCK_HELD = -2L
+
 @Composable
 private fun LiveBars(
     colour: Color,
     playing: Boolean,
     modifier: Modifier,
 ) {
-    val rest = listOf(0.45f, 0.8f, 1f, 0.6f)
-    val t = rememberInfiniteTransition(label = "bars")
-    val moving =
-        listOf(520, 430, 610, 470).mapIndexed { i, ms ->
-            t.animateFloat(
-                initialValue = 0.3f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(ms, delayMillis = i * 60, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "bar$i",
-            )
+    // The clock is read only inside the draw block below, so a tick redraws this small canvas and
+    // nothing else: no recomposition and no layout, which is what the old per-frame Row cost.
+    val clockMs = remember { mutableLongStateOf(CLOCK_REST) }
+    if (playing) {
+        LaunchedEffect(Unit) {
+            val start = withFrameMillis { it }
+            while (true) {
+                val elapsed = withFrameMillis { it } - start
+                if (elapsed >= LIVE_BAR_BOUNCE_MS) break
+                clockMs.longValue = elapsed
+                delay(LIVE_BAR_FRAME_MS)
+            }
+            clockMs.longValue = CLOCK_HELD
         }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-        rest.forEachIndexed { i, r ->
-            val h = if (playing) moving[i].value else r
-            Box(Modifier.width(3.5.dp).fillMaxHeight(h).clip(RoundedCornerShape(50)).background(colour))
+    } else {
+        clockMs.longValue = CLOCK_REST
+    }
+    Canvas(modifier) {
+        val t = clockMs.longValue
+        val barW = 3.5.dp.toPx()
+        val gap = 3.dp.toPx()
+        val total = barW * 4 + gap * 3
+        var x = (size.width - total) / 2f
+        for (i in 0 until 4) {
+            val h =
+                if (t == CLOCK_REST) {
+                    LIVE_BAR_REST[i]
+                } else if (t == CLOCK_HELD) {
+                    LIVE_BAR_HELD[i]
+                } else {
+                    val period = LIVE_BAR_PERIODS[i]
+                    val local = ((t - i * LIVE_BAR_STAGGER_MS).coerceAtLeast(0L) % (period * 2)).toFloat() / period
+                    val pingPong = if (local <= 1f) local else 2f - local
+                    0.3f + 0.7f * FastOutSlowInEasing.transform(pingPong)
+                }
+            val barH = size.height * h
+            drawRoundRect(
+                color = colour,
+                topLeft = Offset(x, (size.height - barH) / 2f),
+                size = Size(barW, barH),
+                cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+            )
+            x += barW + gap
         }
     }
 }

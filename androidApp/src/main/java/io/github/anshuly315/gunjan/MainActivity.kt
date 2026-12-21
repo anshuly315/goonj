@@ -93,6 +93,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.maxrave.domain.manager.AppVisibility.onScreen = true
         // "Follow system" animation speed picks up a change made in Developer options meanwhile.
         io.github.anshuly315.gunjan.ui.theme.AppMotionScale.systemScale = systemAnimatorScale()
         startMusicService()
@@ -112,6 +113,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        com.maxrave.domain.manager.AppVisibility.onScreen = false
         if (shouldUnbind) {
             unbindService(serviceConnection)
         }

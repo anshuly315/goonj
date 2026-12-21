@@ -235,11 +235,10 @@ fun MiniPlayer(
 
     val coroutineScope = rememberCoroutineScope()
 
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
-        label = "",
-    )
+    // No tween: progress already moves in 1/400 steps (see where the timeline is collected), and
+    // ProgressAnimationSpec is a slow spring that never settled between steps, so the ring and
+    // bar kept the window redrawing about 35 times a second for as long as music played.
+    val animatedProgress = progress
 
     val offsetX = remember { Animatable(initialValue = 0f) }
     val offsetY = remember { Animatable(0f) }
@@ -275,7 +274,11 @@ fun MiniPlayer(
                         } else {
                             0f
                         }
-                    setProgress(prog)
+                    // The timeline ticks every 50 ms, and `progress` is read where this whole
+                    // composable recomposes. On a 40 dp ring (or a hairline bar) a 1/400 step is
+                    // under a pixel to a couple of pixels, so stepping there costs nothing visible
+                    // and drops the mini player from 20 recompositions a second to about two.
+                    setProgress((prog * PROGRESS_STEPS).toInt() / PROGRESS_STEPS)
                 }
             }
         job1.join()
@@ -441,6 +444,9 @@ fun MiniPlayer(
                                         // A raw 0/1, never a tweened value: the node animates amplitude
                                         // itself and drops new targets mid-animation (see WavySeekBar).
                                         amplitude = { p -> if (p > 0f && isPlaying) 1f else 0f },
+                                        // A still wave: travelling, it redrew the window on every
+                                        // display frame for as long as music played.
+                                        waveSpeed = 0.dp,
                                     )
                                 }
                                 AsyncImage(
@@ -1379,3 +1385,6 @@ private fun Modifier.marqueeEdgeFade(): Modifier =
                 blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
             )
         }
+
+/** How finely the mini player tracks progress (see where the timeline is collected). */
+private const val PROGRESS_STEPS = 400f

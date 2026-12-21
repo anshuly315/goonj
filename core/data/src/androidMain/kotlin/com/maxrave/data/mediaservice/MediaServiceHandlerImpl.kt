@@ -1011,9 +1011,15 @@ internal class MediaServiceHandlerImpl(
                 val positionPersistIntervalMs = 5_000L
                 // Named so the persist counter below cannot drift out of step with it, which is
                 // what a second hardcoded copy of the number did.
-                val tickIntervalMs = 50L
+                // 100 ms while a screen shows the position (each tick recomposes the open player,
+                // and lyric lines and seek bars need nothing finer); 250 ms with nothing on screen,
+                // which still keeps SponsorBlock skips and the 1.2 s watch-time window covered.
+                val foregroundTickMs = 100L
+                val backgroundTickMs = 250L
                 var sinceLastPositionSaveMs = 0L
                 while (true) {
+                    val tickIntervalMs =
+                        if (com.maxrave.domain.manager.AppVisibility.onScreen) foregroundTickMs else backgroundTickMs
                     delay(tickIntervalMs)
                     _simpleMediaState.value = SimpleMediaState.Progress(player.currentPosition)
                     sinceLastPositionSaveMs += tickIntervalMs
