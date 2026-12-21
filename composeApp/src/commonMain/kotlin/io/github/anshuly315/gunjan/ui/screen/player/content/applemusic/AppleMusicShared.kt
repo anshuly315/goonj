@@ -673,7 +673,11 @@ internal fun AppleMusicTimesRow(
                 // Identical treatment to Classic and M3 Expressive: a highlight swept through the
                 // glyphs with a text brush — no overlay, no clipping.
                 val shimmerSpan = 140f
-                val shimmerHead = crossfadeSweep * (shimmerSpan * 3f) - shimmerSpan
+                // The label stays composed at alpha 0 to hold the row's height, so the sweep is read
+                // only while it shows: reading it always redrew the whole player every frame, paused
+                // or not (measured on the phone: ~85% CPU, ~67 frames/s with nothing moving).
+                val shimmerHead =
+                    if (crossfadeLabelAlpha > 0f) crossfadeSweep * (shimmerSpan * 3f) - shimmerSpan else -shimmerSpan
                 val labelColor = typography.times.color
                 Text(
                     text = stringResource(Res.string.crossfading),
