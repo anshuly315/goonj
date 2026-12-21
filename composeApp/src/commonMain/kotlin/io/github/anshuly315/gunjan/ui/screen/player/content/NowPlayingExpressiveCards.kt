@@ -428,7 +428,7 @@ internal fun ExpressiveArtworkCardPage(
                                             ) {
                                                 Icon(
                                                     imageVector = SimpIcons.Fullscreen,
-                                                    contentDescription = "",
+                                                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Fullscreen),
                                                     // Over-video control, not a semantic surface
                                                     // foreground — stays white like Classic.
                                                     tint = Color.White,
@@ -458,7 +458,7 @@ internal fun ExpressiveArtworkCardPage(
                                                         Icon(
                                                             imageVector = SimpIcons.Replay5,
                                                             tint = Color.White,
-                                                            contentDescription = "",
+                                                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Replay5),
                                                             modifier =
                                                                 Modifier
                                                                     .size(36.dp)
@@ -482,7 +482,7 @@ internal fun ExpressiveArtworkCardPage(
                                                         Icon(
                                                             imageVector = SimpIcons.Forward5,
                                                             tint = Color.White,
-                                                            contentDescription = "",
+                                                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Forward5),
                                                             modifier =
                                                                 Modifier
                                                                     .size(36.dp)
@@ -505,7 +505,7 @@ internal fun ExpressiveArtworkCardPage(
                                                             } else {
                                                                 SimpIcons.Subtitles
                                                             },
-                                                        contentDescription = "",
+                                                        contentDescription = if (internalShowSubtitle) "Hide subtitles" else "Show subtitles",
                                                         tint = Color.White,
                                                     )
                                                 }

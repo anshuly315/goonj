@@ -51,6 +51,7 @@ fun PlayPauseButton(
         },
         modifier = modifier,
         tint = tint,
+        contentDescription = if (isPlaying) "Pause" else "Play",
         onClick = onClick,
     )
 }

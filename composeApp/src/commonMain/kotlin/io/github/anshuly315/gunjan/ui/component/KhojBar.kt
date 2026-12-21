@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,7 +144,8 @@ fun LiveBarsButton(
             .clip(CircleShape)
             .background(accent.copy(alpha = 0.16f))
             .border(1.dp, accent.copy(alpha = 0.5f), CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(onClickLabel = "Open quick settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Quick settings" },
         contentAlignment = Alignment.Center,
     ) {
         LiveBars(accent, playing, Modifier.size(size * 0.42f))

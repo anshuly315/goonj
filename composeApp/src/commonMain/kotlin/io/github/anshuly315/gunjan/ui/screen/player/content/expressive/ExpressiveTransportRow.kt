@@ -146,7 +146,7 @@ fun ExpressiveTransportRow(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = SimpIcons.SkipPrevious,
-                    contentDescription = "",
+                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.SkipPrevious),
                     tint =
                         colorScheme.onSecondaryContainer.copy(
                             alpha = if (controllerState.isPreviousAvailable) 1f else 0.4f,
@@ -198,7 +198,7 @@ fun ExpressiveTransportRow(
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                 Icon(
                                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
-                                    contentDescription = "",
+                                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow),
                                     tint = colorScheme.onPrimary,
                                     modifier = Modifier.size(36.dp),
                                 )
@@ -226,7 +226,7 @@ fun ExpressiveTransportRow(
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = SimpIcons.SkipNext,
-                    contentDescription = "",
+                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.SkipNext),
                     tint =
                         colorScheme.onSecondaryContainer.copy(
                             alpha = if (controllerState.isNextAvailable) 1f else 0.4f,
@@ -270,7 +270,7 @@ private fun RowScope.ExpressiveToggleButton(
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
             Icon(
                 imageVector = icon,
-                contentDescription = "",
+                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(icon),
                 tint = if (active) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )

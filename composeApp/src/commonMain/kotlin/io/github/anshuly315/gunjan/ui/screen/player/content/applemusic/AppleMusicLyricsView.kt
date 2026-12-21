@@ -365,7 +365,7 @@ internal fun AppleMusicFloatingCircleButton(
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = icon, contentDescription = "", tint = Color.White, modifier = Modifier.size(18.dp))
+        Icon(imageVector = icon, contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(icon), tint = Color.White, modifier = Modifier.size(18.dp))
     }
 }
 

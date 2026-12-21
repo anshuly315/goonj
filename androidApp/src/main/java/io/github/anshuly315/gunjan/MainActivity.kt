@@ -61,6 +61,10 @@ import java.util.concurrent.TimeUnit
 private var lastLibrarySyncAt = 0L
 
 @Suppress("DEPRECATION")
+/** identityHashCode of the MainActivity that last loaded viewModelModule; 0 when none has. */
+@Volatile
+private var viewModelOwner = 0
+
 class MainActivity : AppCompatActivity() {
     val viewModel: SharedViewModel by inject()
     val mediaPlayerHandler by inject<MediaPlayerHandler>()
@@ -137,6 +141,8 @@ class MainActivity : AppCompatActivity() {
         // Recreate view model to fix the issue of view model not getting data from the service
         unloadKoinModules(viewModelModule)
         loadKoinModules(viewModelModule)
+        // This instance now owns the view-model definitions; see onDestroy.
+        viewModelOwner = System.identityHashCode(this)
         VersionManager.initialize()
         checkForUpdate()
         if (viewModel.recreateActivity.value || viewModel.isServiceRunning) {
@@ -288,7 +294,14 @@ class MainActivity : AppCompatActivity() {
         if (shouldStopMusicService && shouldUnbind && isFinishing) {
             viewModel.isServiceRunning = false
         }
-        unloadKoinModules(viewModelModule)
+        // Only the instance that loaded the definitions removes them. When a new MainActivity is
+        // created before the old one is destroyed (relaunch, recreate after an update), the old
+        // onDestroy used to unload the module out from under the new screen, and the next
+        // koinInject<SharedViewModel>() there crashed with "No definition found".
+        if (viewModelOwner == System.identityHashCode(this)) {
+            unloadKoinModules(viewModelModule)
+            viewModelOwner = 0
+        }
         super.onDestroy()
         Logger.d("MainActivity", "onDestroy: ")
     }

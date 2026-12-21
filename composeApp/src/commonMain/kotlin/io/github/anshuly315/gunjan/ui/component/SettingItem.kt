@@ -2,6 +2,9 @@ package io.github.anshuly315.gunjan.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Column
@@ -78,6 +81,7 @@ import io.github.anshuly315.gunjan.ui.icon.Settings
 import io.github.anshuly315.gunjan.ui.icon.Search
 import io.github.anshuly315.gunjan.ui.icon.ArrowForwardIos
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 @Composable
 fun SettingItem(
@@ -137,6 +141,14 @@ fun SettingItem(
             }.then(
                 if (onClick != null && isEnable) {
                     Modifier.clickable { onClick.invoke() }
+                } else if (switch != null && isEnable) {
+                    // A switch row toggles as one control, so TalkBack reads the title with its
+                    // on/off state, and the whole row is the touch target, not only the switch.
+                    Modifier.toggleable(
+                        value = switch.first,
+                        role = androidx.compose.ui.semantics.Role.Switch,
+                        onValueChange = { switch.second.invoke(it) },
+                    )
                 } else {
                     Modifier
                 },
@@ -187,12 +199,19 @@ fun SettingItem(
             }
             if (switch != null) {
                 Spacer(Modifier.width(10.dp))
+                val rowToggles = onClick == null
                 Switch(
-                    modifier = Modifier.wrapContentWidth(),
+                    modifier =
+                        Modifier.wrapContentWidth().then(
+                            if (rowToggles) Modifier else Modifier.semantics { contentDescription = title },
+                        ),
                     checked = switch.first,
-                    onCheckedChange = {
-                        switch.second.invoke(it)
-                    },
+                    onCheckedChange =
+                        if (rowToggles) {
+                            null
+                        } else {
+                            { switch.second.invoke(it) }
+                        },
                     enabled = isEnable,
                 )
             }
@@ -251,7 +270,7 @@ fun SettingsSearchBar(modifier: Modifier = Modifier) {
                 if (SettingsSearch.query.isNotEmpty()) {
                     Text(
                         "✕",
-                        modifier = Modifier.clickable { SettingsSearch.query = "" }.padding(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.clickable { SettingsSearch.query = "" }.clearAndSetSemantics { contentDescription = "Clear search" }.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
             },

@@ -28,6 +28,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -251,11 +255,19 @@ fun KhojScreen(
                         cursorBrush = SolidColor(Mint),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { submitted = query.trim(); keep(); focus.clearFocus() }),
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                        modifier =
+                            Modifier.fillMaxWidth().focusRequester(focusRequester).semantics {
+                                contentDescription = "Search songs, stations, moods and settings"
+                            },
                     )
                 }
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).clickable { if (query.isEmpty()) listen() else query = "" },
+                    Modifier.size(36.dp).clip(CircleShape)
+                        .clickable { if (query.isEmpty()) listen() else query = "" }
+                        .clearAndSetSemantics {
+                            contentDescription = if (query.isEmpty()) "Search by voice" else "Clear search"
+                            role = androidx.compose.ui.semantics.Role.Button
+                        },
                     contentAlignment = Alignment.Center,
                 ) { Text(if (query.isEmpty()) "🎙" else "✕", color = Muted, fontSize = if (query.isEmpty()) 16.sp else 15.sp) }
             }

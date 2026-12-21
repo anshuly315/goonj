@@ -1965,7 +1965,7 @@ internal fun NowPlayingTrackInfoRow(
                             actions.onAddToYouTubeLiked()
                         },
                     ) {
-                        Icon(imageVector = SimpIcons.CheckCircle, tint = Color.White, contentDescription = "")
+                        Icon(imageVector = SimpIcons.CheckCircle, tint = Color.White, contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.CheckCircle))
                     }
                 } else {
                     IconButton(

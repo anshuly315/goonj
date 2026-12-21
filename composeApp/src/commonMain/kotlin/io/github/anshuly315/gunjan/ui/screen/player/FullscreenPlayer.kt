@@ -403,7 +403,7 @@ fun FullscreenPlayer(
                                     Icon(
                                         imageVector = SimpIcons.SkipPrevious,
                                         tint = if (controllerState.isPreviousAvailable) Color.White else Color.DarkGray,
-                                        contentDescription = "",
+                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.SkipPrevious),
                                         modifier =
                                             Modifier
                                                 .size(36.dp),
@@ -428,7 +428,7 @@ fun FullscreenPlayer(
                                     Icon(
                                         imageVector = SimpIcons.Replay5,
                                         tint = Color.White,
-                                        contentDescription = "",
+                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Replay5),
                                         modifier =
                                             Modifier
                                                 .size(36.dp),
@@ -455,7 +455,7 @@ fun FullscreenPlayer(
                                             Icon(
                                                 imageVector = SimpIcons.Pause,
                                                 tint = Color.White,
-                                                contentDescription = "",
+                                                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Pause),
                                                 modifier =
                                                     Modifier
                                                         .size(48.dp),
@@ -464,7 +464,7 @@ fun FullscreenPlayer(
                                             Icon(
                                                 imageVector = SimpIcons.PlayArrow,
                                                 tint = Color.White,
-                                                contentDescription = "",
+                                                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.PlayArrow),
                                                 modifier =
                                                     Modifier
                                                         .size(48.dp),
@@ -491,7 +491,7 @@ fun FullscreenPlayer(
                                     Icon(
                                         imageVector = SimpIcons.Forward5,
                                         tint = Color.White,
-                                        contentDescription = "",
+                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Forward5),
                                         modifier =
                                             Modifier
                                                 .size(36.dp),
@@ -517,7 +517,7 @@ fun FullscreenPlayer(
                                     Icon(
                                         imageVector = SimpIcons.SkipNext,
                                         tint = if (controllerState.isNextAvailable) Color.White else Color.DarkGray,
-                                        contentDescription = "",
+                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.SkipNext),
                                         modifier =
                                             Modifier
                                                 .size(36.dp),
@@ -708,7 +708,7 @@ fun FullscreenPlayer(
                                                     Icon(
                                                         imageVector = SimpIcons.SubtitlesOff,
                                                         tint = Color.White,
-                                                        contentDescription = "",
+                                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.SubtitlesOff),
                                                         modifier =
                                                             Modifier
                                                                 .size(24.dp),
@@ -717,7 +717,7 @@ fun FullscreenPlayer(
                                                     Icon(
                                                         imageVector = SimpIcons.Subtitles,
                                                         tint = Color.White,
-                                                        contentDescription = "",
+                                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Subtitles),
                                                         modifier =
                                                             Modifier
                                                                 .size(24.dp),
@@ -745,7 +745,7 @@ fun FullscreenPlayer(
                                             Icon(
                                                 imageVector = SimpIcons.FullscreenExit,
                                                 tint = Color.White,
-                                                contentDescription = "",
+                                                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.FullscreenExit),
                                                 modifier =
                                                     Modifier
                                                         .size(24.dp),

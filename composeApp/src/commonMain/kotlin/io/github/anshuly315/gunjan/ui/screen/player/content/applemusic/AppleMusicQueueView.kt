@@ -400,7 +400,7 @@ private fun AppleMusicQueuePill(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = "",
+            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(icon),
             tint = if (active) activeContent else Color.White,
             modifier = Modifier.size(20.dp),
         )

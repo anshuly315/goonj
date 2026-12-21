@@ -72,6 +72,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -348,7 +350,7 @@ internal fun AppleMusicGlyphButton(
         onClick = onClick,
         modifier = modifier.appleMusicPressInflate().size(size).clip(CircleShape),
     ) {
-        Icon(imageVector = icon, contentDescription = "", tint = tint)
+        Icon(imageVector = icon, contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(icon), tint = tint)
     }
 }
 
@@ -383,7 +385,7 @@ internal fun AppleMusicHeaderActions(
                 Crossfade(targetState = state.likeStatus, label = "appleMusicYtLiked") { liked ->
                     Icon(
                         imageVector = if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline,
-                        contentDescription = "",
+                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline),
                         tint = Color.White,
                     )
                 }
@@ -512,6 +514,7 @@ internal fun AppleMusicThinSlider(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     onValueChangeFinished: (() -> Unit)? = null,
+    label: String? = null,
 ) {
     // The slider's "phồng" is a track that thickens while touched/dragged — same spring feel as
     // the button inflate, expressed the way a bar can.
@@ -530,7 +533,12 @@ internal fun AppleMusicThinSlider(
             value = value,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
-            modifier = modifier,
+            modifier =
+                if (label != null) {
+                    modifier.then(Modifier.semantics { contentDescription = label })
+                } else {
+                    modifier
+                },
             interactionSource = interactionSource,
             track = {
                 // Hand-drawn instead of SliderDefaults.Track. M3 rounds each half of the track with
@@ -747,7 +755,7 @@ internal fun AppleMusicTransportRow(
         ) {
             Icon(
                 imageVector = SimpIcons.FastRewind,
-                contentDescription = "",
+                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.FastRewind),
                 tint = Color.White.copy(alpha = if (controllerState.isPreviousAvailable) 1f else 0.4f),
                 modifier = Modifier.size(46.dp),
             )
@@ -767,7 +775,7 @@ internal fun AppleMusicTransportRow(
             Crossfade(targetState = controllerState.isPlaying, label = "appleMusicPlayPauseIcon") { isPlaying ->
                 Icon(
                     imageVector = if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow,
-                    contentDescription = "",
+                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (isPlaying) SimpIcons.Pause else SimpIcons.PlayArrow),
                     tint = Color.White,
                     modifier = Modifier.size(66.dp),
                 )
@@ -779,7 +787,7 @@ internal fun AppleMusicTransportRow(
         ) {
             Icon(
                 imageVector = SimpIcons.FastForward,
-                contentDescription = "",
+                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.FastForward),
                 tint = Color.White.copy(alpha = if (controllerState.isNextAvailable) 1f else 0.4f),
                 modifier = Modifier.size(46.dp),
             )
@@ -804,7 +812,7 @@ internal fun AppleMusicVolumeRow(
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = SimpIcons.VolumeDown,
-            contentDescription = "",
+            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.VolumeDown),
             tint = AppleMusicTextSecondary,
             modifier = Modifier.size(18.dp),
         )
@@ -815,12 +823,13 @@ internal fun AppleMusicVolumeRow(
                 activeColor = AppleMusicTrackActive,
                 onValueChange = { controller.setVolumeFraction(it) },
                 modifier = Modifier.fillMaxWidth(),
+                label = "Volume",
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Icon(
             imageVector = SimpIcons.VolumeUp,
-            contentDescription = "",
+            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.VolumeUp),
             tint = AppleMusicTextSecondary,
             modifier = Modifier.size(18.dp),
         )
@@ -1066,6 +1075,7 @@ internal fun ColumnScope.AppleMusicPlaybackControls(
             onValueChange = { actions.onSliderChange(it * 100f) },
             onValueChangeFinished = actions.onSliderChangeFinished,
             modifier = Modifier.fillMaxWidth(),
+            label = "Song position",
         )
     }
     AppleMusicTimesRow(state = state, typography = typography, modifier = Modifier.padding(top = 8.dp))

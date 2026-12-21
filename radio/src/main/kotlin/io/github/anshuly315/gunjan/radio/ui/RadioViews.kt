@@ -75,6 +75,8 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import io.github.anshuly315.gunjan.radio.data.RadioStore
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 internal fun shareStation(
     context: Context,
@@ -398,7 +400,10 @@ internal fun StationCollection(
                 if (fav) "♥" else "♡",
                 color = if (fav) Color(0xFFFF8FB1) else Muted,
                 fontSize = 22.sp,
-                modifier = Modifier.clip(CircleShape).combinedClickable(onClick = { store.toggleFavourite(s) }).padding(8.dp),
+                modifier =
+                    Modifier.clip(CircleShape).combinedClickable(onClick = { store.toggleFavourite(s) })
+                        .clearAndSetSemantics { contentDescription = if (fav) "Remove from Favourites" else "Add to Favourites" }
+                        .padding(8.dp),
             )
         },
         menu = { s, open, close ->

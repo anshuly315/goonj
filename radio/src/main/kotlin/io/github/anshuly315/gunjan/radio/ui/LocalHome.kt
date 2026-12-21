@@ -90,6 +90,8 @@ import io.github.anshuly315.gunjan.radio.ui.icons.Settings
 import io.github.anshuly315.gunjan.radio.ui.icons.Shuffle
 import io.github.anshuly315.gunjan.radio.ui.mixart.MixArtwork
 import io.github.anshuly315.gunjan.radio.ui.mixart.MixBanner
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /** Where the Local tab is. Pages stack, so Back goes up one level. */
 internal sealed interface LPage {
@@ -387,7 +389,7 @@ internal fun LocalHome(
                     title = { it.title },
                     subtitle = { it.artist + if (it.album.isNotBlank()) " · ${it.album}" else "" },
                     art = { s, m, c -> LocalArt(s, m, c) },
-                    trailing = { s -> if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 8.dp)) },
+                    trailing = { s -> if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Favourite" }.padding(horizontal = 8.dp)) },
                     menu = { s, open, close -> SongMenu(s, open, close, library, favIds, playlists, sorted) },
                     columnScale = columnScale,
                     moreButton = true,
@@ -754,7 +756,7 @@ private fun SongRow(
         }
         Text(fmt(song.durationMs), color = Muted, fontSize = 12.sp)
         // Favouriting lives in the menu (⋮ or long-press); the row only shows the heart once it is on.
-        if (fav) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
+        if (fav) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Favourite" }.padding(start = 8.dp))
         Icon(LocalIcons.MoreHoriz, "More", tint = Muted, modifier = Modifier.clip(CircleShape).clickable { menu = true }.padding(10.dp).size(20.dp))
         SongMenu(song, menu, { menu = false }, library, favIds, playlists, queue)
     }
@@ -783,7 +785,7 @@ private fun SongPinch(
         subtitle = { it.artist + if (it.album.isNotBlank()) " · ${it.album}" else "" },
         art = { s, m, c -> LocalArt(s, m, c) },
         trailing = { s ->
-            if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.padding(horizontal = 8.dp))
+            if (s.id in favIds) Text("♥", color = Color(0xFFFF8FB1), fontSize = 18.sp, modifier = Modifier.clearAndSetSemantics { contentDescription = "Favourite" }.padding(horizontal = 8.dp))
         },
         menu = { s, open, close -> SongMenu(s, open, close, library, favIds, playlists, songs) { c -> extra(s, c) } },
         moreButton = true,
@@ -868,7 +870,7 @@ private fun PlaylistPage(
     Column(Modifier.fillMaxSize()) {
         PageHeader(p.name, back) {
             Box {
-                Text("⋮", color = Ink, fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable { menu = true }.padding(horizontal = 14.dp, vertical = 8.dp))
+                Text("⋮", color = Ink, fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable { menu = true }.clearAndSetSemantics { contentDescription = "More options" }.padding(horizontal = 14.dp, vertical = 8.dp))
                 JellyMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
                     DropdownMenuItem(text = { Text("Delete playlist") }, onClick = { menu = false; deleting = true })

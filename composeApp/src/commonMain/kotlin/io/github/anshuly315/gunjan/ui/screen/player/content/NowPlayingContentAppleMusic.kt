@@ -1,5 +1,9 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -377,7 +381,14 @@ fun NowPlayingContentAppleMusic(
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
-                        ) { actions.onDismiss() },
+                            onClickLabel = "Close player",
+                            role = androidx.compose.ui.semantics.Role.Button,
+                        ) { actions.onDismiss() }
+                        .clearAndSetSemantics {
+                            contentDescription = "Close player"
+                            role = androidx.compose.ui.semantics.Role.Button
+                            onClick(label = "Close player") { actions.onDismiss(); true }
+                        },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -1252,7 +1263,7 @@ private fun AppleMusicArtworkPage(
                                             onClick = { actions.onEnterFullscreenVideo() },
                                             modifier = Modifier.align(Alignment.TopEnd),
                                         ) {
-                                            Icon(imageVector = SimpIcons.Fullscreen, contentDescription = "", tint = Color.White)
+                                            Icon(imageVector = SimpIcons.Fullscreen, contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Fullscreen), tint = Color.White)
                                         }
                                         LeftToRight {
                                             Row(
@@ -1265,7 +1276,7 @@ private fun AppleMusicArtworkPage(
                                                 ) {
                                                     Icon(
                                                         imageVector = SimpIcons.Replay5,
-                                                        contentDescription = "",
+                                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Replay5),
                                                         tint = Color.White,
                                                         modifier = Modifier.size(36.dp).alpha(0.8f),
                                                     )
@@ -1276,7 +1287,7 @@ private fun AppleMusicArtworkPage(
                                                 ) {
                                                     Icon(
                                                         imageVector = SimpIcons.Forward5,
-                                                        contentDescription = "",
+                                                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Forward5),
                                                         tint = Color.White,
                                                         modifier = Modifier.size(36.dp).alpha(0.8f),
                                                     )
@@ -1290,7 +1301,7 @@ private fun AppleMusicArtworkPage(
                                             ) {
                                                 Icon(
                                                     imageVector = if (showSubtitle) SimpIcons.SubtitlesOff else SimpIcons.Subtitles,
-                                                    contentDescription = "",
+                                                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (showSubtitle) SimpIcons.SubtitlesOff else SimpIcons.Subtitles),
                                                     tint = Color.White,
                                                 )
                                             }

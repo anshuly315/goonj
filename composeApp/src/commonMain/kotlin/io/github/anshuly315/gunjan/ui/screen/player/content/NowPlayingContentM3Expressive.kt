@@ -375,7 +375,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     ) {
                         Icon(
                             imageVector = state.dismissIcon,
-                            contentDescription = "",
+                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(state.dismissIcon),
                         )
                     }
                     Column(
@@ -422,7 +422,7 @@ private fun NowPlayingM3ExpressiveLayout(
                     ) {
                         Icon(
                             imageVector = SimpIcons.MoreVert,
-                            contentDescription = "",
+                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.MoreVert),
                         )
                     }
                 }
@@ -798,7 +798,7 @@ internal fun ExpressiveTrackInfoRow(
                 Crossfade(targetState = state.likeStatus) { liked ->
                     Icon(
                         imageVector = if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline,
-                        contentDescription = "",
+                        contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (liked) SimpIcons.CheckCircle else SimpIcons.AddCircleOutline),
                     )
                 }
             }
@@ -827,7 +827,7 @@ internal fun ExpressiveTrackInfoRow(
             Crossfade(targetState = state.controllerState.isLiked) { liked ->
                 Icon(
                     imageVector = if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
-                    contentDescription = "",
+                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder),
                 )
             }
         }
@@ -999,7 +999,7 @@ private fun ExpressiveConnectedGroup(
         ) {
             Icon(
                 imageVector = SimpIcons.Info,
-                contentDescription = "",
+                contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Info),
                 tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )
@@ -1027,7 +1027,7 @@ private fun ExpressiveConnectedGroup(
             Crossfade(targetState = state.controllerState.isShuffle, label = "expressiveShuffle") { isShuffle ->
                 Icon(
                     imageVector = SimpIcons.Shuffle,
-                    contentDescription = "",
+                    contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Shuffle),
                     tint = if (isShuffle) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp),
                 )
@@ -1043,7 +1043,7 @@ private fun ExpressiveConnectedGroup(
                     is RepeatState.None -> {
                         Icon(
                             imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
+                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Repeat),
                             tint = colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp),
                         )
@@ -1052,7 +1052,7 @@ private fun ExpressiveConnectedGroup(
                     RepeatState.All -> {
                         Icon(
                             imageVector = SimpIcons.Repeat,
-                            contentDescription = "",
+                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.Repeat),
                             tint = colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(22.dp),
                         )
@@ -1061,7 +1061,7 @@ private fun ExpressiveConnectedGroup(
                     RepeatState.One -> {
                         Icon(
                             imageVector = SimpIcons.RepeatOne,
-                            contentDescription = "",
+                            contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.RepeatOne),
                             tint = colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(22.dp),
                         )
