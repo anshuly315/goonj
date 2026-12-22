@@ -2,6 +2,11 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+import io.github.anshuly315.gunjan.ui.screen.player.content.applemusic.displayName
+import org.koin.compose.koinInject
 import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import androidx.compose.ui.draw.drawWithContent
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
@@ -155,7 +160,6 @@ import io.github.anshuly315.gunjan.ui.icon.CommentOutline
 import io.github.anshuly315.gunjan.ui.icon.Forward5
 import io.github.anshuly315.gunjan.ui.icon.Fullscreen
 import io.github.anshuly315.gunjan.ui.icon.Headphones
-import io.github.anshuly315.gunjan.ui.icon.Info
 import io.github.anshuly315.gunjan.ui.icon.MoreVert
 import io.github.anshuly315.gunjan.ui.icon.PlaylistAdd
 import io.github.anshuly315.gunjan.ui.icon.QueueMusic
@@ -266,26 +270,36 @@ fun NowPlayingContentSpotify(
             PlayerGapMemory.put("classic", screenInfo.hDP, middleLayoutPaddingDp)
         }
     }
-    // The cover is as tall as the page allows, never taller: at a fixed 4:5 it pushed the bottom
-    // button row (info, output, playlist, lyrics, visualizer, queue) off a phone 880dp tall. On such
-    // a page the gap above the cover goes first (its top fades into the page anyway), then height.
-    val fullCoverHeight = screenInfo.wDP / CLASSIC_COVER_RATIO
+    // The cover starts at the very top, header on top of it, and stops where the title, the controls
+    // and the first lines of the lyrics still fit below (owner, 22 Dec). A canvas fills the page
+    // behind everything instead, and a wide window keeps the cover under the header.
     val portraitPage = screenInfo.wDP < screenInfo.hDP
+    val coverPinned = portraitPage && state.screenData.fullscreenCanvas() == null
     val coverRoom =
-        if (portraitPage && topAppBarHeightDp > 0 && infoLayoutHeightDp > 0) {
-            (screenInfo.hDP - topAppBarHeightDp - infoLayoutHeightDp - 2 * minimumPaddingDp - CLASSIC_TIGHT_TOP_GAP)
-                .also { PlayerGapMemory.put("classic-cover", screenInfo.hDP, it) }
+        if (portraitPage && infoLayoutHeightDp > 0) {
+            (screenInfo.hDP - infoLayoutHeightDp - CLASSIC_TITLE_GAP - CLASSIC_LYRICS_PEEK)
+                .also { PlayerGapMemory.put("classic-cover-top", screenInfo.hDP, it) }
         } else {
-            PlayerGapMemory.get("classic-cover", screenInfo.hDP)
+            PlayerGapMemory.get("classic-cover-top", screenInfo.hDP)
         }
-    val coverTight = portraitPage && coverRoom > 0 && coverRoom + CLASSIC_TIGHT_TOP_GAP - minimumPaddingDp < fullCoverHeight
     val coverRatio =
-        if (coverTight) {
+        if (portraitPage && coverRoom > 0) {
             (screenInfo.wDP / coverRoom.toFloat()).coerceIn(CLASSIC_COVER_RATIO, CLASSIC_COVER_MAX_RATIO)
         } else {
             CLASSIC_COVER_RATIO
         }
-    val coverTopGapDp = if (coverTight) CLASSIC_TIGHT_TOP_GAP else middleLayoutPaddingDp
+    val coverTopDp = if (coverPinned) 0 else topAppBarHeightDp
+    val coverTopGapDp = if (coverPinned) 0 else middleLayoutPaddingDp
+    // Nothing comes below the controls: they move down a little rather than leave the page's end empty.
+    val nothingBelow =
+        state.screenData.lyricsData == null &&
+            state.screenData.songInfoData == null &&
+            (state.screenData.lyricsNotFound || !state.hasLyrics())
+    val titleGap by animateDpAsState(
+        if (nothingBelow) (CLASSIC_TITLE_GAP + CLASSIC_LYRICS_PEEK / 3).dp else CLASSIC_TITLE_GAP.dp,
+        tween(400),
+        label = "classicTitleGap",
+    )
 
     // Fullscreen overlay
     var showHideFullscreenOverlay by rememberSaveable {
@@ -551,31 +565,13 @@ fun NowPlayingContentSpotify(
                                 }
                             }
 
-                            // The cover's own top colours behind the header, so its top fades into
-                            // them and not into the page colour, which can be a different hue.
-                            var topColors by remember(pageTrack?.videoId) { mutableStateOf<List<Color>?>(null) }
-                            val topColorScope = rememberCoroutineScope()
-                            if (!pageHasCanvas && !(isCurrentArtworkPage && state.screenData.isVideo)) {
-                                val coverTop = (topAppBarHeightDp + coverTopGapDp).dp
-                                val coverHeight = (screenInfo.wDP / coverRatio).dp
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .classicTopColor(
-                                            colors = topColors,
-                                            solid = coverTop + coverHeight * (CLASSIC_TOP_FADE + CLASSIC_TOP_CURVE),
-                                            end = coverTop + coverHeight * 0.6f,
-                                        ),
-                                )
-                            }
-
                             // ── Layer 2: centered square thumbnail ──
                             // Positioned at the same Y as the original middle layout
                             // (TopAppBar height + middleLayoutPaddingDp from the top of the page).
                             // alpha=0 when the canvas is covering this page; otherwise visible so
                             // adjacent pages always show the upcoming/previous track artwork.
                             Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.height(topAppBarHeightDp.dp))
+                                Spacer(modifier = Modifier.height(coverTopDp.dp))
                                 Spacer(
                                     modifier =
                                         Modifier
@@ -609,7 +605,7 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
-                                                    // The still cover runs edge to edge and dissolves at its top;
+                                                    // The still cover runs edge to edge with sharp edges;
                                                     // a video keeps its hard frame and shadow.
                                                     .then(
                                                         if (state.screenData.isVideo && state.shouldShowVideo) {
@@ -620,7 +616,7 @@ fun NowPlayingContentSpotify(
                                                                 ambientColor = Color.Transparent,
                                                             )
                                                         } else {
-                                                            Modifier.classicTopFade()
+                                                            Modifier
                                                         },
                                                     ),
                                         ) {
@@ -639,8 +635,6 @@ fun NowPlayingContentSpotify(
                                                     actions.onArtworkBitmap(
                                                         it.result.image.toImageBitmap(),
                                                     )
-                                                    val cover = it.result.image.toImageBitmap()
-                                                    topColorScope.launch { topColors = coverTopColors(cover, coverRatio) }
                                                 },
                                                 onError = {
                                                     val fallback = artworkUrl?.replace("maxresdefault", "hqdefault")
@@ -683,15 +677,13 @@ fun NowPlayingContentSpotify(
                                                         .fillMaxWidth()
                                                         .aspectRatio(if (!state.screenData.isVideo) coverRatio else 16f / 9),
                                                 enabled = !state.screenData.isVideo || !state.shouldShowVideo,
-                                                // The same top fade as the cover (classicTopFade).
-                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(topFade = CLASSIC_TOP_FADE, topCurve = CLASSIC_TOP_CURVE, smooth = true),
                                             )
                                         }
 
                                         // Inline video player (current page + isVideo + shouldShowVideo).
                                         androidx.compose.animation.AnimatedVisibility(
                                             visible = state.screenData.isVideo && state.shouldShowVideo,
-                                            modifier = Modifier.align(Alignment.Center),
+                                            modifier = Modifier.align(Alignment.Center).padding(top = if (coverPinned) topAppBarHeightDp.dp else 0.dp),
                                         ) {
                                             var internalShowSubtitle by rememberSaveable {
                                                 mutableStateOf(true)
@@ -856,8 +848,7 @@ fun NowPlayingContentSpotify(
                                             contentAlignment = Alignment.Center,
                                             modifier =
                                                 Modifier
-                                                    .align(Alignment.Center)
-                                                    .classicTopFade(),
+                                                    .align(Alignment.Center),
                                         ) {
                                             AsyncImage(
                                                 model =
@@ -876,8 +867,6 @@ fun NowPlayingContentSpotify(
                                                 // we just rendered so the Layer 0 gradient backdrop
                                                 // matches what the user sees on screen.
                                                 onSuccess = { state ->
-                                                    val cover = state.result.image.toImageBitmap()
-                                                    topColorScope.launch { topColors = coverTopColors(cover, coverRatio) }
                                                     palettePageScope.launch {
                                                         pagePaletteState.generate(
                                                             state.result.image.toImageBitmap(),
@@ -893,6 +882,22 @@ fun NowPlayingContentSpotify(
                                                         .coverPlayZoom(state.controllerState.isPlaying, paused = 1f, active = CLASSIC_COVER_ZOOM),
                                             )
                                         }
+                                    }
+                                    // Shades the cover behind the header, so the header reads on any picture.
+                                    if (coverPinned) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .height((topAppBarHeightDp * 1.45f).dp)
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        0f to Color.Black.copy(alpha = 0.62f),
+                                                        0.35f to Color.Black.copy(alpha = 0.54f),
+                                                        0.7f to Color.Black.copy(alpha = 0.26f),
+                                                        1f to Color.Transparent,
+                                                    ),
+                                                ),
+                                        )
                                     }
                                 }
                             }
@@ -993,9 +998,7 @@ fun NowPlayingContentSpotify(
                 Column {
                     Spacer(
                         modifier =
-                            Modifier.height(
-                                topAppBarHeightDp.dp,
-                            ),
+                            Modifier.height(coverTopDp.dp),
                     )
                     Box {
                         Column(
@@ -1041,7 +1044,7 @@ fun NowPlayingContentSpotify(
                                     Modifier
                                         .animateContentSize()
                                         .height(
-                                            middleLayoutPaddingDp.dp,
+                                            if (coverPinned) titleGap else middleLayoutPaddingDp.dp,
                                         ).fillMaxWidth(),
                             ) {
                                 val inlineLyrics = state.screenData.lyricsData?.lyrics
@@ -1052,7 +1055,8 @@ fun NowPlayingContentSpotify(
                                         inlineLyrics.lines != null
                                 // Canvas mode has its own subtitle overlay — never show both.
                                 val currentLyricLineText =
-                                    if (!hasSyncedLyrics ||
+                                // The lyrics card below already shows the line on a pinned page.
+                                if (!hasSyncedLyrics || coverPinned ||
                                         state.screenData.fullscreenCanvas() != null ||
                                         state.currentLyricLineIndex < 0
                                     ) {
@@ -1105,6 +1109,7 @@ fun NowPlayingContentSpotify(
                                     NowPlayingTrackInfoRow(
                                         state = state,
                                         actions = actions,
+                                        showAddToPlaylist = true,
                                     )
                                     if (getPlatform() == Platform.Android) {
                                         SpotifyPlaybackControls(
@@ -1118,162 +1123,7 @@ fun NowPlayingContentSpotify(
                                     } else {
                                         Spacer(Modifier.height(16.dp))
                                     }
-                                    // List Bottom Buttons - MODIFIED TO ADD PLAYLIST BUTTON
-                                    LeftToRight {
-                                        Row(
-                                            modifier =
-                                                Modifier
-                                                    .height(32.dp)
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 20.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            // Info + Cast Buttons (Left)
-                                            // weight(fill = false) keeps a long device name from shoving the
-                                            // playlist/queue buttons off the end of this SpaceBetween row.
-                                            Row(
-                                                modifier = Modifier.weight(1f, fill = false),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                IconButton(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(40.dp)
-                                                            .aspectRatio(1f)
-                                                            .clip(CircleShape),
-                                                    onClick = {
-                                                        actions.onShowInfo()
-                                                    },
-                                                ) {
-                                                    Icon(imageVector = SimpIcons.Info, tint = Color.White, contentDescription = "Song info")
-                                                }
-                                                // Where the sound goes: the phone's own outputs and the Cast
-                                                // receivers in one sheet, the same one the Apple Music style opens.
-                                                // Cyan rather than colorScheme.primary: this screen is force-dark whatever
-                                                // the app theme is, so a light-theme primary would sink into the black
-                                                // backdrop. Mirrors the `if (forceDark) Color.Cyan` rule in FullWidthItems.
-                                                IconButton(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(40.dp)
-                                                            .aspectRatio(1f)
-                                                            .clip(CircleShape),
-                                                    onClick = { showOutputSheet = true },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = SimpIcons.Headphones,
-                                                        tint = if (state.castState.isRemote) Color.Cyan else Color.White,
-                                                        contentDescription = stringResource(Res.string.audio_output),
-                                                    )
-                                                }
-                                                // The receiver's name sits beside the output button it belongs to. Weighted so a long
-                                                // name ellipsizes in what is left instead of pushing Comments out of the row.
-                                                AnimatedVisibility(
-                                                    visible = state.castState.isRemote,
-                                                    modifier = Modifier.weight(1f, fill = false),
-                                                ) {
-                                                    Text(
-                                                        text =
-                                                            stringResource(
-                                                                Res.string.playing_on_device,
-                                                                state.castState.deviceName ?: "Cast",
-                                                            ),
-                                                        style = typo().bodySmall,
-                                                        color = Color.Cyan,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                    )
-                                                }
-                                                // Comments: YouTube Music's comment sheet for this track. The bubble
-                                                // fills its 20×20 live area, so its corners reach 13.3dp from the
-                                                // centre, past the 24dp circle the buttons beside it clip to: this
-                                                // one clips to 28dp in the same 24dp slot.
-                                                if (state.showComments()) Box(modifier = Modifier.size(24.dp)) {
-                                                    IconButton(
-                                                        modifier =
-                                                            Modifier
-                                                                .requiredSize(28.dp)
-                                                                .clip(CircleShape),
-                                                        onClick = {
-                                                            actions.onShowComments()
-                                                        },
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = SimpIcons.CommentOutline,
-                                                            tint = Color.White,
-                                                            contentDescription = stringResource(Res.string.comments),
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                if (state.canAddToPlaylist()) {
-                                                // NEW: Add to Playlist Button (Center-Right)
-                                                IconButton(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(40.dp)
-                                                            .aspectRatio(1f)
-                                                            .clip(CircleShape),
-                                                    onClick = {
-                                                        actions.onShowAddToPlaylist()
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = SimpIcons.PlaylistAdd,
-                                                        tint = Color.White,
-                                                        contentDescription = "Add to Playlist",
-                                                    )
-                                                }
-                                                }
-
-                                                // Lyrics: the lyrics, or "Choose lyrics" when there are none
-                                                // (the same button every player layout has).
-                                                if (state.hasLyrics()) {
-                                                    IconButton(
-                                                        modifier =
-                                                            Modifier
-                                                                .size(40.dp)
-                                                                .aspectRatio(1f)
-                                                                .clip(CircleShape),
-                                                        onClick = { actions.onShowFullscreenLyrics() },
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = SimpIcons.Lyrics,
-                                                            tint = Color.White,
-                                                            contentDescription = "Lyrics",
-                                                        )
-                                                    }
-                                                }
-
-                                                PlayerVisualizerButton(tint = Color.White)
-
-                                                // Queue Button (Right)
-                                                IconButton(
-                                                    modifier =
-                                                        Modifier
-                                                            .size(40.dp)
-                                                            .aspectRatio(1f)
-                                                            .clip(CircleShape),
-                                                    onClick = {
-                                                        actions.onShowQueue()
-                                                    },
-                                                ) {
-                                                    Icon(
-                                                        imageVector = SimpIcons.QueueMusic,
-                                                        tint = Color.White,
-                                                        contentDescription = "Queue",
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    ClassicBottomPills(state = state, actions = actions, onShowOutput = { showOutputSheet = true })
                                 }
                                 this@Column.AnimatedVisibility(
                                     visible = !state.showControlLayout,
@@ -1411,7 +1261,6 @@ fun NowPlayingContentSpotify(
                                     ),
                             ) {
                                 Column(modifier = Modifier.padding(15.dp)) {
-                                    Spacer(modifier = Modifier.height(5.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(
                                             text = stringResource(Res.string.lyrics),
@@ -1501,7 +1350,7 @@ fun NowPlayingContentSpotify(
                                         }
                                     }
                                     // Lyrics Layout
-                                    Spacer(modifier = Modifier.height(18.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     Box(
                                         modifier =
                                             Modifier
@@ -1512,6 +1361,7 @@ fun NowPlayingContentSpotify(
                                             LyricsView(
                                                 lyricsData = it,
                                                 timeLine = state.timelineFlow,
+                                                singAtTop = coverPinned,
                                                 onLineClick = { f ->
                                                     actions.onUIEvent(UIEvent.UpdateProgress(f))
                                                 },
@@ -1920,6 +1770,8 @@ internal fun NowPlayingTrackInfoRow(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     showCanvasThumbnail: Boolean = true,
+    /** Classic's own page: Add to playlist beside the heart, the two ways to keep a song. */
+    showAddToPlaylist: Boolean = false,
 ) {
     Row(
         modifier =
@@ -2048,9 +1900,80 @@ internal fun NowPlayingTrackInfoRow(
             }
         }
         Spacer(modifier = Modifier.size(12.dp))
+        if (showAddToPlaylist && state.canAddToPlaylist()) {
+            IconButton(
+                modifier = Modifier.size(40.dp).clip(CircleShape),
+                onClick = { actions.onShowAddToPlaylist() },
+            ) {
+                Icon(imageVector = SimpIcons.PlaylistAdd, tint = Color.White, contentDescription = "Add to Playlist")
+            }
+            Spacer(modifier = Modifier.size(4.dp))
+        }
         if (state.showHeart()) HeartCheckBox(checked = state.controllerState.isLiked, size = 32) {
             actions.onUIEvent(UIEvent.ToggleLike)
         }
+    }
+}
+
+/** Under the controls: where the sound goes on the left; lyrics, visualizer, comments and queue on the right. */
+@Composable
+private fun ClassicBottomPills(
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+    onShowOutput: () -> Unit,
+) = LeftToRight {
+    val outputs by koinInject<MediaPlayerHandler>().player.audioOutputs.collectAsStateWithLifecycle()
+    val casting = state.castState.isRemote
+    val outputName = if (casting) state.castState.deviceName else outputs.firstOrNull { it.isActive }?.displayName()
+    // Cyan rather than colorScheme.primary: this page is dark whatever the app theme is.
+    val outputColor = if (casting) Color.Cyan else Color.White
+    val pill = Modifier.height(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            // Not filled: a long device name is cut short instead of pushing the queue off the row.
+            modifier =
+                Modifier
+                    .weight(1f, fill = false)
+                    .then(pill)
+                    .clickable(onClickLabel = stringResource(Res.string.audio_output), onClick = onShowOutput)
+                    .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = SimpIcons.Headphones,
+                tint = outputColor,
+                contentDescription = stringResource(Res.string.audio_output),
+                modifier = Modifier.size(20.dp),
+            )
+            if (!outputName.isNullOrBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = outputName, style = typo().bodyMedium, color = outputColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Row(modifier = pill.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (state.hasLyrics()) ClassicPillButton(SimpIcons.Lyrics, "Lyrics") { actions.onShowFullscreenLyrics() }
+            PlayerVisualizerButton(tint = Color.White)
+            if (state.showComments()) {
+                ClassicPillButton(SimpIcons.CommentOutline, stringResource(Res.string.comments)) { actions.onShowComments() }
+            }
+            ClassicPillButton(SimpIcons.QueueMusic, "Queue") { actions.onShowQueue() }
+        }
+    }
+}
+
+@Composable
+private fun ClassicPillButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(modifier = Modifier.size(40.dp), onClick = onClick) {
+        Icon(imageVector = icon, tint = Color.White, contentDescription = label, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -2293,50 +2216,8 @@ private const val CLASSIC_COVER_ZOOM = 1.07f
 /** The flattest the cover may get on a short page (width / height). */
 private const val CLASSIC_COVER_MAX_RATIO = 1.15f
 
-/** The gap between the top bar and the cover on a page with no room to spare, in dp. */
-private const val CLASSIC_TIGHT_TOP_GAP = 4
+/** Between the cover and the title, in dp. */
+private const val CLASSIC_TITLE_GAP = 14
 
-/**
- * How much of its height dissolves at the top. Short on purpose: a long fade mixes the dark page
- * into the picture and dulls its colours (owner, 22 Dec). Sides and bottom stay sharp.
- */
-private const val CLASSIC_TOP_FADE = 0.16f
-
-/** The top fade is an arch: this much of the height lower at the sides than in the middle. */
-private const val CLASSIC_TOP_CURVE = 0.10f
-
-/**
- * Fades the top to nothing along a shallow arch: drawn into its own layer, then masked (DstIn), so
- * the page behind shows through rather than a colour painted over.
- *
- * The arch is the top of a circle that passes through the middle of the top edge and
- * [CLASSIC_TOP_CURVE] down each side; the ramp runs inwards from its rim. Only the part above the
- * circle's centre is masked: below it the cover is whole.
- */
-private fun Modifier.classicTopFade(): Modifier =
-    this
-        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithCache {
-            val half = size.width / 2f
-            val drop = (size.height * CLASSIC_TOP_CURVE).coerceAtLeast(1f)
-            val radius = ((half * half + drop * drop) / (2f * drop)).coerceAtLeast(1f)
-            val band = (size.height * CLASSIC_TOP_FADE / radius).coerceIn(0f, 1f)
-            val mask =
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    // Smoothstep, sampled: a straight ramp still shows where it starts.
-                    0f to Color.Black,
-                    (1f - band) to Color.Black,
-                    (1f - band * 0.8f) to Color.Black.copy(alpha = 0.896f),
-                    (1f - band * 0.6f) to Color.Black.copy(alpha = 0.648f),
-                    (1f - band * 0.4f) to Color.Black.copy(alpha = 0.352f),
-                    (1f - band * 0.2f) to Color.Black.copy(alpha = 0.104f),
-                    1f to Color.Transparent,
-                    center = androidx.compose.ui.geometry.Offset(half, radius),
-                    radius = radius,
-                )
-            val area = Size(size.width, minOf(size.height, radius))
-            onDrawWithContent {
-                drawContent()
-                drawRect(brush = mask, size = area, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-            }
-        }
+/** How much of the lyrics card shows under the controls before any scrolling, in dp. */
+private const val CLASSIC_LYRICS_PEEK = 150

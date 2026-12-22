@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.component
 
+import io.github.anshuly315.gunjan.ui.icon.Info
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -1412,6 +1413,8 @@ fun NowPlayingBottomSheet(
     onChooseLyrics: (() -> Unit)? = null,
     /** Set by Now Playing: opens Equalizer & effects over the player. */
     onOpenEffects: (() -> Unit)? = null,
+    /** Set by Now Playing: opens the song's info sheet. */
+    onShowInfo: (() -> Unit)? = null,
     /** Set while the song playing has lyrics: opens them as LRC to correct or re-time. */
     onEditLyrics: (() -> Unit)? = null,
     /** Set by Now Playing: opens the one-file tag and artwork editor; shown only for phone files. */
@@ -1451,6 +1454,7 @@ fun NowPlayingBottomSheet(
             onAddLyrics = onAddLyrics,
             onChooseLyrics = onChooseLyrics,
             onOpenEffects = onOpenEffects,
+            onShowInfo = onShowInfo,
             onEditLyrics = onEditLyrics,
             onEditLocalTags = onEditLocalTags,
             queuePosition = queuePosition,
@@ -1479,6 +1483,7 @@ private fun NowPlayingBottomSheetContent(
     onAddLyrics: (() -> Unit)?,
     onChooseLyrics: (() -> Unit)?,
     onOpenEffects: (() -> Unit)?,
+    onShowInfo: (() -> Unit)?,
     onEditLyrics: (() -> Unit)?,
     onEditLocalTags: ((trackId: String) -> Unit)?,
     queuePosition: QueuePosition?,
@@ -1740,6 +1745,7 @@ private fun NowPlayingBottomSheetContent(
                 if (onChooseLyrics != null) add(LocalMenuRow(SimpIcons.Lyrics, chooseLyricsText) { onChooseLyrics() })
                 if (onAddLyrics != null) add(LocalMenuRow(SimpIcons.Edit, addLyricsText) { onAddLyrics() })
                 if (onEditLyrics != null) add(LocalMenuRow(SimpIcons.Edit, "Edit lyrics") { onEditLyrics() })
+                if (onShowInfo != null) add(LocalMenuRow(SimpIcons.Info, "Song info") { onShowInfo() })
             }
         if (localOpen) {
             LocalSongMenuHost(
@@ -1774,6 +1780,7 @@ private fun NowPlayingBottomSheetContent(
             listOfNotNull(
                 LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true },
                 onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { open() } },
+                onShowInfo?.let { open -> LocalMenuRow(SimpIcons.Info, "Stream info") { open() } },
                 if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
                     LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true }
                 } else {
@@ -1971,6 +1978,9 @@ private fun NowPlayingBottomSheetContent(
                             }
                             if (onEditLyrics != null) {
                                 add(MenuTool(SimpIcons.Edit, "Edit lyrics") { hideModalBottomSheet(); onEditLyrics() })
+                            }
+                            if (onShowInfo != null) {
+                                add(MenuTool(SimpIcons.Info, "Song info") { hideModalBottomSheet(); onShowInfo() })
                             }
                         }
                     if (tools.isNotEmpty()) {

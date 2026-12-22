@@ -896,6 +896,7 @@ fun NowPlayingScreenContent(
     if (showSheet) {
         NowPlayingBottomSheet(
             onEditLocalTags = { tagEditTrackId = it },
+            onShowInfo = { showInfoBottomSheet = true },
             onOpenEffects = {
                 io.github.anshuly315.gunjan.ui.component.SettingsSheets.open = io.github.anshuly315.gunjan.ui.component.SettingsSheet.SOUND
             },

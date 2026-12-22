@@ -433,6 +433,8 @@ fun LyricsView(
     // the lyrics instead of sitting anchored below them. Null by default: every existing caller
     // renders exactly as before.
     footerContent: (@Composable () -> Unit)? = null,
+    /** Keeps the sung line on the first row: for a card of which only the top shows. */
+    singAtTop: Boolean = false,
     dataStoreManager: DataStoreManager = koinInject(),
     romanizer: LyricsRomanizerRepository = koinInject(),
 ) {
@@ -570,7 +572,9 @@ fun LyricsView(
                 // lyric that wraps is one item spanning two or three rows, so the entire wrapped
                 // block hung above the sung line. Anchoring the sung line itself and backing off by
                 // one row's height is row-accurate no matter how the previous line wrapped.
-                listState.animateScrollAndAnchorItemTop(currentLineIndex, -exposedRowPx, stagger)
+                listState.animateScrollAndAnchorItemTop(currentLineIndex, if (singAtTop) 0f else -exposedRowPx, stagger)
+            } else if (singAtTop) {
+                listState.animateScrollAndAnchorItemTop(currentLineIndex, 0f, stagger)
             } else {
                 listState.animateScrollAndCentralizeItem(currentLineIndex)
             }
