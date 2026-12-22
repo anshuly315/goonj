@@ -56,7 +56,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,7 +87,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
@@ -110,7 +108,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.navigation.NavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -225,10 +222,8 @@ fun MiniPlayer(
         remember {
             mutableStateOf(false)
         }
-    val (progress, setProgress) =
-        remember {
-            mutableFloatStateOf(0f)
-        }
+    // Kept as a state and read only where the line is drawn, so a tick does not recompose the card.
+    val progress = remember { mutableFloatStateOf(0f) }
     val (isCrossfading, setIsCrossfading) =
         remember {
             mutableStateOf(false)
@@ -236,10 +231,9 @@ fun MiniPlayer(
 
     val coroutineScope = rememberCoroutineScope()
 
-    // No tween: progress already moves in 1/400 steps (see where the timeline is collected), and
-    // ProgressAnimationSpec is a slow spring that never settled between steps, so the ring and
-    // bar kept the window redrawing about 35 times a second for as long as music played.
-    val animatedProgress = progress
+    // No tween on progress: it already moves in 1/400 steps (see where the timeline is collected),
+    // and ProgressAnimationSpec is a slow spring that never settled between steps, so the bar kept
+    // the window redrawing about 35 times a second for as long as music played.
 
     val offsetX = remember { Animatable(initialValue = 0f) }
     val offsetY = remember { Animatable(0f) }
@@ -275,11 +269,9 @@ fun MiniPlayer(
                         } else {
                             0f
                         }
-                    // The timeline ticks every 50 ms, and `progress` is read where this whole
-                    // composable recomposes. On a 40 dp ring (or a hairline bar) a 1/400 step is
-                    // under a pixel to a couple of pixels, so stepping there costs nothing visible
-                    // and drops the mini player from 20 recompositions a second to about two.
-                    setProgress((prog * PROGRESS_STEPS).toInt() / PROGRESS_STEPS)
+                    // The timeline ticks every 50 ms. On a hairline bar a 1/400 step is a couple of
+                    // pixels at most, so stepping there costs nothing visible and saves redraws.
+                    progress.floatValue = (prog * PROGRESS_STEPS).toInt() / PROGRESS_STEPS
                 }
             }
         job1.join()
@@ -432,39 +424,6 @@ fun MiniPlayer(
                                         .align(Alignment.CenterVertically),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (isFlat) {
-                                    // Progress rides a ring around the artwork: wavy while playing, flat when paused.
-                                    // It travels for a moment when a song starts, playback resumes or the
-                                    // screen returns, then stands still: a travelling wave redraws the
-                                    // window on every display frame for as long as it moves.
-                                    var waveTravels by remember { mutableStateOf(false) }
-                                    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
-                                    LaunchedEffect(isPlaying, miniMediaId, lifecycle) {
-                                        waveTravels = false
-                                        if (!isPlaying) return@LaunchedEffect
-                                        lifecycle.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-                                            waveTravels = true
-                                            try {
-                                                delay(RING_TRAVEL_MS)
-                                            } finally {
-                                                waveTravels = false
-                                            }
-                                        }
-                                    }
-                                    val ringStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() }, cap = StrokeCap.Round)
-                                    CircularWavyProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier.fillMaxSize(),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        stroke = ringStroke,
-                                        trackStroke = ringStroke,
-                                        // A raw 0/1, never a tweened value: the node animates amplitude
-                                        // itself and drops new targets mid-animation (see WavySeekBar).
-                                        amplitude = { p -> if (p > 0f && isPlaying) 1f else 0f },
-                                        waveSpeed = if (waveTravels) 24.dp else 0.dp,
-                                    )
-                                }
                                 AsyncImage(
                                     model =
                                         ImageRequest
@@ -479,12 +438,12 @@ fun MiniPlayer(
                                     contentScale = if (isFlat) ContentScale.Crop else ContentScale.FillWidth,
                                     modifier =
                                         Modifier
-                                            .size(if (isFlat) 26.dp else 40.dp)
+                                            .size(40.dp)
                                             // Where the cover flies from as the player opens.
                                             .playerPanelMiniCover(
                                                 playerPanel,
                                                 songEntity?.thumbnails,
-                                                if (isFlat) 13.dp else 4.dp,
+                                                if (isFlat) 20.dp else 4.dp,
                                             ).clip(if (isFlat) CircleShape else ArtworkShape),
                                 )
                             }
@@ -632,7 +591,7 @@ fun MiniPlayer(
 
                     Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
                 }
-                // The flat card shows progress as the ring around its artwork instead.
+                // The flat card shows no progress: the full player has the seek bar.
                 if (!isFlat) {
                     Box(
                         modifier =
@@ -644,7 +603,7 @@ fun MiniPlayer(
                     ) {
                         LeftToRight {
                             LinearProgressIndicator(
-                                progress = { animatedProgress },
+                                progress = { progress.floatValue },
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
@@ -1404,6 +1363,3 @@ private fun Modifier.marqueeEdgeFade(): Modifier =
 
 /** How finely the mini player tracks progress (see where the timeline is collected). */
 private const val PROGRESS_STEPS = 400f
-
-/** How long the ring's wave travels: as long as the Live bars bounce. */
-private const val RING_TRAVEL_MS = 8_000L
