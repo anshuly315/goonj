@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -1012,10 +1013,28 @@ private fun AlbumPage(
             val config = androidx.compose.ui.platform.LocalConfiguration.current
             val landscape = config.screenWidthDp > config.screenHeightDp
             Box(Modifier.fillMaxWidth().then(if (landscape) Modifier.height((config.screenHeightDp * 0.8f).dp) else Modifier.aspectRatio(1f))) {
-                LocalArt(songs.first(), Modifier.fillMaxSize(), 0.dp)
+                // The cover itself fades out, so whatever page is behind shows under the title. A scrim of
+                // Bg can't do this: with the gradient look Bg is transparent black, and it came out black.
+                LocalArt(
+                    songs.first(),
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    0.42f to Color.Black, 0.68f to Color.Black.copy(alpha = 0.22f), 0.85f to Color.Black.copy(alpha = 0.08f), 1f to Color.Transparent,
+                                ),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        },
+                    0.dp,
+                )
+                // Shade for the buttons on top, in the opposite of their colour: white icons vanish on a bright cover.
                 Box(
                     Modifier.matchParentSize().background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Bg.copy(alpha = 0.35f), 0.22f to Color.Transparent, 0.5f to Color.Transparent, 0.82f to Bg.copy(alpha = 0.85f), 1f to Bg),
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to OnInk.copy(alpha = 0.6f), 0.14f to OnInk.copy(alpha = 0.4f), 0.3f to OnInk.copy(alpha = 0f)),
                     ),
                 )
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

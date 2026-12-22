@@ -74,6 +74,7 @@ import io.github.anshuly315.gunjan.extension.GradientAngle
 import io.github.anshuly315.gunjan.extension.GradientOffset
 import io.github.anshuly315.gunjan.extension.KeepScreenOn
 import io.github.anshuly315.gunjan.extension.getColorFromPalette
+import io.github.anshuly315.gunjan.extension.getCoverCardColor
 import io.github.anshuly315.gunjan.extension.getScreenSizeInfo
 import io.github.anshuly315.gunjan.extension.hsvToColor
 import io.github.anshuly315.gunjan.extension.parseTimestampToMilliseconds
@@ -481,6 +482,8 @@ fun NowPlayingScreenContent(
         mutableStateOf(GradientOffset(GradientAngle.CW135))
     }
 
+    // The cards under the player; null until this cover's palette is ready.
+    var coverCardColor by remember { mutableStateOf<Color?>(null) }
     var spotShadowColor by remember {
         mutableStateOf(Color.White)
     }
@@ -510,6 +513,7 @@ fun NowPlayingScreenContent(
         snapshotFlow { paletteState.palette }
             .distinctUntilChanged()
             .collectLatest {
+                it.getCoverCardColor()?.let { color -> coverCardColor = color }
                 spotShadowColor = it.getColorFromPalette()
                 if (it != null) PlayerColorMemory.store(screenDataState.thumbnailURL, it.getColorFromPalette())
                 startColor.animateTo(it.getColorFromPalette())
@@ -694,6 +698,7 @@ fun NowPlayingScreenContent(
             startColor = startColor,
             endColor = endColor,
             spotShadowColor = spotShadowColor,
+            coverCardColor = coverCardColor,
             gradientOffset = gradientOffset,
             sliderTrackColor = sliderTrackColor,
             sliderValue = sliderValue,
@@ -771,8 +776,10 @@ fun NowPlayingScreenContent(
                 when {
                     com.maxrave.domain.data.radio.RadioStreams.isStation(id) -> showInfoBottomSheet = true
                     com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(id) -> openPhonePage(id.orEmpty(), false)
+                    song?.albumId.isNullOrEmpty() ->
+                        multiplatform.network.cmptoast.showToast("This one has no album", multiplatform.network.cmptoast.ToastGravity.Bottom)
                     else ->
-                        song?.albumId?.takeIf { it.isNotEmpty() }?.let { albumId ->
+                        song?.albumId?.let { albumId ->
                             onDismiss()
                             navController.navigate(
                                 io.github.anshuly315.gunjan.ui.navigation.destination.list

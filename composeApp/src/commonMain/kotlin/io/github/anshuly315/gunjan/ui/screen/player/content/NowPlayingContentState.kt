@@ -122,6 +122,7 @@ class NowPlayingContentState(
     val startColor: Animatable<Color, AnimationVector4D>,
     val endColor: Animatable<Color, AnimationVector4D>,
     val spotShadowColor: Color,
+    val coverCardColor: Color?,
     val gradientOffset: GradientOffset,
     val sliderTrackColor: Color,
     val sliderValue: Float,

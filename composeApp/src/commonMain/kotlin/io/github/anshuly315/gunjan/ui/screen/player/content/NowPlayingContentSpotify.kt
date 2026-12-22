@@ -1249,6 +1249,7 @@ fun NowPlayingContentSpotify(
                         // drag gestures reach HorizontalPager without competing with a
                         // sibling clickable.
                     }
+                    val cardColor by androidx.compose.animation.animateColorAsState(state.coverCardColor ?: state.startColor.value, label = "coverCard")
                     Column(Modifier.padding(horizontal = 20.dp)) {
                         // Lyrics Layout
                         AnimatedVisibility(
@@ -1260,7 +1261,7 @@ fun NowPlayingContentSpotify(
                                 shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                 colors =
                                     CardDefaults.elevatedCardColors().copy(
-                                        containerColor = state.startColor.value,
+                                        containerColor = cardColor,
                                     ),
                             ) {
                                 Column(modifier = Modifier.padding(15.dp)) {
@@ -1522,7 +1523,7 @@ fun NowPlayingContentSpotify(
                                 shape = io.github.anshuly315.gunjan.ui.theme.appRounded(8.dp),
                                 colors =
                                     CardDefaults.elevatedCardColors().copy(
-                                        containerColor = state.startColor.value,
+                                        containerColor = cardColor,
                                     ),
                             ) {
                                 Column(

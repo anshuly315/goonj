@@ -825,7 +825,10 @@ fun InfoPlayerBottomSheet(
                 )
                 }
 
-                if (extractSource != null) {
+                // Radio and phone songs don't come from an extractor; the value is left over from YouTube.
+                val playingId = sharedViewModel.nowPlayingState.value?.songEntity?.videoId
+                val streams = com.maxrave.domain.data.radio.RadioStreams
+                if (extractSource != null && !streams.isStation(playingId) && !streams.isPhoneSong(playingId)) {
                 Text(
                     text = stringResource(Res.string.extract_source),
                     modifier =

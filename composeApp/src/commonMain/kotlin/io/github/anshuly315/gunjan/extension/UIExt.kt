@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -628,6 +629,32 @@ fun LazyGridState.isScrollingUp(): State<Boolean> {
             }
         }
     }
+}
+
+/**
+ * The colour that stands out on the cover, for a card under white text. Area counts, but less than
+ * how colourful a swatch is, so a black cover with a blue light gives blue and not grey.
+ * [getColorFromPalette] takes the darkest strong shade instead, which reads as mud on a card.
+ * Null until there is a palette.
+ */
+fun Palette?.getCoverCardColor(): Color? {
+    val swatch =
+        this?.swatches?.maxByOrNull {
+            val c = Color(it.rgb)
+            val chroma = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)
+            kotlin.math.sqrt(it.population.toFloat()) * (0.05f + chroma)
+        } ?: return null
+    // A yellow deep enough for white text turns olive; amber is the same warmth without that.
+    val hue = swatch.hsl[0].coerceIn(0f, 360f).let { if (it > 40f && it < 75f) 32f else it }
+    val saturation = swatch.hsl[1].coerceIn(0f, 0.6f)
+    var lightness = swatch.hsl[2].coerceIn(0.16f, 0.5f)
+    var color = Color.hsl(hue, saturation, lightness)
+    // 0.07 leaves white about 8.7:1, so the lines not sung yet, which are dimmed, can still be read.
+    while (color.luminance() > 0.07f && lightness > 0.12f) {
+        lightness -= 0.02f
+        color = Color.hsl(hue, saturation, lightness)
+    }
+    return color
 }
 
 fun Palette?.getColorFromPalette(): Color {

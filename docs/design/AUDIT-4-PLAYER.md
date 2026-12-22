@@ -108,4 +108,12 @@ Rating after fixes: **Solid**, no open Critical or High items.
 - A disabled `clickable` still takes touches. On the Classic and Tonal pages it kept double tap and hold from the gesture layer; it is now added only over a canvas.
 - Light mode: the volume track, the red menu items and the editor's status bar icons are readable.
 
-Checked on the emulator: hold in Classic, Tonal and Frosted; card on all three sources; saving an own picture, an online match and a typed field. Checked on the phone (114, Frosted): card and hold. Not checked: Cards hold (it switches the card layout, by design), Remove cover, Deny, title and artist taps on YouTube and radio.
+Checked on the emulator: hold in Classic, Tonal and Frosted; card on all three sources; saving an own picture, an online match and a typed field. Checked on the phone (114, Frosted): card and hold. Cards hold still switches the card layout, by design.
+
+## 23 Dec 2026, builds 117–121
+
+- Album page: the cover fades into the page itself. The old scrim used a page colour that is transparent under the gradient look and came out black, so light mode had dark text on black. The top buttons have their own shade.
+- Classic's Lyrics and details cards take the colour that stands out on the cover (`getCoverCardColor`), at least 8.7:1 under white. Yellows become amber, since deep yellow reads as olive.
+- A YouTube title with no album says so. "Extract source" shows for YouTube only.
+- Checked on the emulator: Remove cover, Deny, title and artist on YouTube, title on radio, Classic with YouTube, radio and a song without lyrics.
+- Known: after Remove cover the Lyrics card keeps the old colour until a song with a cover plays.
