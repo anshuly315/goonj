@@ -94,6 +94,12 @@ internal fun pageGradientOf(scheme: androidx.compose.material3.ColorScheme): Lis
  */
 val LocalForcedDarkColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
+/**
+ * The app's own light scheme, for the sheets opened over an immersive screen (see [AppThemeContent]);
+ * null while the app is dark, when those sheets already match.
+ */
+private val LocalAppLightScheme = staticCompositionLocalOf<ColorScheme?> { null }
+
 /** Parses "RRGGBB" or "AARRGGBB" (optionally "#"-prefixed) into a [Color]; null if malformed. */
 fun parseThemeColorHex(hex: String): Color? {
     val clean = hex.trim().removePrefix("#")
@@ -233,6 +239,7 @@ fun AppTheme(
                 LocalAppColors provides if (isDark) DarkAppColors else LightAppColors,
                 LocalIsDarkTheme provides isDark,
                 LocalForcedDarkColorScheme provides forcedDarkScheme,
+                LocalAppLightScheme provides colorScheme.takeUnless { isDark },
                 LocalLiquidGlassEnabled provides liquidGlassEnabled,
                 LocalPageGradient provides pageGradient,
                 // AMOLED promises pure black pages, so the colour glows go with it, as on Flat.
@@ -322,6 +329,33 @@ fun ForceDarkContent(content: @Composable () -> Unit) {
             )
         },
         typography = typo(darkScheme, forceDark = true),
+    )
+}
+
+/**
+ * Undoes [ForceDarkContent] for what opens on top of an immersive screen: a sheet covers the artwork
+ * instead of sitting on it, so with the light theme on it should be light like every other sheet.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppThemeContent(content: @Composable () -> Unit) {
+    val lightScheme = LocalAppLightScheme.current
+    if (lightScheme == null) {
+        content()
+        return
+    }
+    MaterialExpressiveTheme(
+        colorScheme = lightScheme,
+        content = {
+            CompositionLocalProvider(
+                LocalForceDarkText provides false,
+                LocalIsDarkTheme provides false,
+                LocalContentColor provides lightScheme.onSurfaceVariant,
+                LocalAppColors provides LightAppColors,
+                content = content,
+            )
+        },
+        typography = typo(lightScheme, forceDark = false),
     )
 }
 

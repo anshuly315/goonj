@@ -146,6 +146,7 @@ import io.github.anshuly315.gunjan.expect.ui.persistPickedImage
 import io.github.anshuly315.gunjan.expect.ui.photoPickerResult
 import io.github.anshuly315.gunjan.extension.displayNameRes
 import io.github.anshuly315.gunjan.extension.greyScale
+import io.github.anshuly315.gunjan.ui.theme.AppThemeContent
 import io.github.anshuly315.gunjan.ui.icon.AccessAlarm
 import io.github.anshuly315.gunjan.ui.screen.radio.LocalMenuRow
 import io.github.anshuly315.gunjan.ui.screen.radio.LocalSongMenuHost
@@ -1433,6 +1434,59 @@ fun NowPlayingBottomSheet(
     /** Opens the Local tab (the sheet has already asked it to open the album, artist or folder). */
     onGoToLocal: () -> Unit = {},
     dataStoreManager: DataStoreManager = koinInject<DataStoreManager>(),
+) {
+    // Opened over the player and other dark pages too, but it follows the app's theme.
+    AppThemeContent {
+        NowPlayingBottomSheetContent(
+            onDismiss = onDismiss,
+            navController = navController,
+            song = song,
+            viewModel = viewModel,
+            setSleepTimerEnable = setSleepTimerEnable,
+            changeMainLyricsProviderEnable = changeMainLyricsProviderEnable,
+            onNavigateToOtherScreen = onNavigateToOtherScreen,
+            onDelete = onDelete,
+            onLibraryDelete = onLibraryDelete,
+            onRemoveFromCache = onRemoveFromCache,
+            onAddLyrics = onAddLyrics,
+            onChooseLyrics = onChooseLyrics,
+            onOpenEffects = onOpenEffects,
+            onEditLyrics = onEditLyrics,
+            onEditLocalTags = onEditLocalTags,
+            queuePosition = queuePosition,
+            youTubeDislike = youTubeDislike,
+            onYouTubeDislike = onYouTubeDislike,
+            localTrackId = localTrackId,
+            onGoToLocal = onGoToLocal,
+            dataStoreManager = dataStoreManager,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@Composable
+private fun NowPlayingBottomSheetContent(
+    onDismiss: () -> Unit,
+    navController: NavController,
+    song: SongEntity?,
+    viewModel: NowPlayingBottomSheetViewModel,
+    setSleepTimerEnable: Boolean,
+    changeMainLyricsProviderEnable: Boolean,
+    onNavigateToOtherScreen: () -> Unit,
+    onDelete: (() -> Unit)?,
+    onLibraryDelete: (() -> Unit)?,
+    onRemoveFromCache: (() -> Unit)?,
+    onAddLyrics: (() -> Unit)?,
+    onChooseLyrics: (() -> Unit)?,
+    onOpenEffects: (() -> Unit)?,
+    onEditLyrics: (() -> Unit)?,
+    onEditLocalTags: ((trackId: String) -> Unit)?,
+    queuePosition: QueuePosition?,
+    youTubeDislike: YouTubeDislikeState?,
+    onYouTubeDislike: (videoId: String) -> Unit,
+    localTrackId: String?,
+    onGoToLocal: () -> Unit,
+    dataStoreManager: DataStoreManager,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val coroutineScope = rememberCoroutineScope()

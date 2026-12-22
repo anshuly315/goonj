@@ -826,19 +826,21 @@ internal fun AppleMusicTransportRow(
 internal fun AppleMusicVolumeRow(
     controller: DeviceVolumeController,
     modifier: Modifier = Modifier,
+    iconColor: Color = AppleMusicTextSecondary,
+    activeColor: Color = AppleMusicTrackActive,
 ) = LeftToRight {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = SimpIcons.VolumeDown,
             contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.VolumeDown),
-            tint = AppleMusicTextSecondary,
+            tint = iconColor,
             modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(12.dp))
         Box(modifier = Modifier.weight(1f).height(18.dp), contentAlignment = Alignment.Center) {
             AppleMusicThinSlider(
                 value = controller.volumeFraction,
-                activeColor = AppleMusicTrackActive,
+                activeColor = activeColor,
                 onValueChange = { controller.setVolumeFraction(it) },
                 modifier = Modifier.fillMaxWidth(),
                 label = "Volume",
@@ -848,7 +850,7 @@ internal fun AppleMusicVolumeRow(
         Icon(
             imageVector = SimpIcons.VolumeUp,
             contentDescription = io.github.anshuly315.gunjan.ui.icon.iconLabel(SimpIcons.VolumeUp),
-            tint = AppleMusicTextSecondary,
+            tint = iconColor,
             modifier = Modifier.size(18.dp),
         )
     }

@@ -50,6 +50,7 @@ import io.github.anshuly315.gunjan.expect.ui.DeviceVolumeController
 import io.github.anshuly315.gunjan.expect.ui.rememberCastReceivers
 import io.github.anshuly315.gunjan.expect.ui.rememberDeviceVolumeController
 import io.github.anshuly315.gunjan.getPlatform
+import io.github.anshuly315.gunjan.ui.theme.AppThemeContent
 import io.github.anshuly315.gunjan.ui.component.SurfaceDarkColors
 import io.github.anshuly315.gunjan.ui.component.rememberSurfaceDarkColors
 import io.github.anshuly315.gunjan.ui.icon.Check
@@ -104,6 +105,29 @@ internal fun AudioOutputSheetHost(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppleMusicOutputSheet(
+    outputs: List<AudioOutput>,
+    castState: GenericCastState,
+    deviceVolumeController: DeviceVolumeController?,
+    onSelectOutput: (AudioOutput) -> Unit,
+    onRefresh: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Opened over the player, but it follows the app's theme.
+    AppThemeContent {
+        AppleMusicOutputSheetContent(
+            outputs = outputs,
+            castState = castState,
+            deviceVolumeController = deviceVolumeController,
+            onSelectOutput = onSelectOutput,
+            onRefresh = onRefresh,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppleMusicOutputSheetContent(
     outputs: List<AudioOutput>,
     castState: GenericCastState,
     deviceVolumeController: DeviceVolumeController?,
@@ -176,7 +200,7 @@ internal fun AppleMusicOutputSheet(
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                         thickness = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = colors.content.copy(alpha = 0.10f),
                     )
                     Text(
                         text = stringResource(Res.string.audio_output_cast),
@@ -199,9 +223,14 @@ internal fun AppleMusicOutputSheet(
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                         thickness = 1.dp,
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = colors.content.copy(alpha = 0.10f),
                     )
-                    AppleMusicVolumeRow(controller = controller, modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp))
+                    AppleMusicVolumeRow(
+                        controller = controller,
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp),
+                        iconColor = colors.subtitle,
+                        activeColor = colors.content,
+                    )
                 }
                 Spacer(
                     modifier =

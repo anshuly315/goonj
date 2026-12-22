@@ -890,6 +890,8 @@ fun NowPlayingScreenContent(
     // lyrics page opens these same sheets (more, queue, add to playlist) on top of itself, and
     // declaring them first would bury them under the page after the device is turned.
     var tagEditTrackId by remember { mutableStateOf<String?>(null) }
+    // The player is always dark, its sheets are not: they follow the app's theme.
+    io.github.anshuly315.gunjan.ui.theme.AppThemeContent {
     tagEditTrackId?.let { io.github.anshuly315.gunjan.ui.screen.radio.LocalTagEditorHost(it) { tagEditTrackId = null } }
     if (showSheet) {
         NowPlayingBottomSheet(
@@ -1100,6 +1102,7 @@ fun NowPlayingScreenContent(
                 showVoteDialog = false
             },
         )
+    }
     }
 
     // Poweramp's "next / previous category": the first song of the next album in the queue, or the
