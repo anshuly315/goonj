@@ -434,7 +434,7 @@ private fun SongRow(
         // A note sits underneath, so a song with no cover is not a blank square.
         Box(Modifier.size(48.dp).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(10.dp)).background(Wash), contentAlignment = Alignment.Center) {
             Text("♪", color = Muted, fontSize = 22.sp)
-            AsyncImage(model = "content://media/external/audio/albumart/${s.albumId}", contentDescription = null, modifier = Modifier.fillMaxSize())
+            AsyncImage(model = io.github.anshuly315.gunjan.radio.local.LocalArtwork.phoneArt(s.albumId), contentDescription = null, modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {

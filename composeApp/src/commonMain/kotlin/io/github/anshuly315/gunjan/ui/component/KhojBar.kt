@@ -272,11 +272,11 @@ fun QuickSettingsSheet(
                     accent = accent,
                     modifier = Modifier.weight(1f),
                 ) { if (sleep.timeRemaining > 0) shared.stopSleepTimer() else showSleep = true }
-                QuickTile(SimpIcons.Tune, "Equalizer", "Bands and presets", lit = false, accent = accent, modifier = Modifier.weight(1f)) { settings("Equalizer") }
+                QuickTile(SimpIcons.Tune, "Equalizer", "Bands and effects", lit = false, accent = accent, modifier = Modifier.weight(1f)) { SettingsSheets.open = SettingsSheet.SOUND }
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickTile(SimpIcons.Contrast, "Theme", "Light, dark, colours", lit = false, accent = accent, modifier = Modifier.weight(1f)) { settings("Theme") }
+                QuickTile(SimpIcons.Contrast, "Theme", "Colours and player", lit = false, accent = accent, modifier = Modifier.weight(1f)) { SettingsSheets.open = SettingsSheet.THEME }
                 QuickTile(SimpIcons.Speaker, "Output", "Where the sound goes", lit = false, accent = accent, modifier = Modifier.weight(1f)) { showOutput = true }
             }
             Spacer(Modifier.height(14.dp))

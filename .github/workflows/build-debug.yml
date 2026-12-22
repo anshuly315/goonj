@@ -1,11 +1,7 @@
 name: Build debug APK
+# Started by hand only: a build on every push eats the monthly Actions allowance.
 on:
   workflow_dispatch:
-  push:
-    branches: [ master ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
 
 permissions:
   contents: write
@@ -55,7 +51,7 @@ jobs:
           cp "$APK" Goonj-debug-arm64.apk
           gh release delete latest-debug --yes --cleanup-tag || true
           gh release create latest-debug Goonj-debug-arm64.apk --prerelease \
-            --title "Goonj — latest build" --notes "Debug build of Goonj from ${{ github.sha }}. Download Goonj-debug-arm64.apk on an arm64 Android phone and install it. Each push to master replaces this build."
+            --title "Goonj — latest build" --notes "Debug build of Goonj from ${{ github.sha }}. Download Goonj-debug-arm64.apk on an arm64 Android phone and install it. Each new build replaces this one."
 
       - name: Upload APK
         if: always()

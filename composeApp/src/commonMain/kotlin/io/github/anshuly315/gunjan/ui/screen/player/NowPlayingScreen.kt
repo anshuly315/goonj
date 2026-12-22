@@ -435,7 +435,6 @@ fun NowPlayingScreenContent(
     // videoId, title, artist and the lyrics as LRC, while Edit lyrics is open.
     var editLyricsFor by rememberSaveable { mutableStateOf<List<String>?>(null) }
 
-    var showEffectsSheet by rememberSaveable { mutableStateOf(false) }
         var showInfoBottomSheet by rememberSaveable {
         mutableStateOf(false)
     }
@@ -895,7 +894,9 @@ fun NowPlayingScreenContent(
     if (showSheet) {
         NowPlayingBottomSheet(
             onEditLocalTags = { tagEditTrackId = it },
-            onOpenEffects = { showEffectsSheet = true },
+            onOpenEffects = {
+                io.github.anshuly315.gunjan.ui.component.SettingsSheets.open = io.github.anshuly315.gunjan.ui.component.SettingsSheet.SOUND
+            },
             onEditLyrics =
                 nowPlayingState
                     ?.songEntity
@@ -974,18 +975,6 @@ fun NowPlayingScreenContent(
             song = track.toSongEntity(),
             queuePosition = QueuePosition(index, track.videoId),
             onNavigateToOtherScreen = { onDismiss() },
-        )
-    }
-
-    if (showEffectsSheet) {
-        io.github.anshuly315.gunjan.ui.component.PlayerEffectsSheet(
-            onDismiss = { showEffectsSheet = false },
-            onMoreEffects = {
-                showEffectsSheet = false
-                io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = "Equalizer & effects"
-                onDismiss()
-                navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
-            },
         )
     }
 

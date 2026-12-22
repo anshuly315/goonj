@@ -167,6 +167,15 @@ interface MediaPlayerHandler {
      */
     suspend fun restoreQueueAndPlay(): Boolean
 
+    /**
+     * A phone file's tags (and its cover, when [coverChanged]) were just edited: shows the new
+     * details in the player and queue without touching playback.
+     */
+    suspend fun refreshPhoneSong(
+        mediaId: String,
+        coverChanged: Boolean,
+    ) = Unit
+
     // Lifecycle
     fun shouldReleaseOnTaskRemoved(): Boolean
 

@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
 
 /**
- * The app's corner scale (Settings → Appearance → Corners) for My Music and Radio. The app module
+ * The app's corner scale (Theme sheet → Corners) for My Music and Radio. The app module
  * owns the setting and passes it here through MainActivity, since this module cannot see the app.
  */
 object AppCorners {

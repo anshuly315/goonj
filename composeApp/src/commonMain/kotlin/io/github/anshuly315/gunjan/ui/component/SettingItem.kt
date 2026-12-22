@@ -56,12 +56,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import io.github.anshuly315.gunjan.ui.icon.Layers
-import io.github.anshuly315.gunjan.ui.icon.PlayCircle
 import io.github.anshuly315.gunjan.ui.icon.Album
 import io.github.anshuly315.gunjan.ui.icon.Radio
 import io.github.anshuly315.gunjan.ui.icon.PlayArrow
 import io.github.anshuly315.gunjan.ui.icon.Tune
-import io.github.anshuly315.gunjan.ui.icon.GraphicEq
 import io.github.anshuly315.gunjan.ui.icon.Lyrics
 import io.github.anshuly315.gunjan.ui.icon.SmartDisplay
 import io.github.anshuly315.gunjan.ui.icon.Download
@@ -107,14 +105,15 @@ fun SettingItem(
     // matching one tells its group so the group can show itself.
     val query = SettingsSearch.query.trim()
     val group = LocalGroupSearch.current
-    if (query.isNotEmpty()) {
-        val hit = group?.titleMatches == true || title.contains(query, true) || subtitle.contains(query, true)
+    // A row outside a group is on a sheet, which the Settings search does not filter.
+    if (query.isNotEmpty() && group != null) {
+        val hit = group.titleMatches || title.contains(query, true) || subtitle.contains(query, true)
         // Keyed on the group too: each keystroke gives the group a fresh GroupSearch, and a row that
         // matched before and still matches must report itself to the new one, or the group sees no
         // match and hides. ("Normalise" typed letter by letter found nothing, 2026-12-19.)
         DisposableEffect(hit, title, group) {
-            if (hit) group?.matched?.put(title, Unit)
-            onDispose { group?.matched?.remove(title) }
+            if (hit) group.matched.put(title, Unit)
+            onDispose { group.matched.remove(title) }
         }
         if (!hit) return
     }
@@ -314,6 +313,39 @@ fun SettingsSearchBar(modifier: Modifier = Modifier) {
 }
 
 /**
+ * Theme and Equalizer are sheets, not Settings pages, so Settings lists neither. Searching for
+ * something they hold still leads there. Desktop has no Quick settings, so it always shows both.
+ */
+@Composable
+fun SettingsSheetShortcuts() {
+    val desktop = getPlatform() == Platform.Desktop && SettingsSearch.query.isBlank()
+    SettingsSheet.entries.filter { desktop || it.matches(SettingsSearch.query) }.forEach { sheet ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(22.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                .clickable { SettingsSheets.open = sheet }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (sheet == SettingsSheet.THEME) SimpIcons.Layers else SimpIcons.Tune,
+                null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(sheet.title, style = typo().titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(sheet.summary, style = typo().bodySmall)
+            }
+            Icon(SimpIcons.ArrowForwardIos, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+/**
  * One group of the Settings screen, laid out the way Apple Music groups its settings: a small
  * header above, the rows on one rounded card, and an optional note under the card ([footer]).
  * The header folds the group away (tap it); a search opens every group that has a match.
@@ -447,13 +479,12 @@ private class SettingSection(val name: String, val caption: String?, val members
 // before positions are worked out, so the section still has a first and a last.
 private val SettingSections =
     listOf(
-        SettingSection("Look and feel", null, listOf("appearance", "now playing")),
         SettingSection("Your music", null, listOf("local music", "radio")),
-        SettingSection("Listening", null, listOf("playback", "sound", "equalizer & effects", "lyrics")),
+        SettingSection("Listening", null, listOf("playback", "lyrics")),
         SettingSection("YouTube", null, listOf("youtube", "streaming quality & downloads")),
         SettingSection("Your data", null, listOf("listening history", "storage", "backup & restore")),
         SettingSection("Advanced", "Connected services and tools for tinkerers", listOf("last.fm", "sponsorblock", "ai", "network", "developer")),
-        SettingSection("", null, listOf("about")),
+        SettingSection("General", null, listOf("language", "about")),
     )
 
 private fun settingGroupPresent(key: String): Boolean =
@@ -536,13 +567,10 @@ private val SettingDividerThickness = 0.5.dp
 private fun settingGroupLook(title: String): Pair<androidx.compose.ui.graphics.vector.ImageVector, Color> {
     val t = title.lowercase()
     return when {
-        "appearance" in t -> SimpIcons.Layers to Color(0xFFC9A2FF)
-        "now playing" in t -> SimpIcons.PlayCircle to Color(0xFFFF8FB1)
+        "language" in t -> SimpIcons.Lyrics to Color(0xFFC9A2FF)
         "local" in t || "my music" in t -> SimpIcons.Album to Color(0xFFFFD36B)
         "radio" in t -> SimpIcons.Radio to Color(0xFFFFB25E)
         "playback" in t -> SimpIcons.PlayArrow to Color(0xFF6EE7C8)
-        "equalizer" in t || "effects" in t -> SimpIcons.Tune to Color(0xFF8EC5FF)
-        "sound" in t -> SimpIcons.GraphicEq to Color(0xFF7FD6A5)
         "lyric" in t -> SimpIcons.Lyrics to Color(0xFFFFD36B)
         "youtube" in t -> SimpIcons.SmartDisplay to Color(0xFFFF7A90)
         "stream" in t || "download" in t -> SimpIcons.Download to Color(0xFF8EC5FF)

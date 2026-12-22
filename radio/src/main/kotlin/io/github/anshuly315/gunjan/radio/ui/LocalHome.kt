@@ -203,6 +203,7 @@ internal fun LocalHome(
             hideFolder = { f -> if (stack.lastOrNull() == LPage.Folder(f)) stack.removeAt(stack.lastIndex); onHideFolder(f) },
             rescanFolder = onRescanFolder,
             chooseFolders = onChooseFolders,
+            songEdited = player::refresh,
         )
     }
     fun back() { stack.removeAt(stack.lastIndex) }
@@ -677,7 +678,8 @@ private fun SongMenu(
     var adding by remember { mutableStateOf(false) }
     var tags by remember { mutableStateOf(false) }
     if (adding) AddToPlaylistDialog(listOf(song.id), library, playlists) { adding = false }
-    if (tags) LocalTagEditorDialog(song.trackId) { tags = false }
+    val actions = LocalActionsLocal.current
+    if (tags) LocalTagEditorDialog(song.trackId, onSaved = { actions?.songEdited?.invoke(song.trackId, it) }) { tags = false }
     if (open) SongSheet(song, queue, close, onAddToPlaylist = { adding = true }, onTags = { tags = true }, extra = extra)
 }
 

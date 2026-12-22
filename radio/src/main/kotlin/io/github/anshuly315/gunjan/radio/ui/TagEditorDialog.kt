@@ -30,6 +30,8 @@ import io.github.anshuly315.gunjan.radio.local.TagSuggestion
 @Composable
 fun LocalTagEditorDialog(
     trackId: String,
+    /** The file now holds the new details; true when its cover was replaced too. */
+    onSaved: suspend (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context: Context = LocalContext.current
@@ -77,8 +79,8 @@ fun LocalTagEditorDialog(
             busy = false
             r.onSuccess {
                 if (art != null) io.github.anshuly315.gunjan.radio.local.LocalArtwork.coverWritten(context, mediaId)
-                // The song in the player keeps the details it was started with.
-                Toast(context, "Saved. If the song is playing, the player updates next time you play it.")
+                onSaved(art != null)
+                Toast(context, "Saved")
                 onDismiss()
             }
             r.onFailure {

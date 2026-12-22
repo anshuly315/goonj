@@ -2,7 +2,11 @@ package io.github.anshuly315.gunjan.radio.local
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.setValue
+import com.maxrave.domain.data.radio.PhoneArt
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -52,6 +56,15 @@ object LocalArtwork {
     fun override(albumId: Long): String? = if (loaded) found[albumId] else null
 
     val foundCount: Int get() = found.size
+
+    // Read by [phoneArt], so a cover written into a file redraws every list showing it.
+    private var coverEdits by mutableIntStateOf(0)
+
+    /** The phone's own cover for this album, under a new address once the user has replaced it. */
+    fun phoneArt(albumId: Long): String {
+        coverEdits
+        return PhoneArt.url(albumId)
+    }
 
     /** Albums whose album-art slot is empty, checked the same way the lists load covers. */
     suspend fun findMissing(context: Context, songs: List<LocalSong>): List<Missing> =
@@ -129,12 +142,14 @@ object LocalArtwork {
                 .query(LocalTagEditor.uriOf(mediaId), arrayOf(android.provider.MediaStore.Audio.Media.ALBUM_ID), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getLong(0) else null }
                 ?.let { albumId ->
+                    PhoneArt.changed(albumId)
                     if (found.remove(albumId) != null) {
                         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(albumId.toString()).apply()
                     }
                 }
         }
         coil3.SingletonImageLoader.get(context).memoryCache?.clear()
+        coverEdits++
     }
 
     /** Forgets every cover found online; albums show their files' own state again. */

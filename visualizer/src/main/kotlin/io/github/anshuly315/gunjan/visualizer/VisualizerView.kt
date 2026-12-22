@@ -14,7 +14,8 @@ import javax.microedition.khronos.opengles.GL10
  * How the visual's edges meet what is around it, when it plays in a cover: corners rounded by
  * [cornerRadiusPx], and the outer [sideFade] of its width (each side), [topFade] and [bottomFade] of
  * its height dissolving to nothing, so it takes the same shape as the cover it stands in for.
- * Linear ramps, or smoothstep ones with [smooth].
+ * Linear ramps, or smoothstep ones with [smooth]. [topCurve] arches the top ramp: at the sides it
+ * starts this much of the height lower than in the middle.
  */
 data class VisualizerEdgeMask(
     val cornerRadiusPx: Float = 0f,
@@ -22,6 +23,7 @@ data class VisualizerEdgeMask(
     val topFade: Float = 0f,
     val bottomFade: Float = 0f,
     val smooth: Boolean = false,
+    val topCurve: Float = 0f,
 )
 
 /**
@@ -139,6 +141,7 @@ class VisualizerView(
         private var uRadius = -1
         private var uFade = -1
         private var uSmooth = -1
+        private var uCurve = -1
         private var handle = 0L
         private var pending: Pair<String, Boolean>? = null
         private val pcm = FloatArray(2048 * 2)
@@ -229,6 +232,7 @@ class VisualizerView(
             GLES30.glUniform1f(uRadius, m.cornerRadiusPx)
             GLES30.glUniform3f(uFade, m.sideFade, m.topFade, m.bottomFade)
             GLES30.glUniform1f(uSmooth, if (m.smooth) 1f else 0f)
+            GLES30.glUniform1f(uCurve, m.topCurve)
             // An array of its own, even with no attributes: drawing with array 0 bound is refused by
             // desktop-GL-backed drivers (the emulator's) without a word.
             GLES30.glBindVertexArray(maskVao)
@@ -271,6 +275,7 @@ class VisualizerView(
             uRadius = GLES30.glGetUniformLocation(program, "uRadius")
             uFade = GLES30.glGetUniformLocation(program, "uFade")
             uSmooth = GLES30.glGetUniformLocation(program, "uSmooth")
+            uCurve = GLES30.glGetUniformLocation(program, "uCurve")
             return true
         }
 
@@ -318,6 +323,7 @@ uniform vec2 uSize;
 uniform float uRadius;
 uniform vec3 uFade;
 uniform float uSmooth;
+uniform float uCurve;
 out vec4 outColor;
 float ramp(float t, float f) {
     if (f <= 0.0) return 1.0;
@@ -328,7 +334,8 @@ void main() {
     vec2 p = gl_FragCoord.xy;
     float x = p.x / uSize.x;
     float fromTop = 1.0 - p.y / uSize.y;
-    float m = ramp(x, uFade.x) * ramp(1.0 - x, uFade.x) * ramp(fromTop, uFade.y) * ramp(1.0 - fromTop, uFade.z);
+    float side = 2.0 * x - 1.0;
+    float m = ramp(x, uFade.x) * ramp(1.0 - x, uFade.x) * ramp(fromTop - uCurve * side * side, uFade.y) * ramp(1.0 - fromTop, uFade.z);
     if (uRadius > 0.0) {
         vec2 h = uSize * 0.5;
         vec2 q = abs(p - h) - (h - vec2(uRadius));

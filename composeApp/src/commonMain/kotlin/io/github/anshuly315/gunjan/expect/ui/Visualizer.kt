@@ -45,7 +45,8 @@ internal expect fun VisualizerOverlay(onClose: () -> Unit)
 /**
  * The shape of the cover the visual stands in for: rounded [cornerRadius], and the outer [sideFade]
  * of its width (each side), [topFade] and [bottomFade] of its height dissolving into the page
- * (fractions; [smooth] for a smoothstep ramp instead of a straight one).
+ * (fractions; [smooth] for a smoothstep ramp instead of a straight one; [topCurve] arches the top
+ * one, starting that much of the height lower at the sides).
  */
 data class VisualizerEdges(
     val cornerRadius: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp(0f),
@@ -53,6 +54,7 @@ data class VisualizerEdges(
     val topFade: Float = 0f,
     val bottomFade: Float = 0f,
     val smooth: Boolean = false,
+    val topCurve: Float = 0f,
 )
 
 /** The visual alone, sized by [modifier]: the player puts it in the cover's place or behind itself. */

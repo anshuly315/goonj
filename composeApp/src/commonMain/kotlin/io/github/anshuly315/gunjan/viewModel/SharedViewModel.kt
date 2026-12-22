@@ -385,6 +385,25 @@ class SharedViewModel(
                 isFirstLiked = it != STATUS_DONE
             }
         }
+        // A phone song whose tags or cover were edited while it is the current one: same song, new
+        // details, so the collector below (one pass per song) would never see them.
+        viewModelScope.launch {
+            mediaPlayerHandler.nowPlayingState
+                .distinctUntilChangedBy { Triple(it.mediaItem.metadata, it.songEntity?.title, it.songEntity?.thumbnails) }
+                .collect { state ->
+                    val song = state.songEntity ?: return@collect
+                    if (!com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(song.videoId)) return@collect
+                    if (state.mediaItem.mediaId != song.videoId || _nowPlayingState.value?.songEntity?.videoId != song.videoId) return@collect
+                    _nowPlayingState.value = state
+                    _nowPlayingScreenData.update {
+                        it.copy(
+                            nowPlayingTitle = song.title,
+                            artistName = song.artistName?.joinToString(", ") ?: it.artistName,
+                            thumbnailURL = state.mediaItem.metadata.artworkUri ?: it.thumbnailURL,
+                        )
+                    }
+                }
+        }
         viewModelScope.launch {
             mediaPlayerHandler.nowPlayingState
                 .distinctUntilChangedBy {

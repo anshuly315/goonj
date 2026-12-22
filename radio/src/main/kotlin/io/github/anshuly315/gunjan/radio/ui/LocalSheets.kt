@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -82,6 +86,8 @@ internal class LocalActions(
     val hideFolder: (String) -> Unit,
     val rescanFolder: (String) -> Unit,
     val chooseFolders: () -> Unit,
+    /** After a tag edit: track id, and whether the cover changed. */
+    val songEdited: suspend (String, Boolean) -> Unit = { _, _ -> },
 )
 
 internal val LocalActionsLocal = staticCompositionLocalOf<LocalActions?> { null }
@@ -120,7 +126,7 @@ internal fun SongSheet(
     val albumSongs = actions.all.filter { it.albumId == song.albumId }.albumOrder()
     fun run(block: () -> Unit) { onDismiss(); block() }
     LocalSheet(onDismiss) {
-        SheetHeader({ LocalArt(song, Modifier.size(52.dp), 10.dp) }, song.title, listOf(song.artist, song.album, fmtTime(song.durationMs)).filter { it.isNotBlank() }.joinToString(" · "))
+        SheetHeader({ LocalArt(song, Modifier.size(44.dp), 10.dp) }, song.title, listOf(song.artist, song.album, fmtTime(song.durationMs)).filter { it.isNotBlank() }.joinToString(" · "))
         QuickRow(
             QuickAction(LocalIcons.PlayArrow, "Play next") { run { actions.playNext(listOf(song)); toast(context, "Plays next") } },
             QuickAction(LocalIcons.QueueMusic, "Add to queue") { run { actions.addToQueue(listOf(song)); toast(context, "Added to queue") } },
@@ -131,28 +137,28 @@ internal fun SongSheet(
         )
         extra(onDismiss)
         SectionLabel("Go to")
-        SheetGroup {
-            SheetRow(LocalIcons.Album, "Album", song.album.ifBlank { "Unknown album" }) { run { actions.openAlbum(song.albumId) } }
-            SheetRow(LocalIcons.Person, "Artist", song.artist) { run { actions.openArtist(song.artist) } }
-            SheetRow(LocalIcons.Folder, "Folder", folderName(song.folder)) { run { actions.openFolder(song.folder) } }
+        TileRow {
+            GoTile(LocalIcons.Album, "Album", song.album.ifBlank { "Unknown" }) { run { actions.openAlbum(song.albumId) } }
+            GoTile(LocalIcons.Person, "Artist", song.artist) { run { actions.openArtist(song.artist) } }
+            GoTile(LocalIcons.Folder, "Folder", folderName(song.folder)) { run { actions.openFolder(song.folder) } }
         }
         SectionLabel("Song")
-        SheetGroup {
-            SheetRow(LocalIcons.Shuffle, "Shuffle from here") {
+        TileRow {
+            SheetTile(LocalIcons.Shuffle, "Shuffle from here") {
                 run {
                     val rest = (queue.ifEmpty { albumSongs }).filterNot { it.id == song.id }.shuffled()
                     actions.play(listOf(song) + rest, 0, "Shuffle")
                 }
             }
             if (albumSongs.size > 1) {
-                SheetRow(LocalIcons.Repeat, "Play this album on repeat") {
+                SheetTile(LocalIcons.Repeat, "Play album on repeat") {
                     run { actions.playOnRepeat(albumSongs, song.album.ifBlank { "Album" }) }
                 }
             }
-            // One row: "Info / Tags" and "Album art" both opened this same editor.
-            SheetRow(LocalIcons.Image, "Edit tags & artwork", "find a cover") { run(onTags) }
+            // One tile: "Info / Tags" and "Album art" both opened this same editor.
+            SheetTile(LocalIcons.Image, "Edit tags & artwork") { run(onTags) }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PillAction(LocalIcons.Share, "Share", Modifier.weight(1f)) { run { shareSong(context, song) } }
             PillAction(LocalIcons.RingVolume, "Ringtone", Modifier.weight(1f)) { run { setRingtone(context, song) } }
             PillAction(LocalIcons.Delete, "Delete", Modifier.weight(1f), Danger) {
@@ -232,16 +238,16 @@ internal class QuickAction(val icon: ImageVector, val label: String, val tint: C
 
 @Composable
 internal fun QuickRow(vararg items: QuickAction) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         items.forEach { a ->
             Column(
                 Modifier.weight(1f).clip(io.github.anshuly315.gunjan.radio.ui.appRounded(14.dp)).clickable(onClick = a.onClick).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(Wash), Alignment.Center) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Wash), Alignment.Center) {
                     Icon(a.icon, null, tint = a.tint ?: Ink, modifier = Modifier.size(22.dp))
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(a.label, color = Ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -251,41 +257,61 @@ internal fun QuickRow(vararg items: QuickAction) {
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(text.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
+    Text(text.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 20.dp, top = 9.dp, bottom = 2.dp))
 }
 
-/** Rows that belong together, on one soft rounded panel. */
-@Composable
-internal fun SheetGroup(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(appRounded(18.dp)).background(Wash)) { content() }
-}
-
-/** The player's tools as tiles, three to a line: six of them take the height of two and a half rows. */
+/** The player's tools as tiles, three to a line. */
 @Composable
 internal fun PlayerTiles(rows: List<LocalSheetRow>, onRow: (LocalSheetRow) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        rows.chunked(if (rows.size == 4) 2 else 3).forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                line.forEach { row ->
-                    Column(
-                        Modifier.weight(1f).height(76.dp).clip(appRounded(18.dp)).background(Wash).clickable { onRow(row) }.padding(horizontal = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(row.icon, null, tint = Ink, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            row.text,
-                            color = Ink,
-                            fontSize = 12.sp,
-                            lineHeight = 14.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        )
-                    }
-                }
-            }
+    rows.chunked(if (rows.size == 4) 2 else 3).forEach { line ->
+        TileRow { line.forEach { row -> SheetTile(row.icon, row.text) { onRow(row) } } }
+    }
+}
+
+/** One line of tiles, all as tall as the tallest: a large text size grows the line, never cuts it. */
+@Composable
+private fun TileRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+/** A tool: icon over a short label. */
+@Composable
+private fun RowScope.SheetTile(icon: ImageVector, text: String, onClick: () -> Unit) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).clip(appRounded(14.dp)).background(Wash).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = Ink, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text,
+            color = Ink,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
+}
+
+/** A place to go: what it is, and its name under it. */
+@Composable
+private fun RowScope.GoTile(icon: ImageVector, kind: String, name: String, onClick: () -> Unit) {
+    Row(
+        Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(appRounded(14.dp)).background(Wash).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Muted, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(kind, color = Ink, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1)
+            Text(name, color = Muted, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

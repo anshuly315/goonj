@@ -28,6 +28,7 @@ import com.maxrave.data.db.Converters
 import com.maxrave.data.lastfm.LastfmScrobbler
 import com.maxrave.domain.data.entities.NewFormatEntity
 import com.maxrave.domain.data.entities.SongEntity
+import com.maxrave.domain.data.radio.PhoneArt
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.mediaService.SponsorSkipSegments
 import com.maxrave.domain.data.model.searchResult.songs.Artist
@@ -119,9 +120,6 @@ import kotlin.math.cos
 import kotlin.math.pow
 
 private val TAG = "Media3ServiceHandlerImpl"
-
-/** Android's album-cover address, up to the album id. */
-private const val PHONE_ART = "content://media/external/audio/albumart/"
 
 internal class MediaServiceHandlerImpl(
     private val dataStoreManager: DataStoreManager,
@@ -679,6 +677,63 @@ internal class MediaServiceHandlerImpl(
         }
     }
 
+    override suspend fun refreshPhoneSong(
+        mediaId: String,
+        coverChanged: Boolean,
+    ) {
+        val tags = readPhoneTags(mediaId) ?: return
+
+        fun art(old: String?): String =
+            if (old == null || coverChanged || old.startsWith(PhoneArt.PREFIX)) PhoneArt.url(tags.albumId) else old
+
+        fun SongEntity.edited() =
+            copy(
+                title = tags.title ?: title,
+                albumName = tags.album ?: albumName,
+                artistName = tags.artist?.let(::listOf) ?: artistName,
+                thumbnails = art(thumbnails),
+            )
+
+        fun Track.edited() =
+            copy(
+                title = tags.title ?: this.title,
+                artists = tags.artist?.let { listOf(com.maxrave.domain.data.model.searchResult.songs.Artist(id = null, name = it)) } ?: artists,
+                album = tags.album?.let { com.maxrave.domain.data.model.searchResult.songs.Album(id = "", name = it) } ?: album,
+                thumbnails = thumbnails?.map { it.copy(url = art(it.url)) },
+            )
+
+        songRepository.getSongById(mediaId).singleOrNull()?.edited()?.let { row ->
+            songRepository.updatePhoneSongTags(row).singleOrNull()
+            row.thumbnails?.let { songRepository.updateThumbnailsSongEntity(it, mediaId).singleOrNull() }
+        }
+        _queueData.update { queue ->
+            queue.copy(
+                data = queue.data.copy(listTracks = queue.data.listTracks.map { if (it.videoId == mediaId) it.edited() else it }),
+            )
+        }
+        _nowPlayingState.update { now ->
+            if (now.mediaItem.mediaId != mediaId) return@update now
+            now.copy(
+                mediaItem = now.mediaItem.withPhoneTags(tags, art(now.mediaItem.metadata.artworkUri)),
+                track = now.track?.edited(),
+                songEntity = now.songEntity?.edited(),
+            )
+        }
+    }
+
+    private fun GenericMediaItem.withPhoneTags(
+        tags: PhoneTags,
+        art: String,
+    ) = copy(
+        metadata =
+            metadata.copy(
+                title = tags.title ?: metadata.title,
+                artist = tags.artist ?: metadata.artist,
+                albumTitle = tags.album ?: metadata.albumTitle,
+                artworkUri = art,
+            ),
+    )
+
     private fun getDataOfNowPlayingState(mediaItem: GenericMediaItem) {
         val videoId =
             if (mediaItem.isVideo()) {
@@ -702,6 +757,12 @@ internal class MediaServiceHandlerImpl(
             coroutineScope.launch {
                 Logger.w(TAG, "getDataOfNowPlayingState: $videoId")
                 val phoneTags = readPhoneTags(videoId)
+                // The player's own item keeps the details it was queued with; an edit since then shows here.
+                if (phoneTags != null && mediaItem.metadata.artworkUri?.startsWith(PhoneArt.PREFIX) == true) {
+                    _nowPlayingState.update {
+                        if (it.mediaItem.mediaId == mediaItem.mediaId) it.copy(mediaItem = it.mediaItem.withPhoneTags(phoneTags, PhoneArt.url(phoneTags.albumId))) else it
+                    }
+                }
                 songRepository.getSongById(videoId).cancellable().singleOrNull()?.let { stored ->
                     // The row was written the first time this file played; its tags may have been edited since.
                     val fresh =
@@ -716,7 +777,7 @@ internal class MediaServiceHandlerImpl(
                         var thumbUrl =
                             (track?.thumbnails?.lastOrNull()?.url ?: songEntity.thumbnails)
                                 // A phone cover's address holds the album id, which changes with the album tag.
-                                ?.let { url -> if (phoneTags != null && url.startsWith(PHONE_ART)) PHONE_ART + phoneTags.albumId else url }
+                                ?.let { url -> if (phoneTags != null && url.startsWith(PhoneArt.PREFIX)) PhoneArt.url(phoneTags.albumId) else url }
                                 ?: "http://i.ytimg.com/vi/${songEntity.videoId}/maxresdefault.jpg"
                         Logger.d(TAG, "getDataOfNowPlayingState before: $thumbUrl")
                         thumbUrl = Regex("=w\\d+-h\\d+").replace(thumbUrl, "=w544-h544")

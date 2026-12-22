@@ -113,6 +113,9 @@ private object VisSession {
         fadedAlpha.floatValue = p.getFloat(KEY_FADED, 0.35f)
         brightSeconds.intValue = p.getInt(KEY_BRIGHT, 3)
         VisualizerLauncher.mode.value = VisualizerMode.entries.getOrElse(p.getInt(KEY_MODE, 0)) { VisualizerMode.OFF }
+        // Full screen is a page of its own and does not survive the app closing: left on, the button
+        // came back lit with nothing showing.
+        if (VisualizerLauncher.mode.value == VisualizerMode.FULL && !VisualizerLauncher.open.value) VisualizerLauncher.mode.value = VisualizerMode.OFF
         rebuild(keep = null)
     }
 
@@ -226,22 +229,23 @@ internal actual fun VisualizerSurface(
     // The cover's shape, in pixels for the GL side. Only a surface above the window can be
     // see-through (one under it already shows through a hole), so only the cover modes get one.
     val density = androidx.compose.ui.platform.LocalDensity.current
-    LaunchedEffect(view, edges, density) {
-        view?.setEdgeMask(
-            edges?.let {
-                io.github.anshuly315.gunjan.visualizer.VisualizerEdgeMask(
-                    cornerRadiusPx = with(density) { it.cornerRadius.toPx() },
-                    sideFade = it.sideFade,
-                    topFade = it.topFade,
-                    bottomFade = it.bottomFade,
-                    smooth = it.smooth,
-                )
-            },
-        )
-    }
+    val edgeMask =
+        edges?.let {
+            io.github.anshuly315.gunjan.visualizer.VisualizerEdgeMask(
+                cornerRadiusPx = with(density) { it.cornerRadius.toPx() },
+                sideFade = it.sideFade,
+                topFade = it.topFade,
+                bottomFade = it.bottomFade,
+                smooth = it.smooth,
+                topCurve = it.topCurve,
+            )
+        }
+    LaunchedEffect(view, edgeMask) { view?.setEdgeMask(edgeMask) }
     AndroidView(
         factory = { ctx ->
             VisualizerView(ctx, translucent = aboveContent).also {
+                // Before its first frame, or that one shows with hard edges.
+                it.setEdgeMask(edgeMask)
                 // A surface normally sits under the window and shows through a hole the view clears,
                 // which an offscreen layer anywhere above it swallows (the Apple Music cover page has
                 // one). On top of the window it needs no hole: only for the cover, which nothing covers.

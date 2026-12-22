@@ -110,6 +110,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.navigation.NavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -433,6 +434,23 @@ fun MiniPlayer(
                             ) {
                                 if (isFlat) {
                                     // Progress rides a ring around the artwork: wavy while playing, flat when paused.
+                                    // It travels for a moment when a song starts, playback resumes or the
+                                    // screen returns, then stands still: a travelling wave redraws the
+                                    // window on every display frame for as long as it moves.
+                                    var waveTravels by remember { mutableStateOf(false) }
+                                    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                                    LaunchedEffect(isPlaying, miniMediaId, lifecycle) {
+                                        waveTravels = false
+                                        if (!isPlaying) return@LaunchedEffect
+                                        lifecycle.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                                            waveTravels = true
+                                            try {
+                                                delay(RING_TRAVEL_MS)
+                                            } finally {
+                                                waveTravels = false
+                                            }
+                                        }
+                                    }
                                     val ringStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() }, cap = StrokeCap.Round)
                                     CircularWavyProgressIndicator(
                                         progress = { animatedProgress },
@@ -444,9 +462,7 @@ fun MiniPlayer(
                                         // A raw 0/1, never a tweened value: the node animates amplitude
                                         // itself and drops new targets mid-animation (see WavySeekBar).
                                         amplitude = { p -> if (p > 0f && isPlaying) 1f else 0f },
-                                        // A still wave: travelling, it redrew the window on every
-                                        // display frame for as long as music played.
-                                        waveSpeed = 0.dp,
+                                        waveSpeed = if (waveTravels) 24.dp else 0.dp,
                                     )
                                 }
                                 AsyncImage(
@@ -1388,3 +1404,6 @@ private fun Modifier.marqueeEdgeFade(): Modifier =
 
 /** How finely the mini player tracks progress (see where the timeline is collected). */
 private const val PROGRESS_STEPS = 400f
+
+/** How long the ring's wave travels: as long as the Live bars bounce. */
+private const val RING_TRAVEL_MS = 8_000L

@@ -90,3 +90,11 @@ so the white-cover figures above are from 93; 95 can only tint a white cover the
 | Cards queue tab | — | 8/7/8/8 |
 
 Rating after fixes: **Solid**, no open Critical or High items.
+
+## 22 Dec 2026, builds 105–110
+
+- Classic: curved top fade; the in-cover visualizer follows the same curve from its first frame.
+- Tag and cover edits show at once in the player, mini player, queue and lists, without touching playback. The notification keeps the old cover until the song next starts.
+- Theme and Equalizer are sheets (`SettingsSheets`), opened from Quick settings, search and the player. All settings lists neither.
+- ⋮ menus are tiles: about two-thirds of the screen instead of nearly all of it.
+- Mini player ring: the wave travels for 8 s, then rests (emulator: ~24 then ~4 redraws a second).

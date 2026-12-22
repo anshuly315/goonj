@@ -240,6 +240,7 @@ object LocalTagEditor {
                         runCatching { context.contentResolver.openOutputStream(uri, "wt")!!.use { o -> backup.inputStream().use { it.copyTo(o) } } }
                         throw e
                     }
+                    reindex(context, uri)
                     context.contentResolver.notifyChange(uri, null)
                 } finally {
                     backup.delete()
@@ -247,6 +248,24 @@ object LocalTagEditor {
                 }
             }
         }
+
+    /** Has Android read the file again now, and waits for it: its own turn can come seconds later. */
+    private suspend fun reindex(
+        context: Context,
+        uri: Uri,
+    ) {
+        val path =
+            runCatching {
+                context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrNull() ?: return
+        kotlinx.coroutines.withTimeoutOrNull(5000) {
+            kotlinx.coroutines.suspendCancellableCoroutine<Unit> { done ->
+                android.media.MediaScannerConnection.scanFile(context.applicationContext, arrayOf(path), null) { _, _ ->
+                    if (done.isActive) done.resumeWith(Result.success(Unit))
+                }
+            }
+        }
+    }
 
     private fun downscale(raw: ByteArray): ByteArray {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }

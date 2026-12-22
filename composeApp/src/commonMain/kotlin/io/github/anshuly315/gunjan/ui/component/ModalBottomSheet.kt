@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -1922,134 +1924,94 @@ fun NowPlayingBottomSheet(
                         MenuToolTiles(tools)
                     }
                     if (!isLocal) {
+                        val album = uiState.songUIState.album
                         MenuSection("Go to")
-                    ActionButton(
-                        icon = SimpIcons.PeopleAlt,
-                        text = Res.string.artists,
-                    ) {
-                        artist = true
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Album,
-                        // Three states, not two. A track can carry an album ID with no title: the
-                        // row it was parsed from links an album but never spells its name out.
-                        // That case still navigates, so it must not read "No album" — but the name
-                        // is genuinely unknown, so fall back to the generic label rather than
-                        // showing a blank row. The parser deliberately leaves the name empty
-                        // instead of inventing one, because a made-up title would travel out to
-                        // MediaSession and into external scrobblers.
-                        text =
-                            when {
-                                uiState.songUIState.album == null -> Res.string.no_album
-                                uiState.songUIState.album
-                                    ?.name
-                                    .isNullOrBlank() -> Res.string.album
-                                else -> null
-                            },
-                        textString =
-                            uiState.songUIState.album
-                                ?.name
-                                ?.takeIf { it.isNotBlank() },
-                        // A local file's album has a name but no page to open.
-                        enable = !uiState.songUIState.album?.id.isNullOrBlank(),
-                    ) {
-                        uiState.songUIState.album?.id?.takeIf { it.isNotBlank() }?.let { id ->
-                            onNavigateToOtherScreen()
-                            navController.navigate(AlbumDestination(browseId = id))
-                        }
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Sensors,
-                        text = Res.string.start_radio,
-                    ) {
-                        viewModel.onUIEvent(
-                            NowPlayingBottomSheetUIEvent.StartRadio(
-                                videoId = uiState.songUIState.videoId,
-                                name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                        MenuToolTiles(
+                            listOf(
+                                MenuTool(SimpIcons.PeopleAlt, stringResource(Res.string.artists)) { artist = true },
+                                // A track can carry an album id with no title; that still opens, so it
+                                // must not read "No album". A local file's album has no page to open.
+                                MenuTool(
+                                    SimpIcons.Album,
+                                    if (album == null) stringResource(Res.string.no_album) else album.name.takeIf { it.isNotBlank() } ?: stringResource(Res.string.album),
+                                    enabled = !album?.id.isNullOrBlank(),
+                                ) {
+                                    album?.id?.takeIf { it.isNotBlank() }?.let { id ->
+                                        onNavigateToOtherScreen()
+                                        navController.navigate(AlbumDestination(browseId = id))
+                                    }
+                                },
+                                MenuTool(SimpIcons.Sensors, stringResource(Res.string.start_radio)) {
+                                    viewModel.onUIEvent(
+                                        NowPlayingBottomSheetUIEvent.StartRadio(
+                                            videoId = uiState.songUIState.videoId,
+                                            name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                                        ),
+                                    )
+                                    hideModalBottomSheet()
+                                },
                             ),
                         )
-                        hideModalBottomSheet()
                     }
-                    }
-                    if (!isLocal || (isLocalFile && onEditLocalTags != null)) MenuSection("Song")
-                    if (changeMainLyricsProviderEnable && !isLocal) {
-                        ActionButton(icon = SimpIcons.Lyrics, text = Res.string.main_lyrics_provider) { mainLyricsProvider = true }
-                    }
-                    if (!isLocal) {
-                    // A live broadcast has no file to keep. The row stays visible, disabled, so the
-                    // reason can be read — the same way Add to queue says why it is blocked.
-                    val downloadBlockedAsLive =
-                        uiState.songUIState.isLive &&
-                            uiState.songUIState.downloadState == DownloadState.STATE_NOT_DOWNLOADED
-                    ActionButton(
-                        icon =
-                            when (uiState.songUIState.downloadState) {
-                                DownloadState.STATE_NOT_DOWNLOADED -> SimpIcons.DownloadForOfflineOutlined
-                                DownloadState.STATE_DOWNLOADING -> SimpIcons.Downloading
-                                DownloadState.STATE_DOWNLOADED -> SimpIcons.DownloadForOffline
-                                DownloadState.STATE_PREPARING -> SimpIcons.Downloading
-                                else -> SimpIcons.DownloadForOfflineOutlined
-                            },
-                        // The old baseline_downloaded.xml carried #FF00A0CB baked in; the shared
-                        // symbol is neutral, so the "done" state has to say the colour out loud.
-                        iconColor =
-                            if (uiState.songUIState.downloadState == DownloadState.STATE_DOWNLOADED) {
-                                Color(0xFF00A0CB)
-                            } else {
-                                Color.Unspecified
-                            },
-                        // The row names what a tap does rather than the state: the icon already
-                        // shows the state, and a label that only repeated it hid the one place a
-                        // single download could be removed (#2176).
-                        text =
-                            if (downloadBlockedAsLive) {
-                                Res.string.download_disabled_live
-                            } else {
-                                when (uiState.songUIState.downloadState) {
-                                    DownloadState.STATE_NOT_DOWNLOADED -> Res.string.download
-                                    DownloadState.STATE_DOWNLOADING -> Res.string.cancel_download
-                                    DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
-                                    DownloadState.STATE_PREPARING -> Res.string.cancel_download
-                                    else -> Res.string.download
+                    val songTools =
+                        buildList {
+                            if (!isLocal) {
+                                if (changeMainLyricsProviderEnable) {
+                                    add(MenuTool(SimpIcons.Lyrics, stringResource(Res.string.main_lyrics_provider)) { mainLyricsProvider = true })
                                 }
-                            },
-                        enable = !downloadBlockedAsLive,
-                    ) {
-                        viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download)
-                    }
-                    }
-                    if (youTubeDislike != null && !isLocal) {
-                        ActionButton(
-                            icon = SimpIcons.ThumbDownOutline,
-                            text =
-                                when (youTubeDislike) {
-                                    YouTubeDislikeState.DISLIKE -> Res.string.dislike_on_youtube
-                                    YouTubeDislikeState.DISLIKING -> Res.string.disliking
-                                    YouTubeDislikeState.DISLIKED -> Res.string.disliked
-                                },
-                            enable = youTubeDislike == YouTubeDislikeState.DISLIKE,
-                        ) {
-                            onYouTubeDislike(uiState.songUIState.videoId)
+                                val download = uiState.songUIState.downloadState
+                                // A live broadcast has no file to keep; the tile stays, disabled, to say why.
+                                val blockedAsLive = uiState.songUIState.isLive && download == DownloadState.STATE_NOT_DOWNLOADED
+                                add(
+                                    MenuTool(
+                                        when (download) {
+                                            DownloadState.STATE_DOWNLOADING, DownloadState.STATE_PREPARING -> SimpIcons.Downloading
+                                            DownloadState.STATE_DOWNLOADED -> SimpIcons.DownloadForOffline
+                                            else -> SimpIcons.DownloadForOfflineOutlined
+                                        },
+                                        // Names what a tap does; the icon already shows the state (#2176).
+                                        stringResource(
+                                            when {
+                                                blockedAsLive -> Res.string.download_disabled_live
+                                                download == DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
+                                                download == DownloadState.STATE_DOWNLOADING || download == DownloadState.STATE_PREPARING -> Res.string.cancel_download
+                                                else -> Res.string.download
+                                            },
+                                        ),
+                                        enabled = !blockedAsLive,
+                                        tint = if (download == DownloadState.STATE_DOWNLOADED) Color(0xFF00A0CB) else null,
+                                    ) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download) },
+                                )
+                                if (youTubeDislike != null) {
+                                    add(
+                                        MenuTool(
+                                            SimpIcons.ThumbDownOutline,
+                                            stringResource(
+                                                when (youTubeDislike) {
+                                                    YouTubeDislikeState.DISLIKE -> Res.string.dislike_on_youtube
+                                                    YouTubeDislikeState.DISLIKING -> Res.string.disliking
+                                                    YouTubeDislikeState.DISLIKED -> Res.string.disliked
+                                                },
+                                            ),
+                                            enabled = youTubeDislike == YouTubeDislikeState.DISLIKE,
+                                        ) { onYouTubeDislike(uiState.songUIState.videoId) },
+                                    )
+                                }
+                                add(MenuTool(SimpIcons.Share, stringResource(Res.string.share)) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share) })
+                            }
+                            if (isLocalFile && onEditLocalTags != null) {
+                                add(
+                                    MenuTool(SimpIcons.Edit, "Edit tags & artwork") {
+                                        val id = uiState.songUIState.videoId
+                                        hideModalBottomSheet()
+                                        onEditLocalTags(id)
+                                    },
+                                )
+                            }
                         }
-                    }
-                    if (isLocalFile && onEditLocalTags != null) {
-                        ActionButton(
-                            icon = SimpIcons.Edit,
-                            text = null,
-                            textString = "Edit tags & artwork",
-                        ) {
-                            val id = uiState.songUIState.videoId
-                            hideModalBottomSheet()
-                            onEditLocalTags(id)
-                        }
-                    }
-                    if (!isLocal) {
-                        ActionButton(
-                            icon = SimpIcons.Share,
-                            text = Res.string.share,
-                        ) {
-                            viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share)
-                        }
+                    if (songTools.isNotEmpty()) {
+                        MenuSection("Song")
+                        MenuToolTiles(songTools)
                     }
                     Crossfade(targetState = onDelete != null) {
                         if (it) {
@@ -2104,14 +2066,14 @@ private fun MenuSection(text: String) {
         text = text.uppercase(),
         style = typo().bodySmall,
         color = rememberSurfaceDarkColors().subtitle,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, top = 9.dp, bottom = 2.dp),
     )
 }
 
 @Composable
 private fun MenuQuickRow(tools: List<MenuTool>) {
     val c = rememberSurfaceDarkColors()
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
         tools.forEach { tool ->
             Column(
                 modifier =
@@ -2123,7 +2085,7 @@ private fun MenuQuickRow(tools: List<MenuTool>) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(c.content.copy(alpha = 0.08f)),
+                    modifier = Modifier.size(42.dp).clip(CircleShape).background(c.content.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(tool.icon, null, tint = if (tool.enabled) tool.tint ?: c.content else c.disabled, modifier = Modifier.size(22.dp))
@@ -2147,29 +2109,34 @@ private fun MenuQuickRow(tools: List<MenuTool>) {
 private fun MenuToolTiles(tools: List<MenuTool>) {
     val c = rememberSurfaceDarkColors()
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         tools.chunked(if (tools.size == 4) 2 else 3).forEach { line ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // As tall as its tallest tile: a large text size grows the line, never cuts it.
+            Row(
+                modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 line.forEach { tool ->
                     Column(
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .height(76.dp)
-                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(18.dp))
+                                .fillMaxHeight()
+                                .heightIn(min = 56.dp)
+                                .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(14.dp))
                                 .background(c.content.copy(alpha = 0.08f))
                                 .clickable(enabled = tool.enabled, onClick = tool.onClick)
-                                .padding(horizontal = 6.dp),
+                                .padding(horizontal = 4.dp, vertical = 5.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(tool.icon, null, tint = if (tool.enabled) tool.tint ?: c.content else c.disabled, modifier = Modifier.size(22.dp))
-                        Spacer(modifier = Modifier.height(5.dp))
+                        Icon(tool.icon, null, tint = if (tool.enabled) tool.tint ?: c.content else c.disabled, modifier = Modifier.size(19.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = tool.text,
-                            style = typo().bodySmall,
+                            style = typo().bodySmall.copy(fontSize = 11.sp, lineHeight = 13.sp),
                             color = if (tool.enabled) tool.tint ?: c.content else c.disabled,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             maxLines = 2,

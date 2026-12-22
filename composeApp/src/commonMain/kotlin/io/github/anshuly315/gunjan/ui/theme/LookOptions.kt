@@ -213,7 +213,7 @@ object AppMotionScale : MotionDurationScale {
 }
 
 /**
- * Settings → Appearance → Corners. Scales every fixed corner in the app (cards, tiles, sheets,
+ * Theme sheet → Corners. Scales every fixed corner in the app (cards, tiles, sheets,
  * Material's own shapes); pills and circles keep their shape, since those are half the height.
  */
 enum class CornerStyle(
@@ -256,7 +256,7 @@ fun appRounded(size: androidx.compose.ui.unit.Dp): androidx.compose.foundation.s
     androidx.compose.foundation.shape.RoundedCornerShape(size * AppCorners.scale)
 
 /**
- * Settings → Appearance → Layout. Compact draws everything about 10% smaller while text keeps its
+ * Theme sheet → Layout. Compact draws everything about 10% smaller while text keeps its
  * size, so more fits on each screen; it works like a smaller display size that leaves text alone.
  */
 enum class LayoutDensity(

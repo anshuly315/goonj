@@ -151,8 +151,10 @@ actual fun KhojTabScreen(
                     navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.search.YouTubeSearchDestination(q))
                 },
                 openSettings = { q ->
-                    io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = q ?: ""
-                    navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
+                    if (!io.github.anshuly315.gunjan.ui.component.SettingsSheets.openFor(q)) {
+                        io.github.anshuly315.gunjan.ui.component.SettingsSearch.query = q ?: ""
+                        navController.navigate(io.github.anshuly315.gunjan.ui.navigation.destination.home.SettingsDestination) { launchSingleTop = true }
+                    }
                 },
             )
         }

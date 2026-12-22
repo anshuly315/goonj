@@ -58,7 +58,7 @@ data class LocalSong(
         }
 
     /** The phone's own album-art slot for this song's album; empty when no file in it has a cover. */
-    val contentArt: String get() = "content://media/external/audio/albumart/$albumId"
+    val contentArt: String get() = LocalArtwork.phoneArt(albumId)
 
     /** What every screen shows: a cover found online for an album without one, else the phone's own. */
     val albumArt: String get() = LocalArtwork.override(albumId) ?: contentArt
@@ -202,6 +202,12 @@ class LocalPlayer(
             handler.onPlayerEvent(com.maxrave.domain.mediaservice.handler.PlayerEvent.Repeat)
         }
     }
+
+    /** The user just edited this song's tags or cover: the player and queue show the new details at once. */
+    suspend fun refresh(
+        trackId: String,
+        coverChanged: Boolean,
+    ) = handler.refreshPhoneSong(trackId, coverChanged)
 
     suspend fun play(
         songs: List<LocalSong>,

@@ -74,7 +74,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -119,9 +118,6 @@ import io.github.anshuly315.gunjan.expect.ui.VerticalScrollBar
 import io.github.anshuly315.gunjan.expect.ui.syncedAgo
 import io.github.anshuly315.gunjan.expect.ui.filePickerResult
 import io.github.anshuly315.gunjan.expect.ui.fileSaverResult
-import io.github.anshuly315.gunjan.expect.ui.isLyricsBlurSupported
-import io.github.anshuly315.gunjan.expect.ui.isWallpaperDynamicColorSupported
-import io.github.anshuly315.gunjan.expect.ui.openEqResult
 import io.github.anshuly315.gunjan.expect.ui.rememberLocalNetworkPermission
 import io.github.anshuly315.gunjan.extension.barBlurStyle
 import io.github.anshuly315.gunjan.extension.bytesToMB
@@ -152,7 +148,6 @@ import io.github.anshuly315.gunjan.ui.navigation.destination.login.LastfmLoginDe
 import io.github.anshuly315.gunjan.ui.navigation.destination.login.LoginDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.login.SpotifyLoginDestination
 import io.github.anshuly315.gunjan.ui.theme.md_theme_dark_primary
-import io.github.anshuly315.gunjan.ui.theme.parseThemeColorHex
 import io.github.anshuly315.gunjan.ui.theme.typo
 import io.github.anshuly315.gunjan.utils.VersionManager
 import io.github.anshuly315.gunjan.viewModel.ImportViewModel
@@ -205,13 +200,6 @@ import gunjan.composeapp.generated.resources.app_log_description
 import gunjan.composeapp.generated.resources.app_name
 import gunjan.composeapp.generated.resources.developer_option
 import gunjan.composeapp.generated.resources.audio
-import gunjan.composeapp.generated.resources.audio_delay
-import gunjan.composeapp.generated.resources.audio_delay_description
-import gunjan.composeapp.generated.resources.audio_reverb
-import gunjan.composeapp.generated.resources.audio_reverb_description
-import gunjan.composeapp.generated.resources.audio_eight_d
-import gunjan.composeapp.generated.resources.audio_eight_d_description
-import gunjan.composeapp.generated.resources.eight_d_unavailable
 import gunjan.composeapp.generated.resources.author
 import gunjan.composeapp.generated.resources.auto_backup
 import gunjan.composeapp.generated.resources.auto_backup_description
@@ -229,7 +217,6 @@ import gunjan.composeapp.generated.resources.blog_notification_description
 import gunjan.composeapp.generated.resources.blog_notification_title
 import gunjan.composeapp.generated.resources.buy_me_a_coffee
 import gunjan.composeapp.generated.resources.cancel
-import gunjan.composeapp.generated.resources.animated_artwork_info
 import gunjan.composeapp.generated.resources.canvas_info
 import gunjan.composeapp.generated.resources.categories_sponsor_block
 import gunjan.composeapp.generated.resources.change
@@ -258,7 +245,6 @@ import gunjan.composeapp.generated.resources.crossfade_duration
 import gunjan.composeapp.generated.resources.crossfade_skip_album
 import gunjan.composeapp.generated.resources.crossfade_skip_album_description
 import gunjan.composeapp.generated.resources.custom_ai_model_id
-import gunjan.composeapp.generated.resources.custom_color
 import gunjan.composeapp.generated.resources.custom_model_id_messages
 import gunjan.composeapp.generated.resources.daily
 import gunjan.composeapp.generated.resources.database
@@ -270,19 +256,11 @@ import gunjan.composeapp.generated.resources.discord_integration
 import gunjan.composeapp.generated.resources.donation
 import gunjan.composeapp.generated.resources.download_quality
 import gunjan.composeapp.generated.resources.downloaded_cache
-import gunjan.composeapp.generated.resources.enable_animated_artwork
 import gunjan.composeapp.generated.resources.enable_canvas
-import gunjan.composeapp.generated.resources.enable_liquid_glass_effect
-import gunjan.composeapp.generated.resources.enable_liquid_glass_effect_description
 import gunjan.composeapp.generated.resources.enable_rich_presence
 import gunjan.composeapp.generated.resources.enable_scrobbling
 import gunjan.composeapp.generated.resources.enable_sponsor_block
 import gunjan.composeapp.generated.resources.enable_spotify_lyrics
-import gunjan.composeapp.generated.resources.equalizer
-import gunjan.composeapp.generated.resources.equalizer_description
-import gunjan.composeapp.generated.resources.equalizer_type
-import gunjan.composeapp.generated.resources.equalizer_type_built_in
-import gunjan.composeapp.generated.resources.equalizer_type_system
 import gunjan.composeapp.generated.resources.follow_me_on_x
 import gunjan.composeapp.generated.resources.free_space
 import gunjan.composeapp.generated.resources.gemini
@@ -344,7 +322,6 @@ import gunjan.composeapp.generated.resources.login_sync_desktop_title
 import gunjan.composeapp.generated.resources.login_sync_section
 import gunjan.composeapp.generated.resources.lrclib
 import gunjan.composeapp.generated.resources.lyrics
-import gunjan.composeapp.generated.resources.lyrics_style
 import gunjan.composeapp.generated.resources.lyrics_offset
 import gunjan.composeapp.generated.resources.lyrics_offset_invalid
 import gunjan.composeapp.generated.resources.lyrics_offset_message
@@ -365,8 +342,6 @@ import gunjan.composeapp.generated.resources.romanization_punjabi
 import gunjan.composeapp.generated.resources.romanization_russian
 import gunjan.composeapp.generated.resources.romanization_serbian
 import gunjan.composeapp.generated.resources.romanization_ukrainian
-import gunjan.composeapp.generated.resources.lyrics_style_apple_music
-import gunjan.composeapp.generated.resources.lyrics_style_classic
 import gunjan.composeapp.generated.resources.main_lyrics_provider
 import gunjan.composeapp.generated.resources.manage_your_youtube_accounts
 import gunjan.composeapp.generated.resources.maxrave_dev
@@ -375,13 +350,7 @@ import gunjan.composeapp.generated.resources.never
 import gunjan.composeapp.generated.resources.no_account
 import gunjan.composeapp.generated.resources.normalize_volume
 import gunjan.composeapp.generated.resources.not_available_while_casting
-import gunjan.composeapp.generated.resources.now_playing_style
-import gunjan.composeapp.generated.resources.now_playing_style_apple_music
-import gunjan.composeapp.generated.resources.now_playing_style_erhu_cards
-import gunjan.composeapp.generated.resources.now_playing_style_m3_expressive
-import gunjan.composeapp.generated.resources.now_playing_style_spotify
 import gunjan.composeapp.generated.resources.ok
-import gunjan.composeapp.generated.resources.open_system_equalizer
 import gunjan.composeapp.generated.resources.openai
 import gunjan.composeapp.generated.resources.openai_api_compatible
 import gunjan.composeapp.generated.resources.original_audio
@@ -407,7 +376,6 @@ import gunjan.composeapp.generated.resources.proxy_username_message
 import gunjan.composeapp.generated.resources.quality
 import gunjan.composeapp.generated.resources.radio_audio_only
 import gunjan.composeapp.generated.resources.radio_audio_only_description
-import gunjan.composeapp.generated.resources.requires_android_12
 import gunjan.composeapp.generated.resources.restore_your_data
 import gunjan.composeapp.generated.resources.restore_your_saved_data
 import gunjan.composeapp.generated.resources.rich_presence_info
@@ -440,13 +408,6 @@ import gunjan.composeapp.generated.resources.such_as_music_video_lyrics_video_po
 import gunjan.composeapp.generated.resources.sync_follow_to_youtube
 import gunjan.composeapp.generated.resources.sync_follow_to_youtube_description
 import gunjan.composeapp.generated.resources.theme
-import gunjan.composeapp.generated.resources.theme_color
-import gunjan.composeapp.generated.resources.theme_color_custom
-import gunjan.composeapp.generated.resources.theme_color_default
-import gunjan.composeapp.generated.resources.theme_color_wallpaper
-import gunjan.composeapp.generated.resources.theme_mode_dark
-import gunjan.composeapp.generated.resources.theme_mode_light
-import gunjan.composeapp.generated.resources.theme_mode_system
 import gunjan.composeapp.generated.resources.third_party_libraries
 import gunjan.composeapp.generated.resources.thumbnail_cache
 import gunjan.composeapp.generated.resources.translation_language
@@ -456,7 +417,6 @@ import gunjan.composeapp.generated.resources.update_channel
 import gunjan.composeapp.generated.resources.upload_your_listening_history_to_youtube_music_server_it_will_make_yt_music_recommendation_system_better_working_only_if_logged_in
 import gunjan.composeapp.generated.resources.use_ai_translation
 import gunjan.composeapp.generated.resources.use_ai_translation_description
-import gunjan.composeapp.generated.resources.use_your_system_equalizer
 import gunjan.composeapp.generated.resources.user_interface
 import gunjan.composeapp.generated.resources.version
 import gunjan.composeapp.generated.resources.version_format
@@ -532,9 +492,6 @@ fun SettingScreen(
             }
         }
 
-    // Open equalizer
-    val resultLauncher = openEqResult(viewModel.getAudioSessionId())
-
     val language by viewModel.language.collectAsStateWithLifecycle()
     val location by viewModel.location.collectAsStateWithLifecycle()
     val librarySyncState by viewModel.librarySyncState.collectAsStateWithLifecycle()
@@ -563,7 +520,6 @@ fun SettingScreen(
     val spotifyLoggedIn by viewModel.spotifyLogIn.collectAsStateWithLifecycle()
     val spotifyLyrics by viewModel.spotifyLyrics.collectAsStateWithLifecycle()
     val spotifyCanvas by viewModel.spotifyCanvas.collectAsStateWithLifecycle()
-    val amAnimatedArtwork by viewModel.amAnimatedArtwork.collectAsStateWithLifecycle()
     val enableSponsorBlock by remember { viewModel.sponsorBlockEnabled.map { it == TRUE } }.collectAsStateWithLifecycle(initialValue = false)
     val skipSegments by viewModel.sponsorBlockCategories.collectAsStateWithLifecycle()
     val playerCache by viewModel.cacheSize.collectAsStateWithLifecycle()
@@ -597,24 +553,11 @@ fun SettingScreen(
     val autoBackupMaxFiles by viewModel.autoBackupMaxFiles.collectAsStateWithLifecycle()
     val autoBackupLastTime by viewModel.autoBackupLastTime.collectAsStateWithLifecycle()
     val updateChannel by viewModel.updateChannel.collectAsStateWithLifecycle()
-    val enableLiquidGlass by viewModel.enableLiquidGlass.collectAsStateWithLifecycle()
-    val themeMode by sharedViewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
-    val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
-    val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    val nowPlayingStyle by sharedViewModel.getNowPlayingStyle().collectAsStateWithLifecycle(DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC)
-    val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
-    var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
     val discordLoggedIn by viewModel.discordLoggedIn.collectAsStateWithLifecycle()
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
     val syncFollowToYouTube by viewModel.syncFollowToYouTube.collectAsStateWithLifecycle()
-    val equalizerEnabled by viewModel.equalizerEnabled.collectAsStateWithLifecycle()
-    val equalizerType by viewModel.equalizerType.collectAsStateWithLifecycle()
-    val delayEnabled by viewModel.delayEnabled.collectAsStateWithLifecycle()
-    val reverbEnabled by viewModel.reverbEnabled.collectAsStateWithLifecycle()
-    val eightDEnabled by viewModel.eightDEnabled.collectAsStateWithLifecycle()
-    val eightDAvailable by viewModel.eightDAvailable.collectAsStateWithLifecycle()
     val lastfmLoggedIn by viewModel.lastfmLoggedIn.collectAsStateWithLifecycle()
     val lastfmUsername by viewModel.lastfmUsername.collectAsStateWithLifecycle()
     val lastfmScrobbleEnabled by viewModel.lastfmScrobbleEnabled.collectAsStateWithLifecycle()
@@ -776,499 +719,13 @@ fun SettingScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (settingsPage == null) SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
-                SettingGroup(title = "Appearance") {
-                    // One tap for a whole look; the rows below still change each part on its own.
-                    run {
-                        val presetLook by remember { sharedViewModel.getAppLook() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN)
-                        val presetBackground by remember { sharedViewModel.getAppBackground() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppBackground.PLAIN)
-                        io.github.anshuly315.gunjan.ui.component.LookPresetsRow(
-                            current =
-                                io.github.anshuly315.gunjan.ui.component.LookPreset.entries.firstOrNull {
-                                    it.matches(presetLook, presetBackground, enableLiquidGlass, nowPlayingStyle)
-                                },
-                            onApply = { preset ->
-                                sharedViewModel.setAppLook(preset.look)
-                                sharedViewModel.setAppBackground(preset.background)
-                                viewModel.setEnableLiquidGlass(preset.glass)
-                                if (preset.glass) sharedViewModel.setGlassLook(preset.glassLook)
-                                sharedViewModel.setNowPlayingStyle(preset.player)
-                                // Pure black only shows on the dark theme.
-                                if (preset == io.github.anshuly315.gunjan.ui.component.LookPreset.AMOLED &&
-                                    themeMode == DataStoreManager.THEME_MODE_LIGHT
-                                ) {
-                                    sharedViewModel.setThemeMode(DataStoreManager.THEME_MODE_DARK)
-                                }
-                            },
-                        )
-                    }
-                    SettingItem(
-                        title = stringResource(Res.string.language),
-                        subtitle = SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US"),
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.language) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect =
-                                                SUPPORTED_LANGUAGE.items.map {
-                                                    (it.toString() == SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US")) to it.toString()
-                                                },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val code = SUPPORTED_LANGUAGE.getCodeFromLanguage(state.selectOne?.getSelected() ?: "English")
-                                            viewModel.setBasicAlertData(
-                                                SettingBasicAlertState(
-                                                    title = runBlocking { getString(Res.string.warning) },
-                                                    message = runBlocking { getString(Res.string.change_language_warning) },
-                                                    confirm =
-                                                        runBlocking { getString(Res.string.change) } to {
-                                                            sharedViewModel.activityRecreate()
-                                                            viewModel.setBasicAlertData(null)
-                                                            viewModel.changeLanguage(code)
-                                                        },
-                                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                                ),
-                                            )
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    val themeModeLabels =
-                        listOf(
-                            DataStoreManager.THEME_MODE_SYSTEM to stringResource(Res.string.theme_mode_system),
-                            DataStoreManager.THEME_MODE_DARK to stringResource(Res.string.theme_mode_dark),
-                            DataStoreManager.THEME_MODE_LIGHT to stringResource(Res.string.theme_mode_light),
-                            DataStoreManager.THEME_MODE_AMOLED to "AMOLED black",
-                        )
-                    SettingItem(
-                        title = stringResource(Res.string.theme),
-                        subtitle = themeModeLabels.firstOrNull { it.first == themeMode }?.second ?: "",
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.theme) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = themeModeLabels.map { (it.first == themeMode) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            themeModeLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setThemeMode(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    val colorSourceLabels =
-                        buildList {
-                            add(DataStoreManager.THEME_COLOR_DEFAULT to stringResource(Res.string.theme_color_default))
-                            if (isWallpaperDynamicColorSupported()) {
-                                add(DataStoreManager.THEME_COLOR_WALLPAPER to stringResource(Res.string.theme_color_wallpaper))
-                            }
-                            add(DataStoreManager.THEME_COLOR_CUSTOM to stringResource(Res.string.theme_color_custom))
-                            add(DataStoreManager.THEME_COLOR_ARTWORK to "From the playing song")
-                            add(DataStoreManager.THEME_COLOR_ARTWORK_GRADIENT to "Gradient from the playing song")
-                        }
-                    SettingItem(
-                        title = stringResource(Res.string.theme_color),
-                        subtitle = colorSourceLabels.firstOrNull { it.first == themeColorSource }?.second ?: "",
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.theme_color) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = colorSourceLabels.map { (it.first == themeColorSource) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            colorSourceLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setThemeColorSource(it)
-                                                if (it == DataStoreManager.THEME_COLOR_CUSTOM) {
-                                                    showColorPickerDialog = true
-                                                }
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
-                        SettingItem(
-                            title = stringResource(Res.string.custom_color),
-                            subtitle = "#${customThemeColorHex.takeLast(6)}",
-                            smallSubtitle = true,
-                            onClick = { showColorPickerDialog = true },
-                        )
-                    }
-                    // The whole app's look, from the three apps it is built from (see AppLook).
-                    val appLook by remember { sharedViewModel.getAppLook() }
-                        .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN)
-                    val appLookLabels =
-                        listOf(
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.GUNJAN to "Goonj · colours from your theme",
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.ERHU to "Graphite · calm greys, no colour",
-                            io.github.anshuly315.gunjan.ui.theme.AppLook.ZENITH to "Midnight · plain pages with one accent colour",
-                        )
-                    SettingItem(
-                        title = "Style",
-                        subtitle = appLookLabels.firstOrNull { it.first == appLook }?.second ?: "",
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = "Style",
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = appLookLabels.map { (it.first == appLook) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            appLookLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setAppLook(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    // What the main pages sit on (see AppBackground).
-                    val appBackground by remember { sharedViewModel.getAppBackground() }
-                        .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppBackground.PLAIN)
-                    val appBackgroundLabels =
-                        listOf(
-                            io.github.anshuly315.gunjan.ui.theme.AppBackground.PLAIN to "Plain · the theme's page colour",
-                            io.github.anshuly315.gunjan.ui.theme.AppBackground.SONG_GRADIENT to "Song gradient · from the playing song's colours",
-                            io.github.anshuly315.gunjan.ui.theme.AppBackground.ACCENT_GRADIENT to "Accent gradient · from the theme colour",
-                            io.github.anshuly315.gunjan.ui.theme.AppBackground.AMOLED to "AMOLED black · pure black pages, tabs and sheets (dark theme)",
-                            io.github.anshuly315.gunjan.ui.theme.AppBackground.FLAT to "Flat · no colour glows on My Music, Radio and YouTube",
-                        )
-                    SettingItem(
-                        title = "Background",
-                        subtitle = appBackgroundLabels.firstOrNull { it.first == appBackground }?.second ?: "",
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = "Background",
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = appBackgroundLabels.map { (it.first == appBackground) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            appBackgroundLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setAppBackground(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    // The whole app's typeface, after Lede's font setting (see AppFont).
-                    val appFont by remember { sharedViewModel.getAppFont() }
-                        .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.AppFont.LOOK)
-                    val appFontLabels = io.github.anshuly315.gunjan.ui.theme.AppFont.entries.map { it to it.label }
-                    SettingItem(
-                        title = "Font",
-                        subtitle = appFont.label,
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = "Font",
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = appFontLabels.map { (it.first == appFont) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            appFontLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setAppFont(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    // Corners and Layout: one choice each, applied across the whole app.
-                    run {
-                        val cornerStyle by remember { sharedViewModel.getCornerStyle() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.CornerStyle.ROUND)
-                        val cornerLabels = io.github.anshuly315.gunjan.ui.theme.CornerStyle.entries.map { it to it.label }
-                        SettingItem(
-                            title = "Corners",
-                            subtitle = cornerStyle.label,
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = "Corners",
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = cornerLabels.map { (it.first == cornerStyle) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                cornerLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setCornerStyle(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
-                        val layoutDensity by remember { sharedViewModel.getLayoutDensity() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.LayoutDensity.COMFORTABLE)
-                        val densityLabels = io.github.anshuly315.gunjan.ui.theme.LayoutDensity.entries.map { it to it.label }
-                        SettingItem(
-                            title = "Layout",
-                            subtitle = layoutDensity.label,
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = "Layout",
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = densityLabels.map { (it.first == layoutDensity) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                densityLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setLayoutDensity(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    // After Lede's motion setting: speeds up or stops every animation (see AppMotionScale).
-                    if (getPlatform() == Platform.Android) {
-                        val motionSpeed by remember { sharedViewModel.getMotionSpeed() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.MotionSpeed.SYSTEM)
-                        val motionSpeedLabels = io.github.anshuly315.gunjan.ui.theme.MotionSpeed.entries.map { it to it.label }
-                        SettingItem(
-                            title = "Animation speed",
-                            subtitle = motionSpeed.label,
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = "Animation speed",
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = motionSpeedLabels.map { (it.first == motionSpeed) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                motionSpeedLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setMotionSpeed(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    SettingItem(
-                        title = stringResource(Res.string.enable_liquid_glass_effect),
-                        subtitle = stringResource(Res.string.enable_liquid_glass_effect_description),
-                        smallSubtitle = true,
-                        switch = (enableLiquidGlass to { viewModel.setEnableLiquidGlass(it) }),
-                    )
-                    // erhu's liquid-glass strength: how frosted every glass surface is, Radio and Local included.
-                    if (enableLiquidGlass) {
-                        // After Lede's glass presets (see GlassLook).
-                        val glassLook by remember { sharedViewModel.getGlassLook() }
-                            .collectAsStateWithLifecycle(io.github.anshuly315.gunjan.ui.theme.GlassLook.LIQUID)
-                        val glassLookLabels = io.github.anshuly315.gunjan.ui.theme.GlassLook.entries.map { it to it.label }
-                        SettingItem(
-                            title = "Glass look",
-                            subtitle = glassLook.label,
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = "Glass look",
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = glassLookLabels.map { (it.first == glassLook) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                glassLookLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setGlassLook(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
-                        val stored by remember { sharedViewModel.getGlassStrength() }.collectAsStateWithLifecycle(0.5f)
-                        var strength by remember(stored) { androidx.compose.runtime.mutableFloatStateOf(stored) }
-                        SettingItem(
-                            title = "Glass strength",
-                            subtitle = "${(strength * 100).toInt()}% · from clear to frosted",
-                            smallSubtitle = true,
-                        )
-                        androidx.compose.material3.Slider(
-                            value = strength,
-                            onValueChange = {
-                                strength = it
-                                io.github.anshuly315.gunjan.ui.component.GlassTuning.strength = it
-                            },
-                            onValueChangeFinished = { sharedViewModel.setGlassStrength(strength) },
-                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                        )
-                    }
+                if (settingsPage == null) {
+                    SettingsSearchBar(Modifier.onSizeChanged { devicesGroupHeightPx = it.height })
+                    io.github.anshuly315.gunjan.ui.component.SettingsSheetShortcuts()
                 }
-                SettingGroup(title = "Now Playing") {
-                    // The Apple Music treatments ARE the blur — the frosted page behind the player, and
-                    // the depth of field on the lyrics — and Modifier.blur is a documented no-op below
-                    // Android 12, so on an older device they render as a flat, wrong-looking version of
-                    // themselves. The requirement is spelled out on the option itself rather than left
-                    // for the user to discover after switching.
-                    val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
-                    val nowPlayingStyleLabels =
-                        listOf(
-                            DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
-                            DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
-                            DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to
-                                stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
-                            DataStoreManager.NOW_PLAYING_STYLE_ERHU_CARDS to stringResource(Res.string.now_playing_style_erhu_cards),
-                        )
-                    // The old separate erhu Glass style is now the Cards style's blurred background,
-                    // chosen on the player itself, so it reads as Cards here.
-                    val shownNowPlayingStyle =
-                        if (nowPlayingStyle == DataStoreManager.NOW_PLAYING_STYLE_ERHU_GLASS) DataStoreManager.NOW_PLAYING_STYLE_ERHU_CARDS else nowPlayingStyle
-                    SettingItem(
-                        title = stringResource(Res.string.now_playing_style),
-                        subtitle = (nowPlayingStyleLabels.firstOrNull { it.first == shownNowPlayingStyle } ?: nowPlayingStyleLabels.first()).second,
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.now_playing_style) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = nowPlayingStyleLabels.map { (it.first == shownNowPlayingStyle) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            nowPlayingStyleLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                sharedViewModel.setNowPlayingStyle(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    // Hidden outright below Android 12 rather than offered with one option: the Apple
-                    // Music treatment IS the blur, and Modifier.blur is a documented no-op there, so
-                    // the choice would be between Classic and a broken-looking Classic.
-                    if (isLyricsBlurSupported()) {
-                        val lyricsStyleLabels =
-                            listOf(
-                                DataStoreManager.LYRICS_STYLE_CLASSIC to stringResource(Res.string.lyrics_style_classic),
-                                DataStoreManager.LYRICS_STYLE_APPLE_MUSIC to
-                                    stringResource(Res.string.lyrics_style_apple_music) + requiresAndroid12,
-                            )
-                        SettingItem(
-                            title = stringResource(Res.string.lyrics_style),
-                            subtitle = lyricsStyleLabels.firstOrNull { it.first == lyricsStyle }?.second ?: "",
-                            onClick = {
-                                viewModel.setAlertData(
-                                    SettingAlertState(
-                                        title = runBlocking { getString(Res.string.lyrics_style) },
-                                        selectOne =
-                                            SettingAlertState.SelectData(
-                                                listSelect = lyricsStyleLabels.map { (it.first == lyricsStyle) to it.second },
-                                            ),
-                                        confirm =
-                                            runBlocking { getString(Res.string.change) } to { state ->
-                                                val selected = state.selectOne?.getSelected()
-                                                lyricsStyleLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                    sharedViewModel.setLyricsStyle(it)
-                                                }
-                                            },
-                                        dismiss = runBlocking { getString(Res.string.cancel) },
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    // The album's moving cover behind the player, from Apple Music (no account needed).
-                    SettingItem(
-                        title = stringResource(Res.string.enable_animated_artwork),
-                        subtitle = stringResource(Res.string.animated_artwork_info),
-                        smallSubtitle = true,
-                        switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
-                    )
-                    // A song title too long for the player scrolls slowly while it plays: once as the song
-                    // starts, then once every 30 s. Off, it ends in "…".
-                    run {
-                        val titleStore = org.koin.compose.koinInject<DataStoreManager>()
-                        val titleScope = rememberCoroutineScope()
-                        val titleScroll by remember(titleStore) { titleStore.getString(io.github.anshuly315.gunjan.ui.theme.PLAYER_TITLE_SCROLL_KEY) }
-                            .collectAsStateWithLifecycle(initialValue = null)
-                        SettingItem(
-                            title = "Scroll long titles",
-                            subtitle = "A song title too long for the player scrolls slowly while the song plays, then rests for 30 seconds",
-                            smallSubtitle = true,
-                            switch = (
-                                (titleScroll != "false") to { on: Boolean ->
-                                    titleScope.launch { titleStore.putString(io.github.anshuly315.gunjan.ui.theme.PLAYER_TITLE_SCROLL_KEY, on.toString()) }
-                                }
-                            ),
-                        )
-                    }
-                    // The cover grows as a song plays and settles back as it stops, in every player layout.
-                    run {
-                        val zoomStore = org.koin.compose.koinInject<DataStoreManager>()
-                        val zoomScope = rememberCoroutineScope()
-                        val coverZoom by remember(zoomStore) { zoomStore.getString(io.github.anshuly315.gunjan.ui.screen.player.PLAYER_COVER_ZOOM_KEY) }
-                            .collectAsStateWithLifecycle(initialValue = null)
-                        SettingItem(
-                            title = "Cover zooms with play",
-                            subtitle = "The cover grows a little when the song plays and shrinks back when it stops",
-                            smallSubtitle = true,
-                            switch = (
-                                (coverZoom != "false") to { on: Boolean ->
-                                    zoomScope.launch { zoomStore.putString(io.github.anshuly315.gunjan.ui.screen.player.PLAYER_COVER_ZOOM_KEY, on.toString()) }
-                                }
-                            ),
-                        )
-                    }
-                    // Poweramp-style player gestures: what a double tap and a long press on the open player do.
-                    io.github.anshuly315.gunjan.ui.screen.player.PlayerGestureSettings()
-                }
+                // In item 0 so that item stays taller than the glow (see above).
+                io.github.anshuly315.gunjan.ui.screen.radio.RadioLocalSettingsGroup()
             }
-        }
-        item(key = "radio_local") {
-            io.github.anshuly315.gunjan.ui.screen.radio.RadioLocalSettingsGroup()
         }
         item(key = "playback") {
             SettingGroup(title = stringResource(Res.string.playback)) {
@@ -1282,6 +739,16 @@ fun SettingScreen(
                         title = stringResource(Res.string.kill_service_on_exit),
                         subtitle = stringResource(Res.string.kill_service_on_exit_description),
                         switch = (killServiceOnExit to { viewModel.setKillServiceOnExit(it) }),
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.normalize_volume),
+                        subtitle = stringResource(Res.string.balance_media_loudness),
+                        switch = (normalizeVolume to { viewModel.setNormalizeVolume(it) }),
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.skip_silent),
+                        subtitle = stringResource(Res.string.skip_no_music_part),
+                        switch = (skipSilent to { viewModel.setSkipSilent(it) }),
                     )
                 }
                 // Crossfade (all platforms)
@@ -1388,153 +855,6 @@ fun SettingScreen(
                         )
 //                        }
                     }
-                }
-            }
-        }
-        if (getPlatform() == Platform.Android) {
-            item(key = "audio") {
-                SettingGroup(title = "Sound") {
-                    SettingItem(
-                        title = stringResource(Res.string.normalize_volume),
-                        subtitle = stringResource(Res.string.balance_media_loudness),
-                        switch = (normalizeVolume to { viewModel.setNormalizeVolume(it) }),
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.skip_silent),
-                        subtitle = stringResource(Res.string.skip_no_music_part),
-                        switch = (skipSilent to { viewModel.setSkipSilent(it) }),
-                    )
-                    val equalizerTypeLabels =
-                        listOf(
-                            DataStoreManager.EQUALIZER_TYPE_BUILT_IN to stringResource(Res.string.equalizer_type_built_in),
-                            DataStoreManager.EQUALIZER_TYPE_SYSTEM to stringResource(Res.string.equalizer_type_system),
-                        )
-                    SettingItem(
-                        title = stringResource(Res.string.equalizer_type),
-                        subtitle = equalizerTypeLabels.firstOrNull { it.first == equalizerType }?.second ?: "",
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.equalizer_type) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect = equalizerTypeLabels.map { (it.first == equalizerType) to it.second },
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            val selected = state.selectOne?.getSelected()
-                                            equalizerTypeLabels.firstOrNull { it.second == selected }?.first?.let {
-                                                viewModel.setEqualizerType(it)
-                                            }
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    AnimatedVisibility(visible = equalizerType == DataStoreManager.EQUALIZER_TYPE_SYSTEM) {
-                        SettingItem(
-                            title = stringResource(Res.string.open_system_equalizer),
-                            subtitle =
-                                if (castState.isRemote) {
-                                    stringResource(Res.string.not_available_while_casting)
-                                } else {
-                                    stringResource(Res.string.use_your_system_equalizer)
-                                },
-                            isEnable = !castState.isRemote,
-                            onClick = {
-                                coroutineScope.launch {
-                                    resultLauncher.launch()
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        item(key = "sound_effects") {
-            // Every sound-shaping effect in one place, for YouTube, radio and phone files alike.
-            SettingGroup(title = "Equalizer & effects") {
-                // Under Playback rather than Audio because that whole group sits inside an
-                // Android-only branch — "Open system equalizer" is an Android feature — and this
-                // one is on both platforms: mpv's `af` chain on Desktop, an AudioProcessor in the
-                // Media3 sink on Android, driven from the same stored curve.
-                AnimatedVisibility(visible = getPlatform() != Platform.Android || equalizerType != DataStoreManager.EQUALIZER_TYPE_SYSTEM) {
-                    Column {
-                        SettingItem(
-                            title = stringResource(Res.string.equalizer),
-                            subtitle = stringResource(Res.string.equalizer_description),
-                            smallSubtitle = true,
-                            switch = (equalizerEnabled to { viewModel.setEqualizerEnabled(it) }),
-                        )
-                        // Only while on. A curve that visibly does nothing is worse than no curve —
-                        // and the stored bands survive the switch, so turning it back on returns to
-                        // the shape the user built rather than to flat.
-                        AnimatedVisibility(visible = equalizerEnabled) {
-                            EqualizerSection()
-                        }
-                        Box(Modifier.padding(horizontal = 24.dp)) {
-                            io.github.anshuly315.gunjan.ui.component.PerOutputRow(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                // Poweramp's Tone / Balance / Stereo panel. Android only for now: the desktop
-                // player ignores it, so showing it there would be a switch that does nothing.
-                if (getPlatform() == Platform.Android) {
-                    var toneOpen by remember { mutableStateOf(false) }
-                    SettingItem(
-                        title = "Tone & stereo",
-                        subtitle = "Bass, treble, balance, stereo width or mono, limiter",
-                        smallSubtitle = true,
-                        onClick = { toneOpen = !toneOpen },
-                    )
-                    AnimatedVisibility(visible = toneOpen) {
-                        SoundTuningSection()
-                    }
-                }
-                // Beside the equalizer rather than in its own group: all three are the same kind of
-                // thing — one stored setting reshaping the audio on both backends — and a user
-                // hunting for "reverb" looks wherever the sound settings are, not under a heading
-                // they have to guess.
-                SettingItem(
-                    title = stringResource(Res.string.audio_delay),
-                    subtitle = stringResource(Res.string.audio_delay_description),
-                    smallSubtitle = true,
-                    switch = (delayEnabled to { viewModel.setDelayEnabled(it) }),
-                )
-                // Only while on, like the curve — and the three values survive the switch, so
-                // turning it back on returns to the echo the user dialled in.
-                AnimatedVisibility(visible = delayEnabled) {
-                    DelaySection()
-                }
-                SettingItem(
-                    title = stringResource(Res.string.audio_reverb),
-                    subtitle = stringResource(Res.string.audio_reverb_description),
-                    smallSubtitle = true,
-                    switch = (reverbEnabled to { viewModel.setReverbEnabled(it) }),
-                )
-                // Same again: the room and the wet level outlive the switch.
-                AnimatedVisibility(visible = reverbEnabled) {
-                    ReverbSection()
-                }
-                SettingItem(
-                    title = stringResource(Res.string.audio_eight_d),
-                    subtitle =
-                        when {
-                            castState.isRemote -> stringResource(Res.string.not_available_while_casting)
-                            !eightDAvailable -> stringResource(Res.string.eight_d_unavailable)
-                            else -> stringResource(Res.string.audio_eight_d_description)
-                        },
-                    smallSubtitle = true,
-                    switch = (eightDEnabled to viewModel::setEightDEnabled),
-                    // A saved on-state may still be switched off when the native filter is absent.
-                    isEnable = !castState.isRemote && (eightDAvailable || eightDEnabled),
-                )
-                AnimatedVisibility(visible = eightDEnabled && eightDAvailable && !castState.isRemote) {
-                    EightDSection()
                 }
             }
         }
@@ -2976,6 +2296,46 @@ fun SettingScreen(
                 )
             }
         }
+        item(key = "language") {
+            SettingGroup(title = "Language") {
+                SettingItem(
+                    title = stringResource(Res.string.language),
+                    subtitle = SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US"),
+                    onClick = {
+                        viewModel.setAlertData(
+                            SettingAlertState(
+                                title = runBlocking { getString(Res.string.language) },
+                                selectOne =
+                                    SettingAlertState.SelectData(
+                                        listSelect =
+                                            SUPPORTED_LANGUAGE.items.map {
+                                                (it.toString() == SUPPORTED_LANGUAGE.getLanguageFromCode(language ?: "en-US")) to it.toString()
+                                            },
+                                    ),
+                                confirm =
+                                    runBlocking { getString(Res.string.change) } to { state ->
+                                        val code = SUPPORTED_LANGUAGE.getCodeFromLanguage(state.selectOne?.getSelected() ?: "English")
+                                        viewModel.setBasicAlertData(
+                                            SettingBasicAlertState(
+                                                title = runBlocking { getString(Res.string.warning) },
+                                                message = runBlocking { getString(Res.string.change_language_warning) },
+                                                confirm =
+                                                    runBlocking { getString(Res.string.change) } to {
+                                                        sharedViewModel.activityRecreate()
+                                                        viewModel.setBasicAlertData(null)
+                                                        viewModel.changeLanguage(code)
+                                                    },
+                                                dismiss = runBlocking { getString(Res.string.cancel) },
+                                            ),
+                                        )
+                                    },
+                                dismiss = runBlocking { getString(Res.string.cancel) },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
         item(key = "about_us") {
             SettingGroup(title = "About") {
                 SettingItem(
@@ -3076,102 +2436,6 @@ fun SettingScreen(
                     },
                 ) {
                     Text(text = alertBasicState.dismiss)
-                }
-            },
-        )
-    }
-    if (showColorPickerDialog) {
-        // A few ready-made accent colours, named plainly.
-        val presetColors =
-            listOf(
-                "FF1ED760" to "Green",
-                "FFFF5500" to "Orange",
-                "FFFA243C" to "Rose",
-                "FFFF0000" to "Red",
-                "FFA238FF" to "Violet",
-                "FF3668FF" to "Blue",
-                "FFFFA200" to "Amber",
-                "FF1DA0C3" to "Teal",
-            )
-        var pendingHex by rememberSaveable { mutableStateOf(customThemeColorHex.takeLast(6)) }
-        val parsedColor = parseThemeColorHex(pendingHex)
-        AlertDialog(
-            onDismissRequest = { showColorPickerDialog = false },
-            title = { Text(text = stringResource(Res.string.custom_color), style = typo().titleSmall) },
-            text = {
-                Column {
-                    // Four across: at five, a cell is too narrow for "SoundCloud" under its swatch.
-                    presetColors.chunked(4).forEach { rowColors ->
-                        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                            rowColors.forEach { (hex, name) ->
-                                val color = parseThemeColorHex(hex) ?: Color.Gray
-                                val isSelected = pendingHex.equals(hex.takeLast(6), ignoreCase = true)
-                                Column(
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .clip(io.github.anshuly315.gunjan.ui.theme.appRounded(12.dp))
-                                            .clickable { pendingHex = hex.takeLast(6) }
-                                            .padding(vertical = 4.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .size(40.dp)
-                                                .clip(CircleShape)
-                                                .background(color)
-                                                .border(
-                                                    width = if (isSelected) 3.dp else 0.dp,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                                    shape = CircleShape,
-                                                ),
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = name,
-                                        style = typo().bodySmall,
-                                        color =
-                                            if (isSelected) {
-                                                MaterialTheme.colorScheme.onSurface
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    TextField(
-                        value = pendingHex,
-                        onValueChange = { pendingHex = it.removePrefix("#").take(8).uppercase() },
-                        label = { Text("HEX") },
-                        prefix = { Text("#") },
-                        singleLine = true,
-                        isError = parsedColor == null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = parsedColor != null,
-                    onClick = {
-                        parsedColor?.let {
-                            val argb = "FF${pendingHex.takeLast(6).uppercase()}"
-                            sharedViewModel.setCustomThemeColor(argb)
-                            sharedViewModel.setThemeColorSource(DataStoreManager.THEME_COLOR_CUSTOM)
-                        }
-                        showColorPickerDialog = false
-                    },
-                ) { Text(text = stringResource(Res.string.change)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showColorPickerDialog = false }) {
-                    Text(text = stringResource(Res.string.cancel))
                 }
             },
         )

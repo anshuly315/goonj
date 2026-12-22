@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,94 +32,167 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.domain.manager.DataStoreManager
-import io.github.anshuly315.gunjan.ui.icon.ArrowForwardIos
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.icon.Tune
 import io.github.anshuly315.gunjan.ui.screen.home.EqualizerSection
 import io.github.anshuly315.gunjan.ui.screen.player.content.applemusic.displayName
 import io.github.anshuly315.gunjan.viewModel.SettingsViewModel
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import gunjan.composeapp.generated.resources.Res
+import gunjan.composeapp.generated.resources.audio_delay
+import gunjan.composeapp.generated.resources.audio_delay_description
+import gunjan.composeapp.generated.resources.audio_eight_d
+import gunjan.composeapp.generated.resources.audio_eight_d_description
+import gunjan.composeapp.generated.resources.audio_reverb
+import gunjan.composeapp.generated.resources.audio_reverb_description
+import gunjan.composeapp.generated.resources.eight_d_unavailable
+import gunjan.composeapp.generated.resources.equalizer
+import gunjan.composeapp.generated.resources.equalizer_description
+import gunjan.composeapp.generated.resources.equalizer_type
+import gunjan.composeapp.generated.resources.equalizer_type_built_in
+import gunjan.composeapp.generated.resources.equalizer_type_system
+import gunjan.composeapp.generated.resources.not_available_while_casting
+import gunjan.composeapp.generated.resources.open_system_equalizer
+import gunjan.composeapp.generated.resources.use_your_system_equalizer
+import io.github.anshuly315.gunjan.Platform
+import io.github.anshuly315.gunjan.getPlatform
+import io.github.anshuly315.gunjan.expect.ui.openEqResult
+import io.github.anshuly315.gunjan.ui.screen.home.DelaySection
+import io.github.anshuly315.gunjan.ui.screen.home.EightDSection
+import io.github.anshuly315.gunjan.ui.screen.home.ReverbSection
+import io.github.anshuly315.gunjan.ui.screen.home.SoundTuningSection
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * Equalizer & effects, over the player (brief Part 4: "audio effects access" from Now Playing).
- *
- * The same switch and curve Settings shows, so there is one equalizer, not two. People adjust it
- * while listening, so it opens over the music instead of sending them away from it. Delay, reverb
- * and tone stay in Settings, one tap away under [onMoreEffects].
+ * Equalizer & effects: every setting that shapes the sound, for YouTube, radio and phone files
+ * alike. Opened over the player, from Quick settings and from search ([SettingsSheets]); it is the
+ * only place these live, so there is one equalizer and no second page to keep in step.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerEffectsSheet(
     onDismiss: () -> Unit,
-    onMoreEffects: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
-    // Loads the switch and type from storage; the curve block below does the same, but only while shown.
-    LaunchedEffect(Unit) { viewModel.getEqualizer() }
+    LaunchedEffect(Unit) {
+        viewModel.getEqualizer()
+        viewModel.getAudioEffects()
+    }
     val enabled by viewModel.equalizerEnabled.collectAsStateWithLifecycle()
     val type by viewModel.equalizerType.collectAsStateWithLifecycle()
-    val systemEq = type == DataStoreManager.EQUALIZER_TYPE_SYSTEM
-    val colors = rememberSurfaceDarkColors()
+    val delayOn by viewModel.delayEnabled.collectAsStateWithLifecycle()
+    val reverbOn by viewModel.reverbEnabled.collectAsStateWithLifecycle()
+    val eightDOn by viewModel.eightDEnabled.collectAsStateWithLifecycle()
+    val eightDAvailable by viewModel.eightDAvailable.collectAsStateWithLifecycle()
+    val castState by viewModel.castState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val android = getPlatform() == Platform.Android
+    val systemEq = android && type == DataStoreManager.EQUALIZER_TYPE_SYSTEM
+    val systemEqLauncher = openEqResult(viewModel.getAudioSessionId())
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.container,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(SimpIcons.Tune, null, tint = colors.content, modifier = Modifier.size(22.dp))
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(SimpIcons.Tune, null, tint = onSurface, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Equalizer & effects", color = colors.content, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Equalizer & effects", color = onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(16.dp))
-            if (systemEq) {
-                // The phone's own equalizer is in charge; this one would stack on top of it.
-                Text(
-                    "Goonj is set to use your phone's equalizer. Switch to the built-in one in Settings to shape the sound here.",
-                    color = colors.subtitle,
-                    fontSize = 15.sp,
+            ThemeCard {
+                if (!systemEq) {
+                    SettingItem(
+                        title = stringResource(Res.string.equalizer),
+                        subtitle = stringResource(Res.string.equalizer_description),
+                        smallSubtitle = true,
+                        switch = (enabled to { viewModel.setEqualizerEnabled(it) }),
+                    )
+                    // The bands outlive the switch, so turning it back on returns to the same curve.
+                    AnimatedVisibility(visible = enabled) { EqualizerSection(viewModel = viewModel) }
+                    Column(Modifier.padding(horizontal = 16.dp)) { PerOutputRow(contentColor = onSurface, subtitleColor = muted) }
+                }
+                if (android) {
+                    // Two equalizers on one song would stack, so only one is ever in charge.
+                    ThemeChoice(
+                        title = stringResource(Res.string.equalizer_type),
+                        options =
+                            listOf(
+                                DataStoreManager.EQUALIZER_TYPE_BUILT_IN to stringResource(Res.string.equalizer_type_built_in),
+                                DataStoreManager.EQUALIZER_TYPE_SYSTEM to stringResource(Res.string.equalizer_type_system),
+                            ),
+                        current = type,
+                        onPick = viewModel::setEqualizerType,
+                    )
+                }
+                if (systemEq) {
+                    SettingItem(
+                        title = stringResource(Res.string.open_system_equalizer),
+                        subtitle =
+                            stringResource(
+                                if (castState.isRemote) Res.string.not_available_while_casting else Res.string.use_your_system_equalizer,
+                            ),
+                        smallSubtitle = true,
+                        isEnable = !castState.isRemote,
+                        onClick = { scope.launch { systemEqLauncher.launch() } },
+                    )
+                }
+            }
+            // Android only: the desktop player ignores these, so a switch there would do nothing.
+            if (android) {
+                ThemeCard {
+                    var toneOpen by rememberSaveable { mutableStateOf(false) }
+                    SettingItem(
+                        title = "Tone & stereo",
+                        subtitle = "Bass, treble, balance, stereo width or mono, limiter",
+                        smallSubtitle = true,
+                        onClick = { toneOpen = !toneOpen },
+                    )
+                    AnimatedVisibility(visible = toneOpen) { SoundTuningSection() }
+                }
+            }
+            ThemeCard {
+                SettingItem(
+                    title = stringResource(Res.string.audio_delay),
+                    subtitle = stringResource(Res.string.audio_delay_description),
+                    smallSubtitle = true,
+                    switch = (delayOn to { viewModel.setDelayEnabled(it) }),
                 )
-            } else {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Switch) { viewModel.setEqualizerEnabled(!enabled) }
-                        .semantics { contentDescription = "Equalizer" }
-                        .padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Equalizer", color = colors.content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        Text(if (enabled) "On" else "Off", color = colors.subtitle, fontSize = 14.sp)
-                    }
-                    Switch(checked = enabled, onCheckedChange = { viewModel.setEqualizerEnabled(it) })
-                }
-                AnimatedVisibility(visible = enabled) {
-                    Column {
-                        Spacer(Modifier.height(8.dp))
-                        EqualizerSection(viewModel = viewModel)
-                    }
-                }
-                PerOutputRow(contentColor = colors.content, subtitleColor = colors.subtitle)
-            }
-            Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onMoreEffects() }
-                    .padding(vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("More effects", color = colors.content, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Delay, reverb, tone and balance in Settings", color = colors.subtitle, fontSize = 14.sp)
-                }
-                Icon(SimpIcons.ArrowForwardIos, null, tint = colors.subtitle, modifier = Modifier.size(16.dp))
+                AnimatedVisibility(visible = delayOn) { DelaySection(viewModel) }
+                SettingItem(
+                    title = stringResource(Res.string.audio_reverb),
+                    subtitle = stringResource(Res.string.audio_reverb_description),
+                    smallSubtitle = true,
+                    switch = (reverbOn to { viewModel.setReverbEnabled(it) }),
+                )
+                AnimatedVisibility(visible = reverbOn) { ReverbSection(viewModel) }
+                SettingItem(
+                    title = stringResource(Res.string.audio_eight_d),
+                    subtitle =
+                        when {
+                            castState.isRemote -> stringResource(Res.string.not_available_while_casting)
+                            !eightDAvailable -> stringResource(Res.string.eight_d_unavailable)
+                            else -> stringResource(Res.string.audio_eight_d_description)
+                        },
+                    smallSubtitle = true,
+                    switch = (eightDOn to viewModel::setEightDEnabled),
+                    // A saved on-state may still be switched off when the native filter is absent.
+                    isEnable = !castState.isRemote && (eightDAvailable || eightDOn),
+                )
+                AnimatedVisibility(visible = eightDOn && eightDAvailable && !castState.isRemote) { EightDSection(viewModel) }
             }
         }
     }

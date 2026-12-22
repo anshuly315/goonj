@@ -95,6 +95,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -562,8 +563,8 @@ fun NowPlayingContentSpotify(
                                         .fillMaxSize()
                                         .classicTopColor(
                                             colors = topColors,
-                                            solid = coverTop + coverHeight * CLASSIC_TOP_FADE,
-                                            end = coverTop + coverHeight * 0.5f,
+                                            solid = coverTop + coverHeight * (CLASSIC_TOP_FADE + CLASSIC_TOP_CURVE),
+                                            end = coverTop + coverHeight * 0.6f,
                                         ),
                                 )
                             }
@@ -683,7 +684,7 @@ fun NowPlayingContentSpotify(
                                                         .aspectRatio(if (!state.screenData.isVideo) coverRatio else 16f / 9),
                                                 enabled = !state.screenData.isVideo || !state.shouldShowVideo,
                                                 // The same top fade as the cover (classicTopFade).
-                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(topFade = CLASSIC_TOP_FADE, smooth = true),
+                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(topFade = CLASSIC_TOP_FADE, topCurve = CLASSIC_TOP_CURVE, smooth = true),
                                             )
                                         }
 
@@ -2301,27 +2302,41 @@ private const val CLASSIC_TIGHT_TOP_GAP = 4
  */
 private const val CLASSIC_TOP_FADE = 0.16f
 
+/** The top fade is an arch: this much of the height lower at the sides than in the middle. */
+private const val CLASSIC_TOP_CURVE = 0.10f
+
 /**
- * Fades the top to nothing: drawn into its own layer, then masked (DstIn), so the page behind
- * shows through rather than a colour painted over.
+ * Fades the top to nothing along a shallow arch: drawn into its own layer, then masked (DstIn), so
+ * the page behind shows through rather than a colour painted over.
+ *
+ * The arch is the top of a circle that passes through the middle of the top edge and
+ * [CLASSIC_TOP_CURVE] down each side; the ramp runs inwards from its rim. Only the part above the
+ * circle's centre is masked: below it the cover is whole.
  */
 private fun Modifier.classicTopFade(): Modifier =
     this
         .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            drawRect(
-                brush =
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        // Smoothstep, sampled: a straight ramp still shows where it starts.
-                        0f to Color.Transparent,
-                        CLASSIC_TOP_FADE * 0.2f to Color.Black.copy(alpha = 0.104f),
-                        CLASSIC_TOP_FADE * 0.4f to Color.Black.copy(alpha = 0.352f),
-                        CLASSIC_TOP_FADE * 0.6f to Color.Black.copy(alpha = 0.648f),
-                        CLASSIC_TOP_FADE * 0.8f to Color.Black.copy(alpha = 0.896f),
-                        CLASSIC_TOP_FADE to Color.Black,
-                        1f to Color.Black,
-                    ),
-                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-            )
+        .drawWithCache {
+            val half = size.width / 2f
+            val drop = (size.height * CLASSIC_TOP_CURVE).coerceAtLeast(1f)
+            val radius = ((half * half + drop * drop) / (2f * drop)).coerceAtLeast(1f)
+            val band = (size.height * CLASSIC_TOP_FADE / radius).coerceIn(0f, 1f)
+            val mask =
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    // Smoothstep, sampled: a straight ramp still shows where it starts.
+                    0f to Color.Black,
+                    (1f - band) to Color.Black,
+                    (1f - band * 0.8f) to Color.Black.copy(alpha = 0.896f),
+                    (1f - band * 0.6f) to Color.Black.copy(alpha = 0.648f),
+                    (1f - band * 0.4f) to Color.Black.copy(alpha = 0.352f),
+                    (1f - band * 0.2f) to Color.Black.copy(alpha = 0.104f),
+                    1f to Color.Transparent,
+                    center = androidx.compose.ui.geometry.Offset(half, radius),
+                    radius = radius,
+                )
+            val area = Size(size.width, minOf(size.height, radius))
+            onDrawWithContent {
+                drawContent()
+                drawRect(brush = mask, size = area, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            }
         }

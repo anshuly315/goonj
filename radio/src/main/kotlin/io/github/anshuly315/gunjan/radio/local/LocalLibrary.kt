@@ -98,7 +98,7 @@ class LocalLibrary private constructor(context: Context) {
 
 /** Songs grouped as an album. */
 data class LocalAlbum(val albumId: Long, val title: String, val artist: String, val songs: List<LocalSong>) {
-    val art: String get() = "content://media/external/audio/albumart/$albumId"
+    val art: String get() = LocalArtwork.phoneArt(albumId)
 }
 
 data class LocalArtist(val name: String, val songs: List<LocalSong>, val albums: Int)

@@ -105,7 +105,7 @@ fun LocalNowPlayingSheet(
     ProvideLocalDeleter(library, { ids -> player.removeFromQueue(ids) }) {
         CompositionLocalProvider(LocalActionsLocal provides actions) {
             if (adding) AddToPlaylistDialog(listOf(song.id), library, playlists) { adding = false }
-            if (tags) LocalTagEditorDialog(song.trackId) { tags = false }
+            if (tags) LocalTagEditorDialog(song.trackId, onSaved = { player.refresh(song.trackId, it) }) { tags = false }
             if (sheetOpen) {
                 val queue = remember(songs, song) { songs.filter { it.albumId == song.albumId }.albumOrder() }
                 SongSheet(
