@@ -550,6 +550,24 @@ fun NowPlayingContentSpotify(
                                 }
                             }
 
+                            // The cover's own top colours behind the header, so its top fades into
+                            // them and not into the page colour, which can be a different hue.
+                            var topColors by remember(pageTrack?.videoId) { mutableStateOf<List<Color>?>(null) }
+                            val topColorScope = rememberCoroutineScope()
+                            if (!pageHasCanvas && !(isCurrentArtworkPage && state.screenData.isVideo)) {
+                                val coverTop = (topAppBarHeightDp + coverTopGapDp).dp
+                                val coverHeight = (screenInfo.wDP / coverRatio).dp
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .classicTopColor(
+                                            colors = topColors,
+                                            solid = coverTop + coverHeight * CLASSIC_TOP_FADE,
+                                            end = coverTop + coverHeight * 0.5f,
+                                        ),
+                                )
+                            }
+
                             // ── Layer 2: centered square thumbnail ──
                             // Positioned at the same Y as the original middle layout
                             // (TopAppBar height + middleLayoutPaddingDp from the top of the page).
@@ -620,6 +638,8 @@ fun NowPlayingContentSpotify(
                                                     actions.onArtworkBitmap(
                                                         it.result.image.toImageBitmap(),
                                                     )
+                                                    val cover = it.result.image.toImageBitmap()
+                                                    topColorScope.launch { topColors = coverTopColors(cover, coverRatio) }
                                                 },
                                                 onError = {
                                                     val fallback = artworkUrl?.replace("maxresdefault", "hqdefault")
@@ -855,6 +875,8 @@ fun NowPlayingContentSpotify(
                                                 // we just rendered so the Layer 0 gradient backdrop
                                                 // matches what the user sees on screen.
                                                 onSuccess = { state ->
+                                                    val cover = state.result.image.toImageBitmap()
+                                                    topColorScope.launch { topColors = coverTopColors(cover, coverRatio) }
                                                     palettePageScope.launch {
                                                         pagePaletteState.generate(
                                                             state.result.image.toImageBitmap(),
