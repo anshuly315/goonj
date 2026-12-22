@@ -57,7 +57,13 @@ import kotlinx.coroutines.delay
  * from one elsewhere, and in "In cover" mode the visualizer plays in that place instead of the cover.
  */
 class PlayerArtworkSlot {
-    var bounds by mutableStateOf<Rect?>(null)
+    var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
+
+    /**
+     * Measured when asked for. The player slides open on a layer, which moves the cover without
+     * reporting a new position: a rectangle kept from then stays where the cover was mid-slide.
+     */
+    val bounds: Rect? get() = coordinates?.takeIf { it.isAttached }?.boundsInRoot()
     var coverVisual by mutableStateOf(false)
 }
 
@@ -87,7 +93,7 @@ fun PlayerCoverVisual(
     Box(
         modifier =
             modifier.onGloballyPositioned { coordinates ->
-                if (enabled && coordinates.isAttached) slot.bounds = coordinates.boundsInRoot()
+                if (enabled) slot.coordinates = coordinates
             },
     ) {
         if (enabled && slot.coverVisual) VisualizerSurface(Modifier.fillMaxSize(), aboveContent = aboveContent, edges = edges)

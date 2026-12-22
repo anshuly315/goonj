@@ -169,9 +169,13 @@ class NowPlayingContentActions(
     val onSliderChangeFinished: () -> Unit,
     val onToggleControls: () -> Unit,
     val onNavigateToArtist: () -> Unit,
+    /** A tap on the title: the song's album, or the stream's info for a station. */
+    val onNavigateToAlbum: () -> Unit,
     val onOpenListenTogether: () -> Unit,
     val onAddToYouTubeLiked: () -> Unit,
     val onShowMoreSheet: () -> Unit,
+    /** Holding the cover: what can be done with the picture itself. */
+    val onShowCoverMenu: () -> Unit,
     val onShowQueue: () -> Unit,
     val onShowInfo: () -> Unit,
     val onShowAddToPlaylist: () -> Unit,

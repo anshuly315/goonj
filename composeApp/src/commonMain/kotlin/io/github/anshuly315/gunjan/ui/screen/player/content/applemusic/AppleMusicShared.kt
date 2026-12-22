@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
@@ -493,7 +494,7 @@ internal fun AppleMusicCompactHeader(
                 style = typography.compactTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().playerTitleMarquee(state.controllerState.isPlaying),
+                modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() }.playerTitleMarquee(state.controllerState.isPlaying),
             )
             Spacer(modifier = Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -569,7 +570,10 @@ internal fun AppleMusicThinSlider(
                             .fillMaxWidth()
                             .height(trackHeight)
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(AppleMusicTrackInactive),
+                            .background(
+                                // The white track is for the dark player; under a dark bar (a light sheet) it vanished.
+                                if (activeColor.luminance() < 0.5f) activeColor.copy(alpha = 0.18f) else AppleMusicTrackInactive,
+                            ),
                 ) {
                     Box(
                         modifier =

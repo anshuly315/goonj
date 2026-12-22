@@ -98,6 +98,13 @@ import io.github.anshuly315.gunjan.ui.icon.KeyboardArrowDown
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.navigation.destination.home.ListenTogetherDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.library.LocalDestination
+import io.github.anshuly315.gunjan.ui.component.PlayerMenuItem
+import io.github.anshuly315.gunjan.ui.icon.AddPhotoAlternate
+import io.github.anshuly315.gunjan.ui.icon.Edit
+import io.github.anshuly315.gunjan.ui.icon.Info
+import io.github.anshuly315.gunjan.ui.icon.Album
+import io.github.anshuly315.gunjan.ui.icon.Lyrics
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
 import io.github.anshuly315.gunjan.ui.navigation.destination.list.ArtistDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.login.LoginDestination
 import io.github.anshuly315.gunjan.ui.navigation.destination.player.FullscreenDestination
@@ -721,6 +728,20 @@ fun NowPlayingScreenContent(
                         )
                 }
             }
+    var showCoverMenu by remember { mutableStateOf(false) }
+    val goToLocalTab: () -> Unit = {
+        onDismiss()
+        navController.navigate(LocalDestination) {
+            popUpTo(navController.graph.startDestinationId) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val requestPhonePage = io.github.anshuly315.gunjan.ui.screen.radio.rememberPhonePageRequest()
+    // A phone song's album or artist page in My Music.
+    val openPhonePage: (String, Boolean) -> Unit = { trackId, artist ->
+        coroutineScope.launch { if (requestPhonePage(trackId, artist)) goToLocalTab() }
+    }
     val actions =
         NowPlayingContentActions(
             onUIEvent = { event ->
@@ -744,8 +765,27 @@ fun NowPlayingScreenContent(
                 showHideJob = true
                 showHideControlLayout = !showHideControlLayout
             },
+            onNavigateToAlbum = {
+                val song = sharedViewModel.nowPlayingState.value?.songEntity
+                val id = song?.videoId
+                when {
+                    com.maxrave.domain.data.radio.RadioStreams.isStation(id) -> showInfoBottomSheet = true
+                    com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(id) -> openPhonePage(id.orEmpty(), false)
+                    else ->
+                        song?.albumId?.takeIf { it.isNotEmpty() }?.let { albumId ->
+                            onDismiss()
+                            navController.navigate(
+                                io.github.anshuly315.gunjan.ui.navigation.destination.list
+                                    .AlbumDestination(browseId = albumId),
+                            )
+                        }
+                }
+            },
             onNavigateToArtist = {
                 val song = sharedViewModel.nowPlayingState.value?.songEntity
+                if (com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(song?.videoId)) {
+                    openPhonePage(song?.videoId.orEmpty(), true)
+                } else {
                 (
                     song?.artistId?.firstOrNull()?.takeIf { it.isNotEmpty() }
                         ?: screenDataState.songInfoData?.authorId
@@ -757,6 +797,7 @@ fun NowPlayingScreenContent(
                         ),
                     )
                 }
+                }
             },
             onOpenListenTogether = {
                 onDismiss()
@@ -764,6 +805,7 @@ fun NowPlayingScreenContent(
             },
             onAddToYouTubeLiked = { sharedViewModel.addToYouTubeLiked() },
             onShowMoreSheet = { showSheet = true },
+            onShowCoverMenu = { showCoverMenu = true },
             onShowQueue = { showQueueBottomSheet = true },
             onShowInfo = { showInfoBottomSheet = true },
             onShowAddToPlaylist = { showAddToPlaylistDirectly = true },
@@ -890,12 +932,70 @@ fun NowPlayingScreenContent(
     // lyrics page opens these same sheets (more, queue, add to playlist) on top of itself, and
     // declaring them first would bury them under the page after the device is turned.
     var tagEditTrackId by remember { mutableStateOf<String?>(null) }
+    var tagEditCover by remember { mutableStateOf(false) }
     // The player is always dark, its sheets are not: they follow the app's theme.
     io.github.anshuly315.gunjan.ui.theme.AppThemeContent {
-    tagEditTrackId?.let { io.github.anshuly315.gunjan.ui.screen.radio.LocalTagEditorHost(it) { tagEditTrackId = null } }
+    tagEditTrackId?.let { io.github.anshuly315.gunjan.ui.screen.radio.LocalTagEditorHost(it, tagEditCover) { tagEditTrackId = null } }
+    if (showCoverMenu) {
+        val id = nowPlayingState?.songEntity?.videoId
+        val streams = com.maxrave.domain.data.radio.RadioStreams
+        io.github.anshuly315.gunjan.ui.component.CoverMenu(
+            picture = screenDataState.bitmap,
+            fallback = { modifier ->
+                androidx.compose.foundation.Image(
+                    io.github.anshuly315.gunjan.ui.component.rememberHolderPainter(square = true),
+                    null,
+                    modifier,
+                )
+            },
+            title = screenDataState.nowPlayingTitle,
+            coverItems =
+                if (id != null && streams.isPhoneSong(id)) {
+                    listOf(
+                        PlayerMenuItem(SimpIcons.AddPhotoAlternate, "Change cover") {
+                            tagEditCover = true
+                            tagEditTrackId = id
+                        },
+                    )
+                } else {
+                    emptyList()
+                },
+            groups =
+                listOf(
+                    buildList {
+                        if (id != null && streams.isPhoneSong(id)) {
+                            add(
+                                PlayerMenuItem(SimpIcons.Edit, "Edit tags") {
+                                    tagEditCover = false
+                                    tagEditTrackId = id
+                                },
+                            )
+                        }
+                        if (streams.isStation(id)) {
+                            add(PlayerMenuItem(SimpIcons.Info, "Stream info") { showInfoBottomSheet = true })
+                        } else if (streams.isPhoneSong(id) || !nowPlayingState?.songEntity?.albumId.isNullOrEmpty()) {
+                            add(PlayerMenuItem(SimpIcons.Album, "Go to album") { actions.onNavigateToAlbum() })
+                        }
+                        if (streams.isSong(id)) add(PlayerMenuItem(SimpIcons.Lyrics, "Lyrics") { actions.onShowFullscreenLyrics() })
+                        if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+                            add(
+                                PlayerMenuItem(SimpIcons.GraphicEq, "Visualizer") {
+                                    io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true
+                                },
+                            )
+                        }
+                    },
+                ),
+            onDismiss = { showCoverMenu = false },
+        )
+    }
     if (showSheet) {
         NowPlayingBottomSheet(
-            onEditLocalTags = { tagEditTrackId = it },
+            asCard = true,
+            onEditLocalTags = {
+                tagEditCover = false
+                tagEditTrackId = it
+            },
             onShowInfo = { showInfoBottomSheet = true },
             onOpenEffects = {
                 io.github.anshuly315.gunjan.ui.component.SettingsSheets.open = io.github.anshuly315.gunjan.ui.component.SettingsSheet.SOUND
@@ -947,14 +1047,7 @@ fun NowPlayingScreenContent(
             // A phone file gets the Local tab's own menu (podcast episodes keep this one).
             localTrackId =
                 commentsVideoId?.takeIf { it.startsWith("radio:local-") && !it.startsWith("radio:local-pod-") },
-            onGoToLocal = {
-                onDismiss()
-                navController.navigate(LocalDestination) {
-                    popUpTo(navController.graph.startDestinationId) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            },
+            onGoToLocal = goToLocalTab,
         )
     }
 

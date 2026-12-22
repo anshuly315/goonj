@@ -196,18 +196,25 @@ internal fun ExpressiveArtworkCardPage(
                 .clipToBounds()
                 // Tap toggles controls only when the canvas is covering this page;
                 // otherwise no-op — Classic verbatim.
-                .clickable(
-                    enabled = pageHasCanvas,
-                    onClick = {
-                        if (state.mainScrollState.value == 0) {
-                            actions.onToggleControls()
-                        }
+                // Added only when needed: even a disabled clickable takes the touches, and the
+                // double tap and hold on the cover never reached their layer.
+                .then(
+                    if (pageHasCanvas) {
+                        Modifier.clickable(
+                            onClick = {
+                                if (state.mainScrollState.value == 0) {
+                                    actions.onToggleControls()
+                                }
+                            },
+                            indication = null,
+                            interactionSource =
+                                remember {
+                                    MutableInteractionSource()
+                                },
+                        )
+                    } else {
+                        Modifier
                     },
-                    indication = null,
-                    interactionSource =
-                        remember {
-                            MutableInteractionSource()
-                        },
                 ),
     ) {
         // ── Fullscreen canvas backdrop (current track + canvas data) — Classic verbatim ──

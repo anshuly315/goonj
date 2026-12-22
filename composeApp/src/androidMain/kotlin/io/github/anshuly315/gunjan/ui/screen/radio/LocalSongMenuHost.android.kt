@@ -25,6 +25,8 @@ actual fun LocalSongMenuHost(
             onGoToLocal = onGoToLocal,
             onMissing = onMissing,
             playerRows = rows,
-        )
+        ) { menu, close ->
+            PlayerSourceMenu(menu, close)
+        }
     }
 }

@@ -87,6 +87,7 @@ enum class PlayerGestureAction(
     SHUFFLE("shuffle", "Shuffle on / off"),
     REPEAT("repeat", "Change repeat"),
     MORE("more", "Song menu"),
+    COVER("cover", "Cover menu"),
     NEXT_ALBUM("next_album", "Next album in the queue"),
     PREVIOUS_ALBUM("previous_album", "Previous album in the queue"),
     VISUALIZER("visualizer", "Visualizer on / off"),
@@ -103,13 +104,13 @@ enum class PlayerGesture(
     val default: PlayerGestureAction,
 ) {
     DOUBLE_TAP("gesture_double_tap", "Double tap", PlayerGestureAction.PLAY_PAUSE),
-    LONG_PRESS("gesture_long_press", "Long press", PlayerGestureAction.MORE),
+    LONG_PRESS("gesture_long_press", "Long press", PlayerGestureAction.COVER),
     SWIPE_UP("gesture_swipe_up_cover", "Swipe up on the cover", PlayerGestureAction.QUEUE),
 }
 
 private fun PlayerGestureAction.icon(): ImageVector? =
     when (this) {
-        PlayerGestureAction.NONE -> null
+        PlayerGestureAction.NONE, PlayerGestureAction.COVER -> null
         PlayerGestureAction.PLAY_PAUSE -> SimpIcons.PlayArrow
         PlayerGestureAction.NEXT -> SimpIcons.SkipNext
         PlayerGestureAction.PREVIOUS -> SimpIcons.SkipPrevious
@@ -171,6 +172,7 @@ fun PlayerGestureLayer(
             PlayerGestureAction.SHUFFLE -> a.onUIEvent(UIEvent.Shuffle)
             PlayerGestureAction.REPEAT -> a.onUIEvent(UIEvent.Repeat)
             PlayerGestureAction.MORE -> a.onShowMoreSheet()
+            PlayerGestureAction.COVER -> a.onShowCoverMenu()
             PlayerGestureAction.NEXT_ALBUM -> albumStep(true)
             PlayerGestureAction.PREVIOUS_ALBUM -> albumStep(false)
             PlayerGestureAction.VISUALIZER -> cycleVisualizerMode()
@@ -183,6 +185,13 @@ fun PlayerGestureLayer(
         }
     }
 
+    // The cover menu belongs to the cover: holding the empty page around it opens nothing.
+    fun onCover(at: androidx.compose.ui.geometry.Offset): Boolean {
+        val cover = slot?.bounds ?: return true
+        val point = layerCoordinates?.takeIf { it.isAttached }?.localToRoot(at) ?: return true
+        return cover.contains(point)
+    }
+
     val gestureModifier =
         if (doubleTap == PlayerGestureAction.NONE && longPress == PlayerGestureAction.NONE) {
             Modifier
@@ -190,7 +199,7 @@ fun PlayerGestureLayer(
             Modifier.pointerInput(doubleTap, longPress) {
                 detectTapGestures(
                     onDoubleTap = if (doubleTap != PlayerGestureAction.NONE) ({ run(doubleTap) }) else null,
-                    onLongPress = if (longPress != PlayerGestureAction.NONE) ({ run(longPress) }) else null,
+                    onLongPress = if (longPress != PlayerGestureAction.NONE) ({ at -> if (longPress != PlayerGestureAction.COVER || onCover(at)) run(longPress) }) else null,
                 )
             }
         }

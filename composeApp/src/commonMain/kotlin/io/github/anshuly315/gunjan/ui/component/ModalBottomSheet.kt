@@ -1436,6 +1436,8 @@ fun NowPlayingBottomSheet(
     localTrackId: String? = null,
     /** Opens the Local tab (the sheet has already asked it to open the album, artist or folder). */
     onGoToLocal: () -> Unit = {},
+    /** The player's own ⋮: a floating card tinted by the cover instead of this sheet. */
+    asCard: Boolean = false,
     dataStoreManager: DataStoreManager = koinInject<DataStoreManager>(),
 ) {
     // Opened over the player and other dark pages too, but it follows the app's theme.
@@ -1462,6 +1464,7 @@ fun NowPlayingBottomSheet(
             onYouTubeDislike = onYouTubeDislike,
             localTrackId = localTrackId,
             onGoToLocal = onGoToLocal,
+            asCard = asCard,
             dataStoreManager = dataStoreManager,
         )
     }
@@ -1491,6 +1494,7 @@ private fun NowPlayingBottomSheetContent(
     onYouTubeDislike: (videoId: String) -> Unit,
     localTrackId: String?,
     onGoToLocal: () -> Unit,
+    asCard: Boolean,
     dataStoreManager: DataStoreManager,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1499,11 +1503,16 @@ private fun NowPlayingBottomSheetContent(
         rememberModalBottomSheetState(
             skipPartiallyExpanded = true,
         )
+    var cardOpen by remember { mutableStateOf(true) }
     val hideModalBottomSheet: () -> Unit =
         {
-            coroutineScope.launch {
-                modelBottomSheetState.hide()
-                onDismiss()
+            if (asCard) {
+                cardOpen = false
+            } else {
+                coroutineScope.launch {
+                    modelBottomSheetState.hide()
+                    onDismiss()
+                }
             }
         }
 
@@ -1729,16 +1738,15 @@ private fun NowPlayingBottomSheetContent(
                 sleepRunning -> stringResource(Res.string.sleep_timer, sleepTimerState.timeRemaining.toString())
                 else -> stringResource(Res.string.sleep_timer_off)
             }
-        val speedText = stringResource(Res.string.playback_speed_pitch)
         val addLyricsText = stringResource(Res.string.add_lyrics)
         val chooseLyricsText = stringResource(Res.string.choose_lyrics)
         val rows =
             buildList {
                 add(LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true })
                 if (crossfadeEnabled != DataStoreManager.TRUE) {
-                    add(LocalMenuRow(SimpIcons.Speed, speedText) { changePlaybackSpeedPitch = true })
+                    add(LocalMenuRow(SimpIcons.Speed, "Speed & pitch") { changePlaybackSpeedPitch = true })
                 }
-                if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { onOpenEffects() })
+                if (onOpenEffects != null) add(LocalMenuRow(SimpIcons.Tune, "Equalizer") { onOpenEffects() })
                 if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
                     add(LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true })
                 }
@@ -1779,7 +1787,7 @@ private fun NowPlayingBottomSheetContent(
         val rows =
             listOfNotNull(
                 LocalMenuRow(SimpIcons.AccessAlarm, sleepText) { if (sleepRunning) sleepTimerWarning = true else sleepTimer = true },
-                onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer & effects") { open() } },
+                onOpenEffects?.let { open -> LocalMenuRow(SimpIcons.Tune, "Equalizer") { open() } },
                 onShowInfo?.let { open -> LocalMenuRow(SimpIcons.Info, "Stream info") { open() } },
                 if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
                     LocalMenuRow(SimpIcons.GraphicEq, "Visualizer") { io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true }
@@ -1792,6 +1800,204 @@ private fun NowPlayingBottomSheetContent(
                 mediaId = stationMediaId,
                 onDismiss = { stationOpen = false },
                 playerRows = rows,
+            )
+        }
+        return
+    }
+
+    // Radio stations, phone files and podcast episodes are not YouTube tracks.
+    val isLocal = uiState.songUIState.videoId.startsWith("radio:")
+    val isLocalFile = uiState.songUIState.videoId.startsWith("radio:local-") &&
+        !uiState.songUIState.videoId.startsWith("radio:local-pod-")
+    // The four things done most, one tap away; then grouped rows, so no single list
+    // runs past the screen: player tools as tiles, where it leads, and the song itself.
+    val addToQueueBlock = rememberAddToQueueBlock()
+    var liked by remember(uiState.songUIState.videoId, uiState.songUIState.liked) { mutableStateOf(uiState.songUIState.liked) }
+    val quickTools =
+        listOfNotNull(
+            // A queue row is already in the queue: its own rows below move it instead.
+            MenuTool(SimpIcons.PlayCircle, stringResource(Res.string.play_next)) {
+                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.PlayNext)
+            }.takeIf { queuePosition == null },
+            MenuTool(SimpIcons.QueueMusic, stringResource(addToQueueBlock.addToQueueLabel()), enabled = addToQueueBlock == null) {
+                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToQueue)
+            }.takeIf { queuePosition == null },
+            // Playlists hold songs, not podcast episodes.
+            MenuTool(SimpIcons.PlaylistAdd, if (asCard) "Playlist" else stringResource(Res.string.add_to_a_playlist)) {
+                viewModel.resetPlaylists()
+                addToAPlaylist = true
+            }.takeIf { !isLocal || isLocalFile },
+            MenuTool(
+                if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
+                stringResource(if (liked) Res.string.liked else Res.string.like),
+                tint = if (liked) Color(0xFFFF8FB1) else null,
+            keepsOpen = true,
+            ) {
+                liked = !liked
+                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.ToggleLike)
+            },
+        )
+    val sleepState = uiState.sleepTimer
+    // timeRemaining > 0 → countdown mode, -1 → end-of-song mode, 0 → off
+    val sleepEndOfSong = sleepState.timeRemaining == -1
+    val sleepOn = sleepState.timeRemaining > 0 || sleepEndOfSong
+    val tools =
+        buildList {
+            if (setSleepTimerEnable) {
+                val text =
+                    when {
+                        sleepEndOfSong -> stringResource(Res.string.sleep_timer_end_of_song)
+                        sleepOn -> stringResource(Res.string.sleep_timer, sleepState.timeRemaining.toString())
+                        else -> stringResource(Res.string.sleep_timer_off)
+                    }
+                add(
+                    MenuTool(SimpIcons.AccessAlarm, text, tint = if (sleepOn) seed else null) {
+                        if (sleepOn) sleepTimerWarning = true else sleepTimer = true
+                    },
+                )
+                val speedFree = crossfadeEnabled != DataStoreManager.TRUE
+                add(
+                    MenuTool(
+                        SimpIcons.Speed,
+                        if (asCard && speedFree) "Speed & pitch" else stringResource(if (speedFree) Res.string.playback_speed_pitch else Res.string.playback_speed_pitch_disabled),
+                        enabled = speedFree,
+                    ) { changePlaybackSpeedPitch = true },
+                )
+            }
+            if (onOpenEffects != null) {
+                add(MenuTool(SimpIcons.Tune, if (asCard) "Equalizer" else "Equalizer & effects") { hideModalBottomSheet(); onOpenEffects() })
+            }
+            if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+                add(
+                    MenuTool(SimpIcons.GraphicEq, "Visualizer") {
+                        hideModalBottomSheet()
+                        io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true
+                    },
+                )
+            }
+            if (onChooseLyrics != null) {
+                add(MenuTool(SimpIcons.Lyrics, stringResource(Res.string.choose_lyrics)) { hideModalBottomSheet(); onChooseLyrics() })
+            }
+            if (onAddLyrics != null) {
+                add(MenuTool(SimpIcons.Edit, stringResource(Res.string.add_lyrics)) { hideModalBottomSheet(); onAddLyrics() })
+            }
+            if (onEditLyrics != null) {
+                add(MenuTool(SimpIcons.Edit, "Edit lyrics") { hideModalBottomSheet(); onEditLyrics() })
+            }
+            if (onShowInfo != null) {
+                add(MenuTool(SimpIcons.Info, "Song info") { hideModalBottomSheet(); onShowInfo() })
+            }
+        }
+    val goTools =
+        if (isLocal) {
+            emptyList()
+        } else {
+        val album = uiState.songUIState.album
+            listOf(
+                MenuTool(SimpIcons.PeopleAlt, if (asCard) "Artist" else stringResource(Res.string.artists)) { artist = true },
+                // A track can carry an album id with no title; that still opens, so it
+                // must not read "No album". A local file's album has no page to open.
+                MenuTool(
+                    SimpIcons.Album,
+                    if (album == null) stringResource(Res.string.no_album) else album.name.takeIf { it.isNotBlank() && !asCard } ?: stringResource(Res.string.album),
+                    enabled = !album?.id.isNullOrBlank(),
+                ) {
+                    album?.id?.takeIf { it.isNotBlank() }?.let { id ->
+                        onNavigateToOtherScreen()
+                        navController.navigate(AlbumDestination(browseId = id))
+                    }
+                },
+                MenuTool(SimpIcons.Sensors, stringResource(Res.string.start_radio)) {
+                    viewModel.onUIEvent(
+                        NowPlayingBottomSheetUIEvent.StartRadio(
+                            videoId = uiState.songUIState.videoId,
+                            name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                        ),
+                    )
+                    hideModalBottomSheet()
+                },
+            )
+    }
+    val songTools =
+        buildList {
+            if (!isLocal) {
+                if (changeMainLyricsProviderEnable) {
+                    add(MenuTool(SimpIcons.Lyrics, stringResource(Res.string.main_lyrics_provider)) { mainLyricsProvider = true })
+                }
+                val download = uiState.songUIState.downloadState
+                // A live broadcast has no file to keep; the tile stays, disabled, to say why.
+                val blockedAsLive = uiState.songUIState.isLive && download == DownloadState.STATE_NOT_DOWNLOADED
+                add(
+                    MenuTool(
+                        when (download) {
+                            DownloadState.STATE_DOWNLOADING, DownloadState.STATE_PREPARING -> SimpIcons.Downloading
+                            DownloadState.STATE_DOWNLOADED -> SimpIcons.DownloadForOffline
+                            else -> SimpIcons.DownloadForOfflineOutlined
+                        },
+                        // Names what a tap does; the icon already shows the state (#2176).
+                        stringResource(
+                            when {
+                                blockedAsLive -> Res.string.download_disabled_live
+                                download == DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
+                                download == DownloadState.STATE_DOWNLOADING || download == DownloadState.STATE_PREPARING -> Res.string.cancel_download
+                                else -> Res.string.download
+                            },
+                        ),
+                        enabled = !blockedAsLive,
+                        tint = if (download == DownloadState.STATE_DOWNLOADED) Color(0xFF00A0CB) else null,
+                    keepsOpen = true,
+                    ) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download) },
+                )
+                if (youTubeDislike != null) {
+                    add(
+                        MenuTool(
+                            SimpIcons.ThumbDownOutline,
+                            stringResource(
+                                when (youTubeDislike) {
+                                    YouTubeDislikeState.DISLIKE -> Res.string.dislike_on_youtube
+                                    YouTubeDislikeState.DISLIKING -> Res.string.disliking
+                                    YouTubeDislikeState.DISLIKED -> Res.string.disliked
+                                },
+                            ),
+                            enabled = youTubeDislike == YouTubeDislikeState.DISLIKE,
+                        ) { onYouTubeDislike(uiState.songUIState.videoId) },
+                    )
+                }
+                add(MenuTool(SimpIcons.Share, stringResource(Res.string.share)) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share) })
+            }
+            if (isLocalFile && onEditLocalTags != null) {
+                add(
+                    MenuTool(SimpIcons.Edit, "Edit tags & artwork") {
+                        val id = uiState.songUIState.videoId
+                        hideModalBottomSheet()
+                        onEditLocalTags(id)
+                    },
+                )
+            }
+        }
+
+    if (asCard) {
+        val subOpen = artist || addToAPlaylist || sleepTimer || sleepTimerWarning || changePlaybackSpeedPitch || mainLyricsProvider
+        // The card closes itself before running an action; a sheet or dialog that opens outlives it.
+        LaunchedEffect(cardOpen, subOpen) { if (!cardOpen && !subOpen) onDismiss() }
+        if (cardOpen && isBottomSheetVisible) {
+            fun List<MenuTool>.items() = map { PlayerMenuItem(it.icon, it.text, it.tint, it.enabled, it.keepsOpen, it.onClick) }
+            PlayerMenuCard(
+                art = { modifier ->
+                    AsyncImage(
+                        model = uiState.songUIState.thumbnails,
+                        placeholder = rememberHolderPainter(),
+                        error = rememberHolderPainter(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = modifier,
+                    )
+                },
+                title = uiState.songUIState.title,
+                subtitle = uiState.songUIState.listArtists.toListName().connectArtists(),
+                detail = uiState.songUIState.album?.name.orEmpty(),
+                groups = listOf(quickTools.items(), goTools.items(), tools.items(), songTools.items()),
+                onDismiss = { cardOpen = false },
             )
         }
         return
@@ -1896,183 +2102,19 @@ private fun NowPlayingBottomSheetContent(
                         thickness = 1.dp,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    // Radio stations, phone files and podcast episodes are not YouTube tracks.
-                    val isLocal = uiState.songUIState.videoId.startsWith("radio:")
-                    val isLocalFile = uiState.songUIState.videoId.startsWith("radio:local-") &&
-                        !uiState.songUIState.videoId.startsWith("radio:local-pod-")
-                    // The four things done most, one tap away; then grouped rows, so no single list
-                    // runs past the screen: player tools as tiles, where it leads, and the song itself.
-                    val addToQueueBlock = rememberAddToQueueBlock()
-                    var liked by remember(uiState.songUIState.videoId, uiState.songUIState.liked) { mutableStateOf(uiState.songUIState.liked) }
-                    MenuQuickRow(
-                        listOfNotNull(
-                            // A queue row is already in the queue: its own rows below move it instead.
-                            MenuTool(SimpIcons.PlayCircle, stringResource(Res.string.play_next)) {
-                                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.PlayNext)
-                            }.takeIf { queuePosition == null },
-                            MenuTool(SimpIcons.QueueMusic, stringResource(addToQueueBlock.addToQueueLabel()), enabled = addToQueueBlock == null) {
-                                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToQueue)
-                            }.takeIf { queuePosition == null },
-                            // Playlists hold songs, not podcast episodes.
-                            MenuTool(SimpIcons.PlaylistAdd, stringResource(Res.string.add_to_a_playlist)) {
-                                viewModel.resetPlaylists()
-                                addToAPlaylist = true
-                            }.takeIf { !isLocal || isLocalFile },
-                            MenuTool(
-                                if (liked) SimpIcons.Favorite else SimpIcons.FavoriteBorder,
-                                stringResource(if (liked) Res.string.liked else Res.string.like),
-                                tint = if (liked) Color(0xFFFF8FB1) else null,
-                            ) {
-                                liked = !liked
-                                viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.ToggleLike)
-                            },
-                        ),
-                    )
+                    MenuQuickRow(quickTools)
                     if (queuePosition != null) {
                         MenuSection("Queue")
                         QueueItemActions(position = queuePosition, onDone = hideModalBottomSheet)
                     }
-                    val sleepState = uiState.sleepTimer
-                    // timeRemaining > 0 → countdown mode, -1 → end-of-song mode, 0 → off
-                    val sleepEndOfSong = sleepState.timeRemaining == -1
-                    val sleepOn = sleepState.timeRemaining > 0 || sleepEndOfSong
-                    val tools =
-                        buildList {
-                            if (setSleepTimerEnable) {
-                                val text =
-                                    when {
-                                        sleepEndOfSong -> stringResource(Res.string.sleep_timer_end_of_song)
-                                        sleepOn -> stringResource(Res.string.sleep_timer, sleepState.timeRemaining.toString())
-                                        else -> stringResource(Res.string.sleep_timer_off)
-                                    }
-                                add(
-                                    MenuTool(SimpIcons.AccessAlarm, text, tint = if (sleepOn) seed else null) {
-                                        if (sleepOn) sleepTimerWarning = true else sleepTimer = true
-                                    },
-                                )
-                                val speedFree = crossfadeEnabled != DataStoreManager.TRUE
-                                add(
-                                    MenuTool(
-                                        SimpIcons.Speed,
-                                        stringResource(if (speedFree) Res.string.playback_speed_pitch else Res.string.playback_speed_pitch_disabled),
-                                        enabled = speedFree,
-                                    ) { changePlaybackSpeedPitch = true },
-                                )
-                            }
-                            if (onOpenEffects != null) {
-                                add(MenuTool(SimpIcons.Tune, "Equalizer & effects") { hideModalBottomSheet(); onOpenEffects() })
-                            }
-                            if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
-                                add(
-                                    MenuTool(SimpIcons.GraphicEq, "Visualizer") {
-                                        hideModalBottomSheet()
-                                        io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.options.value = true
-                                    },
-                                )
-                            }
-                            if (onChooseLyrics != null) {
-                                add(MenuTool(SimpIcons.Lyrics, stringResource(Res.string.choose_lyrics)) { hideModalBottomSheet(); onChooseLyrics() })
-                            }
-                            if (onAddLyrics != null) {
-                                add(MenuTool(SimpIcons.Edit, stringResource(Res.string.add_lyrics)) { hideModalBottomSheet(); onAddLyrics() })
-                            }
-                            if (onEditLyrics != null) {
-                                add(MenuTool(SimpIcons.Edit, "Edit lyrics") { hideModalBottomSheet(); onEditLyrics() })
-                            }
-                            if (onShowInfo != null) {
-                                add(MenuTool(SimpIcons.Info, "Song info") { hideModalBottomSheet(); onShowInfo() })
-                            }
-                        }
                     if (tools.isNotEmpty()) {
                         MenuSection("Player")
                         MenuToolTiles(tools)
                     }
-                    if (!isLocal) {
-                        val album = uiState.songUIState.album
+                    if (goTools.isNotEmpty()) {
                         MenuSection("Go to")
-                        MenuToolTiles(
-                            listOf(
-                                MenuTool(SimpIcons.PeopleAlt, stringResource(Res.string.artists)) { artist = true },
-                                // A track can carry an album id with no title; that still opens, so it
-                                // must not read "No album". A local file's album has no page to open.
-                                MenuTool(
-                                    SimpIcons.Album,
-                                    if (album == null) stringResource(Res.string.no_album) else album.name.takeIf { it.isNotBlank() } ?: stringResource(Res.string.album),
-                                    enabled = !album?.id.isNullOrBlank(),
-                                ) {
-                                    album?.id?.takeIf { it.isNotBlank() }?.let { id ->
-                                        onNavigateToOtherScreen()
-                                        navController.navigate(AlbumDestination(browseId = id))
-                                    }
-                                },
-                                MenuTool(SimpIcons.Sensors, stringResource(Res.string.start_radio)) {
-                                    viewModel.onUIEvent(
-                                        NowPlayingBottomSheetUIEvent.StartRadio(
-                                            videoId = uiState.songUIState.videoId,
-                                            name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
-                                        ),
-                                    )
-                                    hideModalBottomSheet()
-                                },
-                            ),
-                        )
+                        MenuToolTiles(goTools)
                     }
-                    val songTools =
-                        buildList {
-                            if (!isLocal) {
-                                if (changeMainLyricsProviderEnable) {
-                                    add(MenuTool(SimpIcons.Lyrics, stringResource(Res.string.main_lyrics_provider)) { mainLyricsProvider = true })
-                                }
-                                val download = uiState.songUIState.downloadState
-                                // A live broadcast has no file to keep; the tile stays, disabled, to say why.
-                                val blockedAsLive = uiState.songUIState.isLive && download == DownloadState.STATE_NOT_DOWNLOADED
-                                add(
-                                    MenuTool(
-                                        when (download) {
-                                            DownloadState.STATE_DOWNLOADING, DownloadState.STATE_PREPARING -> SimpIcons.Downloading
-                                            DownloadState.STATE_DOWNLOADED -> SimpIcons.DownloadForOffline
-                                            else -> SimpIcons.DownloadForOfflineOutlined
-                                        },
-                                        // Names what a tap does; the icon already shows the state (#2176).
-                                        stringResource(
-                                            when {
-                                                blockedAsLive -> Res.string.download_disabled_live
-                                                download == DownloadState.STATE_DOWNLOADED -> Res.string.remove_download
-                                                download == DownloadState.STATE_DOWNLOADING || download == DownloadState.STATE_PREPARING -> Res.string.cancel_download
-                                                else -> Res.string.download
-                                            },
-                                        ),
-                                        enabled = !blockedAsLive,
-                                        tint = if (download == DownloadState.STATE_DOWNLOADED) Color(0xFF00A0CB) else null,
-                                    ) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Download) },
-                                )
-                                if (youTubeDislike != null) {
-                                    add(
-                                        MenuTool(
-                                            SimpIcons.ThumbDownOutline,
-                                            stringResource(
-                                                when (youTubeDislike) {
-                                                    YouTubeDislikeState.DISLIKE -> Res.string.dislike_on_youtube
-                                                    YouTubeDislikeState.DISLIKING -> Res.string.disliking
-                                                    YouTubeDislikeState.DISLIKED -> Res.string.disliked
-                                                },
-                                            ),
-                                            enabled = youTubeDislike == YouTubeDislikeState.DISLIKE,
-                                        ) { onYouTubeDislike(uiState.songUIState.videoId) },
-                                    )
-                                }
-                                add(MenuTool(SimpIcons.Share, stringResource(Res.string.share)) { viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.Share) })
-                            }
-                            if (isLocalFile && onEditLocalTags != null) {
-                                add(
-                                    MenuTool(SimpIcons.Edit, "Edit tags & artwork") {
-                                        val id = uiState.songUIState.videoId
-                                        hideModalBottomSheet()
-                                        onEditLocalTags(id)
-                                    },
-                                )
-                            }
-                        }
                     if (songTools.isNotEmpty()) {
                         MenuSection("Song")
                         MenuToolTiles(songTools)
@@ -2121,6 +2163,8 @@ private class MenuTool(
     val text: String,
     val enabled: Boolean = true,
     val tint: Color? = null,
+    /** Only for the card: a switch that shows its new state in place. */
+    val keepsOpen: Boolean = false,
     val onClick: () -> Unit,
 )
 

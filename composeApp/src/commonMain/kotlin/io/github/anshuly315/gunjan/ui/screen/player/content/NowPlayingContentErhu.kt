@@ -246,7 +246,15 @@ internal fun ErhuCardDeck(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                Text(title, color = cardColors.content, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    title,
+                                    color = cardColors.content,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = if (isCurrent) Modifier.clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() } else Modifier,
+                                )
                                 Text(
                                     artist,
                                     color = cardColors.content.copy(alpha = 0.8f),
@@ -642,7 +650,7 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                     modifier =
                         Modifier
                             .padding(horizontal = 6.dp)
-                            .then(if (isCurrent) Modifier.playerTitleMarquee(state.controllerState.isPlaying) else Modifier),
+                            .then(if (isCurrent) Modifier.clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() }.playerTitleMarquee(state.controllerState.isPlaying) else Modifier),
                 )
                 Text(
                     artist,

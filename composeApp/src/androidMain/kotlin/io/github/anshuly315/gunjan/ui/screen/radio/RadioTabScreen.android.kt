@@ -101,7 +101,38 @@ internal fun ProvideRadioTheme(
                     },
             )
         }
-    androidx.compose.runtime.CompositionLocalProvider(io.github.anshuly315.gunjan.radio.ui.LocalRadioTheme provides theme, content = content)
+    val search: com.maxrave.domain.repository.SearchRepository = koinInject()
+    val youTubeTags: suspend (String) -> List<io.github.anshuly315.gunjan.radio.local.TagSuggestion> = remember(search) { { words -> youTubeTags(search, words) } }
+    androidx.compose.runtime.CompositionLocalProvider(
+        io.github.anshuly315.gunjan.radio.ui.LocalRadioTheme provides theme,
+        io.github.anshuly315.gunjan.radio.ui.LocalYouTubeTags provides youTubeTags,
+        content = content,
+    )
+}
+
+/** YouTube Music's matches for the tag editor. It gives no year, genre or track number. */
+private suspend fun youTubeTags(
+    search: com.maxrave.domain.repository.SearchRepository,
+    words: String,
+): List<io.github.anshuly315.gunjan.radio.local.TagSuggestion> {
+    val result =
+        search.getSearchDataSong(words).firstOrNull {
+            it is com.maxrave.domain.utils.Resource.Success || it is com.maxrave.domain.utils.Resource.Error
+        }
+    if (result == null || result is com.maxrave.domain.utils.Resource.Error) error(result?.message ?: "no answer")
+    return result.data.orEmpty().take(8).map { song ->
+        val art = song.thumbnails?.lastOrNull()?.url.orEmpty()
+        // The size is part of the address ("=w120-h120-l90-rj").
+        fun sized(px: Int) = art.replace(Regex("=w\\d+-h\\d+"), "=w$px-h$px")
+        io.github.anshuly315.gunjan.radio.local.TagSuggestion(
+            source = io.github.anshuly315.gunjan.radio.local.TagSource.YOUTUBE,
+            title = song.title.orEmpty(),
+            artist = song.artists?.joinToString(", ") { it.name }.orEmpty(),
+            album = song.album?.name.orEmpty(),
+            artwork = sized(1200),
+            thumbnail = sized(300),
+        )
+    }
 }
 
 @Composable

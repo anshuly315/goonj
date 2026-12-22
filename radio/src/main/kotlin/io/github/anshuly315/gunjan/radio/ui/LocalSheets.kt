@@ -92,8 +92,8 @@ internal class LocalActions(
 
 internal val LocalActionsLocal = staticCompositionLocalOf<LocalActions?> { null }
 
-private val Danger = Color(0xFFFF6B6B)
-private val Heart = Color(0xFFFF8FB1)
+internal val Danger = Color(0xFFFF6B6B)
+internal val Heart = Color(0xFFFF8FB1)
 
 /** The last part of a folder path, "Other" for files MediaStore gave no folder. */
 /** "1 song", "12 songs". */
@@ -351,10 +351,10 @@ internal fun fmtTime(ms: Long): String {
     return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
 }
 
-private fun toast(context: Context, msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+internal fun toast(context: Context, msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
 
 /** Hands the file itself to another app (messaging, Drive, Bluetooth…). */
-private fun shareSong(context: Context, song: LocalSong) {
+internal fun shareSong(context: Context, song: LocalSong) {
     val send =
         Intent(Intent.ACTION_SEND)
             .setType(song.mime.ifBlank { "audio/*" })
@@ -370,7 +370,7 @@ private fun shareSong(context: Context, song: LocalSong) {
  * Makes the song the phone's ringtone. Android lets an app do that only after the user allows it
  * to modify system settings, so the first try opens that page instead.
  */
-private fun setRingtone(context: Context, song: LocalSong) {
+internal fun setRingtone(context: Context, song: LocalSong) {
     if (!android.provider.Settings.System.canWrite(context)) {
         toast(context, "Allow \"Modify system settings\", then choose Ringtone again")
         runCatching {

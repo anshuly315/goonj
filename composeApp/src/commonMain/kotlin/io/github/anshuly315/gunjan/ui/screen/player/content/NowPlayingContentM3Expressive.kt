@@ -387,6 +387,7 @@ private fun NowPlayingM3ExpressiveLayout(
                         modifier =
                             Modifier
                                 .weight(1f)
+                                .clickable(onClickLabel = "Open the queue") { actions.onShowQueue() }
                                 .padding(horizontal = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -752,6 +753,7 @@ internal fun ExpressiveTrackInfoRow(
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
+                        .clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() }
                         .playerTitleMarquee(state.controllerState.isPlaying).focusable(),
             )
             Spacer(modifier = Modifier.height(3.dp))

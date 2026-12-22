@@ -76,6 +76,8 @@ fun StationNowPlayingSheet(
     mediaId: String,
     onDismiss: () -> Unit,
     playerRows: List<LocalSheetRow> = emptyList(),
+    /** Draws the menu; its second argument closes it. */
+    menu: @Composable (SourceMenu, () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val store = remember { RadioStore(context) }
@@ -91,69 +93,60 @@ fun StationNowPlayingSheet(
     val recordingThis = recording?.stationUuid == station.uuid
     val presetSlot = presets.indexOfFirst { it?.uuid == station.uuid }
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-    fun run(block: () -> Unit) {
-        onDismiss()
-        block()
-    }
-    LocalSheet(onDismiss) {
-        SheetHeader(
-            { StationArt(station, Modifier.size(52.dp), 10.dp) },
-            station.name,
-            listOf(shortCountry(station.country), io.github.anshuly315.gunjan.radio.data.StreamChoices.qualityOf(station)).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Live radio" },
-        )
-        QuickRow(
-            QuickAction(if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder, if (fav) "Saved" else "Favourite", tint = if (fav) Color(0xFFFF8FB1) else null) {
-                store.toggleFavourite(station)
-            },
-            QuickAction(if (recordingThis) StopSquare else RecordDot, if (recordingThis) "Stop" else "Record", tint = Color(0xFFFF4D4D)) {
-                run {
-                    if (recordingThis) {
-                        RadioRecorder.stop()
-                    } else if (recording != null) {
-                        toast("Already recording ${recording?.stationName}")
-                    } else {
-                        RadioRecorder.start(context, station)
-                        if (RadioRecorder.current.value != null) toast("Recording ${station.name}")
-                    }
-                }
-            },
-            QuickAction(LocalIcons.Share, "Share") { run { shareStation(context, station) } },
-        )
-        SectionLabel("Station")
-        SheetRow(LocalIcons.PlaylistPlay, if (presetSlot >= 0) "On preset ${presetSlot + 1}" else "Save to a preset") {
-            run {
-                if (presetSlot >= 0) {
-                    toast("Already preset ${presetSlot + 1}")
-                } else {
-                    val free = presets.indexOfFirst { it == null }
-                    if (free < 0) {
-                        toast("All presets are full. Hold one on the Radio page to replace it.")
-                    } else {
-                        store.setPreset(free, station)
-                        toast("Saved to preset ${free + 1}")
-                    }
-                }
-            }
-        }
-        if (station.homepage.isNotBlank()) {
-            SheetRow(LocalIcons.Info, "Station website", Uri.parse(station.homepage).host) {
-                run {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(station.homepage)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }
-                }
-            }
-        }
-        if (playerRows.isNotEmpty()) {
-            SectionLabel("Player")
-            PlayerTiles(playerRows) { row -> run(row.onClick) }
-        }
-        SectionLabel("More")
-        SheetRow(LocalIcons.VisibilityOff, "Hide this station") {
-            run {
-                store.hide(station.uuid)
-                toast("${station.name} won't show in lists")
-            }
-        }
-    }
+    menu(
+        SourceMenu(
+            art = { StationArt(station, it, 0.dp) },
+            title = station.name,
+            subtitle = shortCountry(station.country),
+            detail = listOf("Live", io.github.anshuly315.gunjan.radio.data.StreamChoices.qualityOf(station)).filter { it.isNotBlank() }.joinToString(" · "),
+            groups =
+                listOf(
+                    listOf(
+                        SourceMenuItem(
+                            if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder,
+                            if (fav) "Saved" else "Favourite",
+                            tint = if (fav) Heart else null,
+                            keepsOpen = true,
+                        ) { store.toggleFavourite(station) },
+                        SourceMenuItem(if (recordingThis) StopSquare else RecordDot, if (recordingThis) "Stop recording" else "Record", tint = Danger) {
+                            if (recordingThis) {
+                                RadioRecorder.stop()
+                            } else if (recording != null) {
+                                toast("Already recording ${recording?.stationName}")
+                            } else {
+                                RadioRecorder.start(context, station)
+                                if (RadioRecorder.current.value != null) toast("Recording ${station.name}")
+                            }
+                        },
+                        SourceMenuItem(LocalIcons.PlaylistPlay, if (presetSlot >= 0) "On preset ${presetSlot + 1}" else "Save to preset") {
+                            if (presetSlot >= 0) {
+                                toast("Already preset ${presetSlot + 1}")
+                            } else {
+                                val free = presets.indexOfFirst { it == null }
+                                if (free < 0) {
+                                    toast("All presets are full. Hold one on the Radio page to replace it.")
+                                } else {
+                                    store.setPreset(free, station)
+                                    toast("Saved to preset ${free + 1}")
+                                }
+                            }
+                        },
+                        SourceMenuItem(LocalIcons.Share, "Share") { shareStation(context, station) },
+                    ),
+                    playerRows.map { row -> SourceMenuItem(row.icon, row.text, onClick = row.onClick) },
+                    listOfNotNull(
+                        SourceMenuItem(LocalIcons.Info, "Website") {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(station.homepage)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                        }.takeIf { station.homepage.isNotBlank() },
+                        SourceMenuItem(LocalIcons.VisibilityOff, "Hide station") {
+                            store.hide(station.uuid)
+                            toast("${station.name} won't show in lists")
+                        },
+                    ),
+                ),
+        ),
+        onDismiss,
+    )
 }

@@ -30,10 +30,18 @@ internal val LocalDeleter = compositionLocalOf<(List<LocalSong>, String) -> Unit
  * for files we did not create; older versions delete directly (Android 10 may ask per file).
  */
 @Composable
-internal fun ProvideLocalDeleter(library: LocalLibrary, onDeleted: (Set<Long>) -> Unit, content: @Composable () -> Unit) {
+internal fun ProvideLocalDeleter(
+    library: LocalLibrary,
+    onDeleted: (Set<Long>) -> Unit,
+    /** True while a question or the system's delete prompt is open, so a menu does not close over it. */
+    onActive: (Boolean) -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     var pending by remember { mutableStateOf<Pair<List<LocalSong>, String>?>(null) }
     var inFlight by remember { mutableStateOf<List<LocalSong>>(emptyList()) }
+    val active = pending != null || inFlight.isNotEmpty()
+    androidx.compose.runtime.LaunchedEffect(active) { onActive(active) }
 
     fun finish(songs: List<LocalSong>) {
         val ids = songs.map { it.id }.toSet()

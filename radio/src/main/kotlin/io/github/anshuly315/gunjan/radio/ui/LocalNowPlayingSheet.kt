@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import io.github.anshuly315.gunjan.radio.local.LocalLibrary
 import io.github.anshuly315.gunjan.radio.local.LocalMusic
@@ -18,6 +19,20 @@ import io.github.anshuly315.gunjan.radio.local.LocalPlayer
 import io.github.anshuly315.gunjan.radio.local.LocalSong
 import io.github.anshuly315.gunjan.radio.local.albumOrder
 import io.github.anshuly315.gunjan.radio.local.splitArtists
+import io.github.anshuly315.gunjan.radio.ui.icons.Album
+import io.github.anshuly315.gunjan.radio.ui.icons.Delete
+import io.github.anshuly315.gunjan.radio.ui.icons.Favorite
+import io.github.anshuly315.gunjan.radio.ui.icons.FavoriteBorder
+import io.github.anshuly315.gunjan.radio.ui.icons.Folder
+import io.github.anshuly315.gunjan.radio.ui.icons.Image
+import io.github.anshuly315.gunjan.radio.ui.icons.LocalIcons
+import io.github.anshuly315.gunjan.radio.ui.icons.Person
+import io.github.anshuly315.gunjan.radio.ui.icons.PlaylistAdd
+import io.github.anshuly315.gunjan.radio.ui.icons.PlaylistPlay
+import io.github.anshuly315.gunjan.radio.ui.icons.QueueMusic
+import io.github.anshuly315.gunjan.radio.ui.icons.RingVolume
+import io.github.anshuly315.gunjan.radio.ui.icons.Share
+import io.github.anshuly315.gunjan.radio.ui.icons.Shuffle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -50,8 +65,8 @@ class LocalSheetRow(
 )
 
 /**
- * The Now Playing ⋯ menu for a phone file: the same Poweramp-style sheet a long press on a song in
- * the Local tab opens, plus the player's own rows. [onMissing] is called when the file is no longer
+ * The Now Playing ⋯ menu for a phone file: what a long press on a song in the
+ * Local tab offers, plus the player's own rows, drawn by [menu]. [onMissing] is called when the file is no longer
  * on the phone (deleted, or its folder hidden), so the caller can show its generic menu instead.
  */
 @Composable
@@ -62,6 +77,8 @@ fun LocalNowPlayingSheet(
     onGoToLocal: () -> Unit,
     onMissing: () -> Unit,
     playerRows: List<LocalSheetRow> = emptyList(),
+    /** Draws the menu; its second argument closes it. */
+    menu: @Composable (SourceMenu, () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -80,7 +97,8 @@ fun LocalNowPlayingSheet(
     var tags by remember { mutableStateOf(false) }
     var sheetOpen by remember { mutableStateOf(true) }
     // The sheet closes itself before running a row; the dialogs a row opens outlive it.
-    LaunchedEffect(sheetOpen, adding, tags) { if (!sheetOpen && !adding && !tags) onDismiss() }
+    var deleting by remember { mutableStateOf(false) }
+    LaunchedEffect(sheetOpen, adding, tags, deleting) { if (!sheetOpen && !adding && !tags && !deleting) onDismiss() }
     fun goTo(target: LocalNavTarget) {
         LocalNav.request.value = target
         onGoToLocal()
@@ -102,28 +120,55 @@ fun LocalNowPlayingSheet(
                 chooseFolders = {},
             )
         }
-    ProvideLocalDeleter(library, { ids -> player.removeFromQueue(ids) }) {
+    ProvideLocalDeleter(library, { ids -> player.removeFromQueue(ids) }, onActive = { deleting = it }) {
         CompositionLocalProvider(LocalActionsLocal provides actions) {
             if (adding) AddToPlaylistDialog(listOf(song.id), library, playlists) { adding = false }
             if (tags) LocalTagEditorDialog(song.trackId, onSaved = { player.refresh(song.trackId, it) }) { tags = false }
             if (sheetOpen) {
-                val queue = remember(songs, song) { songs.filter { it.albumId == song.albumId }.albumOrder() }
-                SongSheet(
-                    song = song,
-                    queue = queue,
-                    onDismiss = { sheetOpen = false },
-                    onAddToPlaylist = { adding = true },
-                    onTags = { tags = true },
-                    extra = { dismiss ->
-                        if (playerRows.isNotEmpty()) {
-                            SectionLabel("Player")
-                            PlayerTiles(playerRows) { row ->
-                                dismiss()
-                                row.onClick()
-                            }
-                        }
-                    },
-                )
+                val deleter = LocalDeleter.current
+                val favs by library.favourites.collectAsState()
+                val fav = song.id in favs
+                val album = remember(songs, song) { songs.filter { it.albumId == song.albumId }.albumOrder() }
+                menu(
+                    SourceMenu(
+                        art = { LocalArt(song, it, 0.dp) },
+                        title = song.title,
+                        subtitle = song.artist,
+                        detail = listOf(fmtTime(song.durationMs), song.formatLabel).filter { it.isNotBlank() }.joinToString(" · "),
+                        groups =
+                            listOf(
+                                listOf(
+                                    SourceMenuItem(LocalIcons.PlaylistPlay, "Play next") { actions.playNext(listOf(song)); toast(context, "Plays next") },
+                                    SourceMenuItem(LocalIcons.QueueMusic, "Add to queue") { actions.addToQueue(listOf(song)); toast(context, "Added to queue") },
+                                    SourceMenuItem(LocalIcons.PlaylistAdd, "Playlist") { adding = true },
+                                    SourceMenuItem(
+                                        if (fav) LocalIcons.Favorite else LocalIcons.FavoriteBorder,
+                                        if (fav) "Liked" else "Like",
+                                        tint = if (fav) Heart else null,
+                                        keepsOpen = true,
+                                    ) { library.toggleFavourite(song.id) },
+                                ),
+                                listOf(
+                                    SourceMenuItem(LocalIcons.Album, "Album") { actions.openAlbum(song.albumId) },
+                                    SourceMenuItem(LocalIcons.Person, "Artist") { actions.openArtist(song.artist) },
+                                    SourceMenuItem(LocalIcons.Folder, "Folder") { actions.openFolder(song.folder) },
+                                    SourceMenuItem(LocalIcons.Shuffle, "Shuffle album") {
+                                        actions.play(listOf(song) + album.filterNot { it.id == song.id }.shuffled(), 0, "Shuffle")
+                                    },
+                                ),
+                                playerRows.map { row -> SourceMenuItem(row.icon, row.text, onClick = row.onClick) },
+                                listOf(
+                                    SourceMenuItem(LocalIcons.Image, "Tags & cover") { tags = true },
+                                    SourceMenuItem(LocalIcons.Share, "Share") { shareSong(context, song) },
+                                    SourceMenuItem(LocalIcons.RingVolume, "Ringtone") { setRingtone(context, song) },
+                                    SourceMenuItem(LocalIcons.Delete, "Delete", tint = Danger) {
+                                        deleting = true
+                                        deleter(listOf(song), "\"${song.title}\"")
+                                    },
+                                ),
+                            ),
+                    ),
+                ) { sheetOpen = false }
             }
         }
     }

@@ -434,8 +434,10 @@ fun NowPlayingContentSpotify(
                                     // Tap toggles controls only when the canvas is covering this page;
                                     // otherwise no-op (matches the legacy behaviour where the touch
                                     // overlay only appeared in canvas mode).
-                                    .clickable(
-                                        enabled = pageHasCanvas,
+                                    // Added only when needed: even a disabled clickable takes the touches,
+                                    // and the double tap and hold on the cover never reached their layer.
+                                    .then(
+                                        if (pageHasCanvas) Modifier.clickable(
                                         onClick = {
                                             if (state.mainScrollState.value == 0) {
                                                 actions.onToggleControls()
@@ -446,6 +448,7 @@ fun NowPlayingContentSpotify(
                                             remember {
                                                 MutableInteractionSource()
                                             },
+                                    ) else Modifier,
                                     ),
                         ) {
                             // ── Layer 0: per-page backdrop (adjacent pages only) ──
@@ -943,7 +946,7 @@ fun NowPlayingContentSpotify(
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     title = {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the queue") { actions.onShowQueue() },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -1816,6 +1819,7 @@ internal fun NowPlayingTrackInfoRow(
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
+                        .clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() }
                         .playerTitleMarquee(state.controllerState.isPlaying).focusable(),
             )
             Spacer(modifier = Modifier.height(3.dp))

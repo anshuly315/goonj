@@ -98,3 +98,14 @@ Rating after fixes: **Solid**, no open Critical or High items.
 - Theme and Equalizer are sheets (`SettingsSheets`), opened from Quick settings, search and the player. All settings lists neither.
 - ⋮ menus are tiles: about two-thirds of the screen instead of nearly all of it.
 - Mini player ring: the wave travels for 8 s, then rests (emulator: ~24 then ~4 redraws a second).
+
+## 23 Dec 2026, builds 113–116
+
+- ⋮ opens a floating card tinted by the cover (`PlayerMenuCard`), light or dark with the theme, for phone songs, YouTube and radio. Each source lists only what it can do.
+- Holding the cover opens `CoverMenu`: large cover, full screen, change, save, share, tags, album, lyrics, visualizer. It is the default for the long press gesture.
+- Title opens the album, artist opens the artist; the top line opens the queue in Classic and Tonal.
+- Tag editor: all fields, own picture, matches from Apple Music, YouTube Music and MusicBrainz. Only changed fields are written.
+- A disabled `clickable` still takes touches. On the Classic and Tonal pages it kept double tap and hold from the gesture layer; it is now added only over a canvas.
+- Light mode: the volume track, the red menu items and the editor's status bar icons are readable.
+
+Checked on the emulator: hold in Classic, Tonal and Frosted; card on all three sources; saving an own picture, an online match and a typed field. Checked on the phone (114, Frosted): card and hold. Not checked: Cards hold (it switches the card layout, by design), Remove cover, Deny, title and artist taps on YouTube and radio.

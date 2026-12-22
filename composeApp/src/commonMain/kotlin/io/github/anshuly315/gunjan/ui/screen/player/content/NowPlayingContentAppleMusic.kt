@@ -1064,6 +1064,7 @@ internal fun AppleMusicMainTitleRow(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .clickable(onClickLabel = "Open the album") { actions.onNavigateToAlbum() }
                         .playerTitleMarquee(state.controllerState.isPlaying)
                         .focusable(),
             )

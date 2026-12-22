@@ -40,6 +40,6 @@ actual fun StationMenuHost(
 ) {
     val rows = remember(playerRows) { playerRows.map { LocalSheetRow(it.icon, it.text, it.hint, it.onClick) } }
     ProvideRadioTheme {
-        StationNowPlayingSheet(mediaId = mediaId, onDismiss = onDismiss, playerRows = rows)
+        StationNowPlayingSheet(mediaId = mediaId, onDismiss = onDismiss, playerRows = rows) { menu, close -> PlayerSourceMenu(menu, close) }
     }
 }
