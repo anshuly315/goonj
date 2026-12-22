@@ -590,24 +590,19 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
-                                                    // The still cover melts into the page at its sides;
-                                                    // a video keeps its hard frame.
+                                                    // The still cover runs edge to edge and dissolves at its top;
+                                                    // a video keeps its hard frame and shadow.
                                                     .then(
                                                         if (state.screenData.isVideo && state.shouldShowVideo) {
-                                                            Modifier
+                                                            Modifier.shadow(
+                                                                elevation = 3.dp,
+                                                                shape = ArtworkShape,
+                                                                spotColor = state.spotShadowColor.copy(alpha = 0.6f),
+                                                                ambientColor = Color.Transparent,
+                                                            )
                                                         } else {
-                                                            Modifier.coverPlayZoom(state.controllerState.isPlaying)
+                                                            Modifier.classicTopFade()
                                                         },
-                                                    ).classicSideFade(enabled = !state.screenData.isVideo || !state.shouldShowVideo)
-                                                    .background(Color.Transparent)
-                                                    .shadow(
-                                                        elevation = 3.dp,
-                                                        shape = if (state.screenData.isVideo && state.shouldShowVideo) ArtworkShape else androidx.compose.ui.graphics.RectangleShape,
-                                                        spotColor =
-                                                            state.spotShadowColor.copy(
-                                                                alpha = 0.6f,
-                                                            ),
-                                                        ambientColor = Color.Transparent,
                                                     ),
                                         ) {
                                             val coverHidden = io.github.anshuly315.gunjan.ui.screen.player.coverReplacedByVisual()
@@ -636,14 +631,13 @@ fun NowPlayingContentSpotify(
                                                 modifier =
                                                     Modifier
                                                         .align(Alignment.Center)
-                                                        .padding(3.dp)
                                                         .then(
                                                             // Hidden while the video plays, but its box is what
                                                             // the shadow above is cast from — so it takes the
                                                             // video frame's shape, or a 16:9 shadow rings a
                                                             // tall video.
                                                             if (state.screenData.isVideo && state.shouldShowVideo) {
-                                                                Modifier.aspectRatio(state.videoAspectRatio)
+                                                                Modifier.padding(3.dp).aspectRatio(state.videoAspectRatio)
                                                             } else {
                                                                 Modifier
                                                                     .fillMaxWidth()
@@ -654,7 +648,8 @@ fun NowPlayingContentSpotify(
                                                         .playerPanelCover(4.dp, enabled = !state.screenData.isVideo || !state.shouldShowVideo)
                                                         .clip(
                                                             if (state.screenData.isVideo && state.shouldShowVideo) ArtworkShape else androidx.compose.ui.graphics.RectangleShape,
-                                                        ).alpha(
+                                                        ).coverPlayZoom(state.controllerState.isPlaying, paused = 1f, active = CLASSIC_COVER_ZOOM)
+                                                        .alpha(
                                                             // Hidden while the visualizer plays in its place, so
                                                             // the visual's faded edges show the page, not the cover.
                                                             if ((!state.screenData.isVideo || !state.shouldShowVideo) && !coverHidden) 1f else 0f,
@@ -664,12 +659,11 @@ fun NowPlayingContentSpotify(
                                                 modifier =
                                                     Modifier
                                                         .align(Alignment.Center)
-                                                        .padding(3.dp)
                                                         .fillMaxWidth()
                                                         .aspectRatio(if (!state.screenData.isVideo) coverRatio else 16f / 9),
                                                 enabled = !state.screenData.isVideo || !state.shouldShowVideo,
-                                                // The same top and side fade as the cover (classicSideFade).
-                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(sideFade = CLASSIC_SIDE_FADE, topFade = CLASSIC_TOP_FADE, smooth = true),
+                                                // The same top fade as the cover (classicTopFade).
+                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(topFade = CLASSIC_TOP_FADE, smooth = true),
                                             )
                                         }
 
@@ -842,15 +836,7 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
-                                                    .coverPlayZoom(state.controllerState.isPlaying)
-                                                    .classicSideFade()
-                                                    .background(Color.Transparent)
-                                                    .shadow(
-                                                        elevation = 3.dp,
-                                                        shape = androidx.compose.ui.graphics.RectangleShape,
-                                                        spotColor = Color.Black.copy(alpha = 0.4f),
-                                                        ambientColor = Color.Transparent,
-                                                    ),
+                                                    .classicTopFade(),
                                         ) {
                                             AsyncImage(
                                                 model =
@@ -878,10 +864,10 @@ fun NowPlayingContentSpotify(
                                                 modifier =
                                                     Modifier
                                                         .align(Alignment.Center)
-                                                        .padding(3.dp)
                                                         .fillMaxWidth()
                                                         .aspectRatio(coverRatio)
-                                                        .clip(androidx.compose.ui.graphics.RectangleShape),
+                                                        .clip(androidx.compose.ui.graphics.RectangleShape)
+                                                        .coverPlayZoom(state.controllerState.isPlaying, paused = 1f, active = CLASSIC_COVER_ZOOM),
                                             )
                                         }
                                     }
@@ -2274,12 +2260,12 @@ internal fun ColumnScope.SpotifyPlaybackControls(
     }
 }
 
-/** Classic's cover: edge to edge and taller than square (width / height); its sides melt into the page. */
+/** Classic's cover: edge to edge and taller than square (width / height); its top melts into the page. */
 private const val CLASSIC_COVER_RATIO = 0.80f
 private val CLASSIC_COVER_SIDE_PADDING = 0.dp
 
-/** How much of the cover's width, at each side, fades into the page. */
-private const val CLASSIC_SIDE_FADE = 0.22f
+/** How far the picture grows inside its frame while playing; the frame itself stays edge to edge. */
+private const val CLASSIC_COVER_ZOOM = 1.07f
 
 /** The flattest the cover may get on a short page (width / height). */
 private const val CLASSIC_COVER_MAX_RATIO = 1.15f
@@ -2288,47 +2274,32 @@ private const val CLASSIC_COVER_MAX_RATIO = 1.15f
 private const val CLASSIC_TIGHT_TOP_GAP = 4
 
 /**
- * How much of its height dissolves at the top: a long, soft fade into the page's colour. The bottom
- * edge stays sharp (owner's choice, 22 Dec).
+ * How much of its height dissolves at the top. Short on purpose: a long fade mixes the dark page
+ * into the picture and dulls its colours (owner, 22 Dec). Sides and bottom stay sharp.
  */
-private const val CLASSIC_TOP_FADE = 0.32f
+private const val CLASSIC_TOP_FADE = 0.16f
 
 /**
- * Fades the top and both sides to nothing, shadow included: drawn into its own layer, then masked
- * with two ramps (DstIn), so the page behind shows through rather than a colour painted over.
+ * Fades the top to nothing: drawn into its own layer, then masked (DstIn), so the page behind
+ * shows through rather than a colour painted over.
  */
-private fun Modifier.classicSideFade(enabled: Boolean = true): Modifier =
-    if (!enabled) {
-        this
-    } else {
-        this
-            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    brush =
-                        androidx.compose.ui.graphics.Brush.horizontalGradient(
-                            0f to Color.Transparent,
-                            CLASSIC_SIDE_FADE to Color.Black,
-                            (1f - CLASSIC_SIDE_FADE) to Color.Black,
-                            1f to Color.Transparent,
-                        ),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                )
-                // The second mask multiplies into the first, so the corners fade both ways.
-                drawRect(
-                    brush =
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            // Smoothstep, sampled: a straight ramp still shows where it starts.
-                            0f to Color.Transparent,
-                            CLASSIC_TOP_FADE * 0.2f to Color.Black.copy(alpha = 0.104f),
-                            CLASSIC_TOP_FADE * 0.4f to Color.Black.copy(alpha = 0.352f),
-                            CLASSIC_TOP_FADE * 0.6f to Color.Black.copy(alpha = 0.648f),
-                            CLASSIC_TOP_FADE * 0.8f to Color.Black.copy(alpha = 0.896f),
-                            CLASSIC_TOP_FADE to Color.Black,
-                            1f to Color.Black,
-                        ),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                )
-            }
-    }
+private fun Modifier.classicTopFade(): Modifier =
+    this
+        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                brush =
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        // Smoothstep, sampled: a straight ramp still shows where it starts.
+                        0f to Color.Transparent,
+                        CLASSIC_TOP_FADE * 0.2f to Color.Black.copy(alpha = 0.104f),
+                        CLASSIC_TOP_FADE * 0.4f to Color.Black.copy(alpha = 0.352f),
+                        CLASSIC_TOP_FADE * 0.6f to Color.Black.copy(alpha = 0.648f),
+                        CLASSIC_TOP_FADE * 0.8f to Color.Black.copy(alpha = 0.896f),
+                        CLASSIC_TOP_FADE to Color.Black,
+                        1f to Color.Black,
+                    ),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
