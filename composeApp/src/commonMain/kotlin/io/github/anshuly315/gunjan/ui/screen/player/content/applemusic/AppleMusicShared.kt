@@ -175,8 +175,9 @@ internal fun appleMusicGradientColorAt(
 
 internal val AppleMusicTextSecondary = Color.White.copy(alpha = 0.72f)
 
-// Artist, times and captions.
-internal val AppleMusicSecondaryText = Color.White.copy(alpha = 0.55f)
+// Artist, times and captions. 0.78, not the 0.55 it was: at 0.55 the times measured 3.7:1 on the
+// phone and the queue's captions 2.9:1, under the 4.5:1 small text needs (design audit, 22 Dec).
+internal val AppleMusicSecondaryText = Color.White.copy(alpha = 0.78f)
 internal val AppleMusicPillInactive = Color.White.copy(alpha = 0.24f)
 internal val AppleMusicTrackInactive = Color.White.copy(alpha = 0.26f)
 internal val AppleMusicTrackActive = Color.White.copy(alpha = 0.92f)
@@ -730,7 +731,7 @@ internal fun AppleMusicTimesRow(
 }
 
 // The quality line sits a step below the times either side of it.
-private val AppleMusicQualityLabel = Color.White.copy(alpha = 0.45f)
+private val AppleMusicQualityLabel = Color.White.copy(alpha = 0.70f)
 
 /** FastRewind(44dp) → Previous, Play/Pause(62dp, plain white — no container disc), FastForward(44dp) → Next. */
 @Composable

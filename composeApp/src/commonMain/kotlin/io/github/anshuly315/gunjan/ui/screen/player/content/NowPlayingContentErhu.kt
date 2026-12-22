@@ -528,12 +528,17 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                     onLongClick = onLongPress,
                 ),
         ) {
-            // The frame: the cover itself, blown up and blurred, then frosted with a white veil.
+            // The frame: the cover itself, blown up and blurred, then frosted with a white veil. The
+            // black over it deepens with a pale cover, so the white title and artist stay readable.
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black.copy(alpha = 0.22f), androidx.compose.ui.graphics.BlendMode.SrcAtop),
+                colorFilter =
+                    androidx.compose.ui.graphics.ColorFilter.tint(
+                        Color.Black.copy(alpha = cardColors.frameTint),
+                        androidx.compose.ui.graphics.BlendMode.SrcAtop,
+                    ),
                 modifier =
                     Modifier
                         .fillMaxSize()

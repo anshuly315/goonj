@@ -449,7 +449,9 @@ private fun AppleMusicContinuePlayingHeader(
             // reads as a mystery toggle.
             Text(
                 text = stringResource(Res.string.endless_queue),
-                style = typography.queueSectionSubtitle,
+                // A control's label, so near-white: at the caption grey it sat at 4.46:1 over a pale
+                // sleeve's page (design audit, 22 Dec).
+                style = typography.queueSectionSubtitle.copy(color = Color.White.copy(alpha = 0.92f)),
                 modifier = Modifier.padding(end = 8.dp),
             )
             Switch(

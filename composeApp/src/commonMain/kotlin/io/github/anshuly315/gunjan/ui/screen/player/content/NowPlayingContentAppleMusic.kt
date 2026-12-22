@@ -1035,6 +1035,9 @@ internal fun BoxScope.AppleMusicArtworkBackdrop(
     // it keeps the vertical darkening that makes the controls readable at the bottom, while the
     // frosted artwork shows through it.
     Box(modifier = Modifier.fillMaxSize().alpha(BACKDROP_TINT_ALPHA).background(backdropBrush))
+    // A plain black wash over it all, so a pale sleeve's frost can't lift the page so far that the
+    // small white captions over it ("Now Playing", "Endless queue") drop under 4.5:1.
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.20f)))
 }
 
 @Composable

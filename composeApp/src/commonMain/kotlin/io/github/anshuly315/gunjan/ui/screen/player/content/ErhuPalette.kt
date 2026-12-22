@@ -3,6 +3,7 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -156,7 +157,37 @@ internal class ErhuColors(
     val accent: Color,
     val onAccent: Color,
     val rim: Color,
+    /** How much black the frosted card lays over its blurred cover, so white text stays readable on a pale sleeve. */
+    val frameTint: Float = MIN_FRAME_TINT,
 )
+
+internal const val MIN_FRAME_TINT = 0.22f
+
+// Brightest the blurred frame may end up (sRGB luma, 0..1) once tinted: with the card's thin white
+// veil on top, white text then keeps about 4.5:1 against it.
+private const val FRAME_TARGET_LUMA = 0.30f
+
+/**
+ * Luma of the brighter parts of the lower 60% of a square sample (its 75th percentile), the part of
+ * the cover the card's text sits over. Not the mean: a cover with a bright patch beside dark ones
+ * (Golmaal 3's yellow under its blue) averaged out dark and left the text over the patch at 3.6:1.
+ */
+private fun lowerLuma(pixels: IntArray): Float {
+    val side = kotlin.math.sqrt(pixels.size.toDouble()).toInt()
+    if (side <= 0) return 0f
+    val lumas = ArrayList<Float>(side * side)
+    for (y in (side * 2 / 5) until side) {
+        for (x in 0 until side) {
+            val c = pixels[y * side + x]
+            lumas += (0.2126f * ((c shr 16) and 0xFF) + 0.7152f * ((c shr 8) and 0xFF) + 0.0722f * (c and 0xFF)) / 255f
+        }
+    }
+    if (lumas.isEmpty()) return 0f
+    lumas.sort()
+    return lumas[(lumas.size * 3 / 4).coerceAtMost(lumas.size - 1)]
+}
+
+private fun frameTintFor(luma: Float): Float = if (luma <= 0f) MIN_FRAME_TINT else maxOf(MIN_FRAME_TINT, 1f - FRAME_TARGET_LUMA / luma).coerceAtMost(0.8f)
 
 /** The artwork's palette, sampled small once per artwork, with the colours cross-fading on a track change. */
 @Composable
@@ -168,10 +199,14 @@ internal fun rememberErhuColors(
     // copied into a readable one first (drawing it into a software canvas throws, which used to
     // leave every card on the seed colour).
     val seedPalette = remember(seed) { ErhuPalette.fromSeed(seed) }
-    val sampled by produceState<ErhuPalette?>(null, bitmap) {
-        value = bitmap?.let { b -> withContext(Dispatchers.Default) { b.samplePixels()?.let { ErhuPalette.fromPixels(it) } } }
+    val sampled by produceState<Pair<ErhuPalette, Float>?>(null, bitmap) {
+        value =
+            bitmap?.let { b ->
+                withContext(Dispatchers.Default) { b.samplePixels()?.let { ErhuPalette.fromPixels(it) to frameTintFor(lowerLuma(it)) } }
+            }
     }
-    val palette = sampled ?: seedPalette
+    val palette = sampled?.first ?: seedPalette
+    val frameTint by animateFloatAsState(sampled?.second ?: MIN_FRAME_TINT, tween(600), label = "frameTint")
     val spec = tween<Color>(600)
     val g0 by animateColorAsState(Color(palette.gradient[0]), spec, label = "g0")
     val g1 by animateColorAsState(Color(palette.gradient[1]), spec, label = "g1")
@@ -182,7 +217,7 @@ internal fun rememberErhuColors(
     val content by animateColorAsState(Color(palette.content), spec, label = "content")
     val accent by animateColorAsState(Color(palette.accent), spec, label = "accent")
     val rim by animateColorAsState(Color(palette.rim), spec, label = "rim")
-    return ErhuColors(listOf(g0, g1, g2), listOf(c0, c1, c2), content, accent, Color(ErhuPalette.readableOn(accent.toArgb())), rim)
+    return ErhuColors(listOf(g0, g1, g2), listOf(c0, c1, c2), content, accent, Color(ErhuPalette.readableOn(accent.toArgb())), rim, frameTint)
 }
 
 private fun ImageBitmap.samplePixels(size: Int = 32): IntArray? =
