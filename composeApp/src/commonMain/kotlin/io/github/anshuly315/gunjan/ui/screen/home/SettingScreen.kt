@@ -1227,6 +1227,41 @@ fun SettingScreen(
                         smallSubtitle = true,
                         switch = (amAnimatedArtwork to { viewModel.setAMAnimatedArtwork(it) }),
                     )
+                    // A song title too long for the player scrolls slowly while it plays: once as the song
+                    // starts, then once every 30 s. Off, it ends in "…".
+                    run {
+                        val titleStore = org.koin.compose.koinInject<DataStoreManager>()
+                        val titleScope = rememberCoroutineScope()
+                        val titleScroll by remember(titleStore) { titleStore.getString(io.github.anshuly315.gunjan.ui.theme.PLAYER_TITLE_SCROLL_KEY) }
+                            .collectAsStateWithLifecycle(initialValue = null)
+                        SettingItem(
+                            title = "Scroll long titles",
+                            subtitle = "A song title too long for the player scrolls slowly while the song plays, then rests for 30 seconds",
+                            smallSubtitle = true,
+                            switch = (
+                                (titleScroll != "false") to { on: Boolean ->
+                                    titleScope.launch { titleStore.putString(io.github.anshuly315.gunjan.ui.theme.PLAYER_TITLE_SCROLL_KEY, on.toString()) }
+                                }
+                            ),
+                        )
+                    }
+                    // The cover grows as a song plays and settles back as it stops, in every player layout.
+                    run {
+                        val zoomStore = org.koin.compose.koinInject<DataStoreManager>()
+                        val zoomScope = rememberCoroutineScope()
+                        val coverZoom by remember(zoomStore) { zoomStore.getString(io.github.anshuly315.gunjan.ui.screen.player.PLAYER_COVER_ZOOM_KEY) }
+                            .collectAsStateWithLifecycle(initialValue = null)
+                        SettingItem(
+                            title = "Cover zooms with play",
+                            subtitle = "The cover grows a little when the song plays and shrinks back when it stops",
+                            smallSubtitle = true,
+                            switch = (
+                                (coverZoom != "false") to { on: Boolean ->
+                                    zoomScope.launch { zoomStore.putString(io.github.anshuly315.gunjan.ui.screen.player.PLAYER_COVER_ZOOM_KEY, on.toString()) }
+                                }
+                            ),
+                        )
+                    }
                     // Poweramp-style player gestures: what a double tap and a long press on the open player do.
                     io.github.anshuly315.gunjan.ui.screen.player.PlayerGestureSettings()
                 }

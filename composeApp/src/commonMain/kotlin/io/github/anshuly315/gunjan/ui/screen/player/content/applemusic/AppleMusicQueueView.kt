@@ -4,12 +4,13 @@ package io.github.anshuly315.gunjan.ui.screen.player.content.applemusic
 
 import io.github.anshuly315.gunjan.ui.screen.player.content.canShuffleRepeat
 import io.github.anshuly315.gunjan.ui.screen.player.content.canAddToPlaylist
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +55,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
@@ -64,12 +66,14 @@ import io.github.anshuly315.gunjan.expect.ui.VerticalScrollBar
 import io.github.anshuly315.gunjan.ui.component.DraggableItem
 import io.github.anshuly315.gunjan.ui.component.SongFullWidthItems
 import io.github.anshuly315.gunjan.ui.component.rememberDragDropState
+import io.github.anshuly315.gunjan.ui.icon.FormatListBulleted
 import io.github.anshuly315.gunjan.ui.icon.Info
 import io.github.anshuly315.gunjan.ui.icon.PlaylistAdd
 import io.github.anshuly315.gunjan.ui.icon.Repeat
 import io.github.anshuly315.gunjan.ui.icon.RepeatOne
 import io.github.anshuly315.gunjan.ui.icon.Shuffle
 import io.github.anshuly315.gunjan.ui.icon.SimpIcons
+import io.github.anshuly315.gunjan.ui.icon.ViewCarousel
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentActions
 import io.github.anshuly315.gunjan.ui.screen.player.content.NowPlayingContentState
 import io.github.anshuly315.gunjan.viewModel.UIEvent
@@ -118,18 +122,13 @@ internal fun AppleMusicQueueView(
     // removeMediaItem/getUnshuffledIndex, which all treat their index argument as "current
     // shuffle/display order", i.e. exactly artworkQueue's own order. `offset` converts a position
     // within this UPCOMING-ONLY sublist back to that absolute space.
-    // Cards player: the next three songs are a fanned deck of cards above the list, and the list
-    // carries on after them. Everything below counts from the end of the deck.
+    val offset = state.currentOrderIndex + 1
+    // Cards player: everything still to come is a wall of small cards, two rows deep, swiped sideways.
+    // The plain list is one tap away, for dragging songs into another order. The choice is kept.
     val cardsMode = LocalAppleMusicCards.current
-    val deck =
-        remember(state.artworkQueue, state.currentOrderIndex, cardsMode) {
-            if (!cardsMode || state.currentOrderIndex < 0) {
-                emptyList()
-            } else {
-                state.artworkQueue.withIndex().drop(state.currentOrderIndex + 1).take(3)
-            }
-        }
-    val offset = state.currentOrderIndex + 1 + deck.size
+    val queueViewChoice by remember(dataStoreManager) { dataStoreManager.getString(QUEUE_VIEW_KEY) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val asCards = cardsMode && queueViewChoice != QUEUE_VIEW_LIST
     // withIndex() BEFORE drop(), so every row carries the index it had in the full queue.
     //
     // This used to be a plain drop() with `offset + localIndex` added back at click time, and that
@@ -182,13 +181,15 @@ internal fun AppleMusicQueueView(
             typography = typography,
             activePillContainer = activePillContainer,
             activePillContent = activePillContent,
+            asCards = asCards.takeIf { cardsMode },
+            onToggleView = {
+                coroutineScope.launch { dataStoreManager.putString(QUEUE_VIEW_KEY, if (asCards) QUEUE_VIEW_LIST else QUEUE_VIEW_CARDS) }
+            },
             modifier = Modifier.padding(bottom = 8.dp),
         )
-        if (deck.isNotEmpty()) {
-            UpNextCardDeck(deck = deck, typography = typography, onPlay = actions.onSeekToQueueIndex)
-        }
 
         val lazyListState = rememberLazyListState()
+        val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
         // rememberDragDropState stores this lambda in remember(lazyListState), so it is frozen at
         // FIRST composition — capturing `offset` directly would keep using the offset from the
         // track that was playing back then and swap the wrong two rows after any track change.
@@ -205,7 +206,7 @@ internal fun AppleMusicQueueView(
         // is what "showing the current position" means for an upcoming-only list.
         LaunchedEffect(state.currentOrderIndex) {
             if (state.currentOrderIndex >= 0) {
-                lazyListState.animateScrollToItem(0)
+                if (asCards) gridState.animateScrollToItem(0) else lazyListState.animateScrollToItem(0)
             }
         }
 
@@ -213,20 +214,35 @@ internal fun AppleMusicQueueView(
         val loadMoreState by remember {
             derivedStateOf { musicServiceHandler.queueData.value?.queueState ?: QueueData.StateSource.STATE_CREATED }
         }
-        val shouldLoadMore by remember {
+        val shouldLoadMore by remember(asCards) {
             derivedStateOf {
+                if (asCards) {
+                    val info = gridState.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
+                    return@derivedStateOf last.index >= info.totalItemsCount - 6 && info.totalItemsCount > 0
+                }
                 val layoutInfo = lazyListState.layoutInfo
                 val lastVisibleItem = layoutInfo.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
                 lastVisibleItem.index >= layoutInfo.totalItemsCount - 3 && layoutInfo.totalItemsCount > 0
             }
         }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(asCards) {
             snapshotFlow { shouldLoadMore }
                 .collect { if (it && loadMoreState == QueueData.StateSource.STATE_INITIALIZED) musicServiceHandler.loadMore() }
         }
         var overscrollJob by remember { mutableStateOf<Job?>(null) }
 
-        Box(
+        if (asCards) {
+            QueueCardWall(
+                upcoming = upcoming,
+                keyOf = { rowKeys.getOrElse(it.index) { _ -> it.value.videoId } },
+                gridState = gridState,
+                typography = typography,
+                onPlay = actions.onSeekToQueueIndex,
+                onMore = { index, track -> actions.onQueueItemMore(index, track) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else Box(
             modifier =
                 Modifier
                     .weight(1f)
@@ -415,6 +431,9 @@ private fun AppleMusicContinuePlayingHeader(
     activePillContainer: Color,
     activePillContent: Color,
     modifier: Modifier = Modifier,
+    // Cards player only: whether the wall of cards shows (false = the list); null hides the button.
+    asCards: Boolean? = null,
+    onToggleView: () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
     // remember the mapped flow: a bare .map in composition builds a new Flow every recomposition
@@ -442,6 +461,16 @@ private fun AppleMusicContinuePlayingHeader(
                         style = typography.queueSectionHeader,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (asCards != null) {
+                androidx.compose.material3.IconButton(onClick = onToggleView) {
+                    Icon(
+                        imageVector = if (asCards) SimpIcons.FormatListBulleted else SimpIcons.ViewCarousel,
+                        contentDescription = if (asCards) "Show the queue as a list" else "Show the queue as cards",
+                        tint = Color.White.copy(alpha = 0.92f),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -487,47 +516,91 @@ private val QUEUE_TOP_FADE = 24.dp
 private val QUEUE_BOTTOM_FADE = 48.dp
 
 
+/** How the Cards player shows its queue: the wall of cards (absent = this) or the list. */
+private const val QUEUE_VIEW_KEY = "player_queue_view"
+private const val QUEUE_VIEW_LIST = "list"
+private const val QUEUE_VIEW_CARDS = "cards"
+
+/** Below this height one row of larger cards reads better than two of tiny ones. */
+private val QUEUE_TWO_ROW_MIN = 220.dp
+
+// Padding inside a card, and its two lines of text (grows with the font size): what the cover gives up.
+private val QUEUE_CARD_PADDING = 18.dp
+private val QUEUE_CARD_LINES = 40.sp
+
 /**
- * The next songs as a fanned deck of erhu cards (the Cards player's queue): the first card in
- * front, the others turned and tucked behind it. Tapping a card plays that song.
+ * Everything still to come as small glass cards, numbered in playing order (down, then across). It
+ * scrolls sideways through the whole queue, and an endless queue adds more as the end nears. A tap
+ * plays the song, a long press opens its menu.
  */
 @Composable
-private fun UpNextCardDeck(
-    deck: List<IndexedValue<com.maxrave.domain.data.model.browse.album.Track>>,
+private fun QueueCardWall(
+    upcoming: List<IndexedValue<com.maxrave.domain.data.model.browse.album.Track>>,
+    keyOf: (IndexedValue<com.maxrave.domain.data.model.browse.album.Track>) -> Any,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     typography: AppleMusicTypography,
     onPlay: (Int) -> Unit,
+    onMore: (Int, com.maxrave.domain.data.model.browse.album.Track) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    androidx.compose.foundation.layout.Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 8.dp),
-    ) {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.fillMaxWidth().height(150.dp),
-            contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier.padding(bottom = 10.dp)) {
+        val gap = 10.dp
+        val rows = if (maxHeight >= QUEUE_TWO_ROW_MIN) 2 else 1
+        val cover = ((maxHeight - gap * (rows - 1)) / rows - QUEUE_CARD_PADDING - with(LocalDensity.current) { QUEUE_CARD_LINES.toDp() }).coerceIn(48.dp, 160.dp)
+        val shape = io.github.anshuly315.gunjan.ui.theme.appRounded(16.dp)
+        androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+            rows = androidx.compose.foundation.lazy.grid.GridCells.Fixed(rows),
+            state = gridState,
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(gap),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // Drawn back to front so the next song's card lands on top.
-            deck.withIndex().reversed().forEach { (depth, item) ->
-                val url = item.value.thumbnails?.lastOrNull()?.url
-                SongCardThumb(
-                    url = url,
-                    corner = 16.dp,
+            items(count = upcoming.size, key = { keyOf(upcoming[it]) }) { position ->
+                val item = upcoming[position]
+                val track = item.value
+                Column(
                     modifier =
                         Modifier
-                            .padding(start = (depth * 78).dp)
-                            .size(136.dp)
-                            .graphicsLayer {
-                                val k = 1f - 0.08f * depth
-                                scaleX = k
-                                scaleY = k
-                                rotationZ = 5f * depth
-                                alpha = 1f - 0.12f * depth
-                            }.clickable { onPlay(item.index) },
-                )
+                            .animateItem()
+                            .width(cover + 12.dp)
+                            .clip(shape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.20f), shape)
+                            .combinedClickable(
+                                onLongClickLabel = "Song menu",
+                                onLongClick = { onMore(item.index, track) },
+                                onClick = { onPlay(item.index) },
+                            ).padding(6.dp),
+                ) {
+                    Box {
+                        SongCardThumb(url = track.thumbnails?.lastOrNull()?.url, corner = 11.dp, modifier = Modifier.size(cover))
+                        Text(
+                            text = "${position + 1}",
+                            style = typography.compactArtist.copy(color = Color.White, fontSize = 11.sp, lineHeight = 14.sp),
+                            modifier =
+                                Modifier
+                                    .padding(5.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.6f))
+                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
+                    }
+                    Text(
+                        text = track.title,
+                        style = typography.compactArtist.copy(color = Color.White, fontSize = 12.sp, lineHeight = 15.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = track.artists?.joinToString { it.name }.orEmpty(),
+                        style = typography.compactArtist.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Text(
-            text = "Tap a card to play it",
-            style = typography.compactArtist,
-            modifier = Modifier.padding(top = 6.dp),
-        )
     }
 }

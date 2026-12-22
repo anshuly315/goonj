@@ -205,6 +205,7 @@ internal actual fun rememberVisualizerFadeSettings(): VisualizerFadeSettings {
 internal actual fun VisualizerSurface(
     modifier: Modifier,
     aboveContent: Boolean,
+    edges: VisualizerEdges?,
 ) {
     val context = LocalContext.current
     remember { VisSession.init(context) }
@@ -222,9 +223,25 @@ internal actual fun VisualizerSurface(
         delay(seconds * 1000L)
         VisSession.step(1)
     }
+    // The cover's shape, in pixels for the GL side. Only a surface above the window can be
+    // see-through (one under it already shows through a hole), so only the cover modes get one.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(view, edges, density) {
+        view?.setEdgeMask(
+            edges?.let {
+                io.github.anshuly315.gunjan.visualizer.VisualizerEdgeMask(
+                    cornerRadiusPx = with(density) { it.cornerRadius.toPx() },
+                    sideFade = it.sideFade,
+                    topFade = it.topFade,
+                    bottomFade = it.bottomFade,
+                    smooth = it.smooth,
+                )
+            },
+        )
+    }
     AndroidView(
         factory = { ctx ->
-            VisualizerView(ctx).also {
+            VisualizerView(ctx, translucent = aboveContent).also {
                 // A surface normally sits under the window and shows through a hole the view clears,
                 // which an offscreen layer anywhere above it swallows (the Apple Music cover page has
                 // one). On top of the window it needs no hole: only for the cover, which nothing covers.

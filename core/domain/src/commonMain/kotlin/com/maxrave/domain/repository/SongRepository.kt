@@ -78,6 +78,9 @@ interface SongRepository {
 
     fun insertSong(songEntity: SongEntity): Flow<Long>
 
+    /** Writes [song]'s title, album and artists over the saved row; for phone files whose tags were edited. */
+    fun updatePhoneSongTags(song: SongEntity): Flow<Int>
+
     fun updateThumbnailsSongEntity(
         thumbnail: String,
         videoId: String,

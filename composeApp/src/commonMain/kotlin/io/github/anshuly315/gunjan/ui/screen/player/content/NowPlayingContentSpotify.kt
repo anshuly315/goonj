@@ -2,8 +2,10 @@
 
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import androidx.compose.ui.draw.drawWithContent
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
+import io.github.anshuly315.gunjan.ui.screen.player.coverPlayZoom
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
 import androidx.compose.ui.graphics.graphicsLayer
@@ -263,6 +265,26 @@ fun NowPlayingContentSpotify(
             PlayerGapMemory.put("classic", screenInfo.hDP, middleLayoutPaddingDp)
         }
     }
+    // The cover is as tall as the page allows, never taller: at a fixed 4:5 it pushed the bottom
+    // button row (info, output, playlist, lyrics, visualizer, queue) off a phone 880dp tall. On such
+    // a page the gap above the cover goes first (its top fades into the page anyway), then height.
+    val fullCoverHeight = screenInfo.wDP / CLASSIC_COVER_RATIO
+    val portraitPage = screenInfo.wDP < screenInfo.hDP
+    val coverRoom =
+        if (portraitPage && topAppBarHeightDp > 0 && infoLayoutHeightDp > 0) {
+            (screenInfo.hDP - topAppBarHeightDp - infoLayoutHeightDp - 2 * minimumPaddingDp - CLASSIC_TIGHT_TOP_GAP)
+                .also { PlayerGapMemory.put("classic-cover", screenInfo.hDP, it) }
+        } else {
+            PlayerGapMemory.get("classic-cover", screenInfo.hDP)
+        }
+    val coverTight = portraitPage && coverRoom > 0 && coverRoom + CLASSIC_TIGHT_TOP_GAP - minimumPaddingDp < fullCoverHeight
+    val coverRatio =
+        if (coverTight) {
+            (screenInfo.wDP / coverRoom.toFloat()).coerceIn(CLASSIC_COVER_RATIO, CLASSIC_COVER_MAX_RATIO)
+        } else {
+            CLASSIC_COVER_RATIO
+        }
+    val coverTopGapDp = if (coverTight) CLASSIC_TIGHT_TOP_GAP else middleLayoutPaddingDp
 
     // Fullscreen overlay
     var showHideFullscreenOverlay by rememberSaveable {
@@ -539,7 +561,7 @@ fun NowPlayingContentSpotify(
                                     modifier =
                                         Modifier
                                             .animateContentSize()
-                                            .height(middleLayoutPaddingDp.dp)
+                                            .height(coverTopGapDp.dp)
                                             .fillMaxWidth(),
                                 )
                                 Box(
@@ -548,7 +570,7 @@ fun NowPlayingContentSpotify(
                                             .fillMaxWidth()
                                             .padding(horizontal = CLASSIC_COVER_SIDE_PADDING)
                                             .alpha(if (pageHasCanvas) 0f else 1f)
-                                            .aspectRatio(CLASSIC_COVER_RATIO),
+                                            .aspectRatio(coverRatio),
                                 ) {
                                     if (isCurrentArtworkPage) {
                                         // Live artwork (drives palette extraction via setBitmap).
@@ -570,7 +592,13 @@ fun NowPlayingContentSpotify(
                                                     .align(Alignment.Center)
                                                     // The still cover melts into the page at its sides;
                                                     // a video keeps its hard frame.
-                                                    .classicSideFade(enabled = !state.screenData.isVideo || !state.shouldShowVideo)
+                                                    .then(
+                                                        if (state.screenData.isVideo && state.shouldShowVideo) {
+                                                            Modifier
+                                                        } else {
+                                                            Modifier.coverPlayZoom(state.controllerState.isPlaying)
+                                                        },
+                                                    ).classicSideFade(enabled = !state.screenData.isVideo || !state.shouldShowVideo)
                                                     .background(Color.Transparent)
                                                     .shadow(
                                                         elevation = 3.dp,
@@ -582,6 +610,7 @@ fun NowPlayingContentSpotify(
                                                         ambientColor = Color.Transparent,
                                                     ),
                                         ) {
+                                            val coverHidden = io.github.anshuly315.gunjan.ui.screen.player.coverReplacedByVisual()
                                             AsyncImage(
                                                 model =
                                                     ImageRequest
@@ -618,7 +647,7 @@ fun NowPlayingContentSpotify(
                                                             } else {
                                                                 Modifier
                                                                     .fillMaxWidth()
-                                                                    .aspectRatio(if (!state.screenData.isVideo) CLASSIC_COVER_RATIO else 16f / 9)
+                                                                    .aspectRatio(if (!state.screenData.isVideo) coverRatio else 16f / 9)
                                                             },
                                                         ).background(Color.Transparent)
                                                         // Where the mini player's cover flies to as the player opens.
@@ -626,7 +655,9 @@ fun NowPlayingContentSpotify(
                                                         .clip(
                                                             if (state.screenData.isVideo && state.shouldShowVideo) ArtworkShape else androidx.compose.ui.graphics.RectangleShape,
                                                         ).alpha(
-                                                            if (!state.screenData.isVideo || !state.shouldShowVideo) 1f else 0f,
+                                                            // Hidden while the visualizer plays in its place, so
+                                                            // the visual's faded edges show the page, not the cover.
+                                                            if ((!state.screenData.isVideo || !state.shouldShowVideo) && !coverHidden) 1f else 0f,
                                                         ),
                                             )
                                             PlayerCoverVisual(
@@ -635,8 +666,10 @@ fun NowPlayingContentSpotify(
                                                         .align(Alignment.Center)
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
-                                                        .aspectRatio(if (!state.screenData.isVideo) CLASSIC_COVER_RATIO else 16f / 9),
+                                                        .aspectRatio(if (!state.screenData.isVideo) coverRatio else 16f / 9),
                                                 enabled = !state.screenData.isVideo || !state.shouldShowVideo,
+                                                // The same top and side fade as the cover (classicSideFade).
+                                                edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(sideFade = CLASSIC_SIDE_FADE, topFade = CLASSIC_TOP_FADE, smooth = true),
                                             )
                                         }
 
@@ -809,6 +842,7 @@ fun NowPlayingContentSpotify(
                                             modifier =
                                                 Modifier
                                                     .align(Alignment.Center)
+                                                    .coverPlayZoom(state.controllerState.isPlaying)
                                                     .classicSideFade()
                                                     .background(Color.Transparent)
                                                     .shadow(
@@ -846,7 +880,7 @@ fun NowPlayingContentSpotify(
                                                         .align(Alignment.Center)
                                                         .padding(3.dp)
                                                         .fillMaxWidth()
-                                                        .aspectRatio(CLASSIC_COVER_RATIO)
+                                                        .aspectRatio(coverRatio)
                                                         .clip(androidx.compose.ui.graphics.RectangleShape),
                                             )
                                         }
@@ -964,7 +998,7 @@ fun NowPlayingContentSpotify(
                                     Modifier
                                         .animateContentSize()
                                         .height(
-                                            middleLayoutPaddingDp.dp,
+                                            coverTopGapDp.dp,
                                         ).fillMaxWidth(),
                             )
 
@@ -985,7 +1019,7 @@ fun NowPlayingContentSpotify(
                                                         .value
                                                         .toInt()
                                                 }
-                                        }.aspectRatio(CLASSIC_COVER_RATIO),
+                                        }.aspectRatio(coverRatio),
                             )
 
                             // Spotify-style current lyric line — vertically centered in the gap
@@ -1750,15 +1784,13 @@ fun NowPlayingContentSpotify(
                                     style = typo().bodyMedium,
                                     color = Color.White,
                                     maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
                                             .wrapContentHeight(
                                                 align = Alignment.CenterVertically,
-                                            ).basicMarquee(
-                                                iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
-                                                animationMode = MarqueeAnimationMode.Immediately,
-                                            ).focusable(),
+                                            ).playerTitleMarquee(state.controllerState.isPlaying).focusable(),
                                 )
                                 val artistRowState = rememberLazyListState()
                                 LazyRow(
@@ -1917,15 +1949,13 @@ internal fun NowPlayingTrackInfoRow(
                 text = state.screenData.nowPlayingTitle,
                 style = typo().titleMedium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = Color.White,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
-                        .basicMarquee(
-                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
-                            animationMode = MarqueeAnimationMode.Immediately,
-                        ).focusable(),
+                        .playerTitleMarquee(state.controllerState.isPlaying).focusable(),
             )
             Spacer(modifier = Modifier.height(3.dp))
             val artistRowState = rememberLazyListState()
@@ -1966,7 +1996,7 @@ internal fun NowPlayingTrackInfoRow(
                 }
             }
         }
-        if (state.isUserLoggedIn) {
+        if (state.isUserLoggedIn && state.isYouTube()) {
             Spacer(modifier = Modifier.size(16.dp))
             Crossfade(
                 targetState = state.likeStatus,
@@ -2251,9 +2281,21 @@ private val CLASSIC_COVER_SIDE_PADDING = 0.dp
 /** How much of the cover's width, at each side, fades into the page. */
 private const val CLASSIC_SIDE_FADE = 0.22f
 
+/** The flattest the cover may get on a short page (width / height). */
+private const val CLASSIC_COVER_MAX_RATIO = 1.15f
+
+/** The gap between the top bar and the cover on a page with no room to spare, in dp. */
+private const val CLASSIC_TIGHT_TOP_GAP = 4
+
 /**
- * Fades the left and right edges to nothing, shadow included: drawn into its own layer, then masked
- * with a horizontal ramp (DstIn), so the page behind shows through rather than a colour painted over.
+ * How much of its height dissolves at the top: a long, soft fade into the page's colour. The bottom
+ * edge stays sharp (owner's choice, 22 Dec).
+ */
+private const val CLASSIC_TOP_FADE = 0.32f
+
+/**
+ * Fades the top and both sides to nothing, shadow included: drawn into its own layer, then masked
+ * with two ramps (DstIn), so the page behind shows through rather than a colour painted over.
  */
 private fun Modifier.classicSideFade(enabled: Boolean = true): Modifier =
     if (!enabled) {
@@ -2270,6 +2312,21 @@ private fun Modifier.classicSideFade(enabled: Boolean = true): Modifier =
                             CLASSIC_SIDE_FADE to Color.Black,
                             (1f - CLASSIC_SIDE_FADE) to Color.Black,
                             1f to Color.Transparent,
+                        ),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                )
+                // The second mask multiplies into the first, so the corners fade both ways.
+                drawRect(
+                    brush =
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            // Smoothstep, sampled: a straight ramp still shows where it starts.
+                            0f to Color.Transparent,
+                            CLASSIC_TOP_FADE * 0.2f to Color.Black.copy(alpha = 0.104f),
+                            CLASSIC_TOP_FADE * 0.4f to Color.Black.copy(alpha = 0.352f),
+                            CLASSIC_TOP_FADE * 0.6f to Color.Black.copy(alpha = 0.648f),
+                            CLASSIC_TOP_FADE * 0.8f to Color.Black.copy(alpha = 0.896f),
+                            CLASSIC_TOP_FADE to Color.Black,
+                            1f to Color.Black,
                         ),
                     blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                 )

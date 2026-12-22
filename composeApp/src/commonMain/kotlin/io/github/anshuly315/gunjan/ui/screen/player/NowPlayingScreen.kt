@@ -225,6 +225,14 @@ fun NowPlayingScreenContent(
         .getNowPlayingStyle()
         .collectAsStateWithLifecycle<String?>(initialValue = null)
 
+    // Settings → Now Playing → "Scroll long titles" (absent = on), handed to every style's title.
+    val coverZoomStore = koinInject<com.maxrave.domain.manager.DataStoreManager>()
+    val coverZoom by remember(coverZoomStore) { coverZoomStore.getString(PLAYER_COVER_ZOOM_KEY) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val titleScrollStore = koinInject<com.maxrave.domain.manager.DataStoreManager>()
+    val titleScroll by remember(titleScrollStore) { titleScrollStore.getString(io.github.anshuly315.gunjan.ui.theme.PLAYER_TITLE_SCROLL_KEY) }
+        .collectAsStateWithLifecycle(initialValue = null)
+
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
     val nowPlayingState by sharedViewModel.nowPlayingState.collectAsStateWithLifecycle()
@@ -1136,6 +1144,7 @@ fun NowPlayingScreenContent(
         }
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(io.github.anshuly315.gunjan.ui.theme.LocalPlayerTitleScroll provides (titleScroll != "false"), LocalPlayerCoverZoom provides (coverZoom != "false")) {
     PlayerVisualizerHost(isPlaying = controllerState.isPlaying) {
     PlayerGestureLayer(actions = actions, onAlbumStep = albumStep) {
         when (nowPlayingStyle) {
@@ -1166,6 +1175,7 @@ fun NowPlayingScreenContent(
                     actions = actions,
                 )
         }
+    }
     }
     }
 }

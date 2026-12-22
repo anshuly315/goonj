@@ -64,6 +64,13 @@ class PlayerArtworkSlot {
 val LocalPlayerArtworkSlot = compositionLocalOf<PlayerArtworkSlot?> { null }
 
 /**
+ * True while the visual plays in the cover's place. A layout whose visual fades at its edges hides
+ * its cover meanwhile: otherwise the cover shows through wherever the visual fades out.
+ */
+@Composable
+fun coverReplacedByVisual(): Boolean = LocalPlayerArtworkSlot.current?.coverVisual == true
+
+/**
  * Put inside the box that holds the current page's cover, above the cover image. Draws nothing and
  * takes no touches unless the visualizer is set to play in the cover; then the visual sits exactly
  * over the cover. Swipes still reach the artwork pager, which is an ancestor of this.
@@ -73,6 +80,8 @@ fun PlayerCoverVisual(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     aboveContent: Boolean = true,
+    /** The cover's shape (rounded corners, faded edges), so the visual takes it too. */
+    edges: io.github.anshuly315.gunjan.expect.ui.VisualizerEdges? = null,
 ) {
     val slot = LocalPlayerArtworkSlot.current ?: return
     Box(
@@ -81,7 +90,7 @@ fun PlayerCoverVisual(
                 if (enabled && coordinates.isAttached) slot.bounds = coordinates.boundsInRoot()
             },
     ) {
-        if (enabled && slot.coverVisual) VisualizerSurface(Modifier.fillMaxSize(), aboveContent = aboveContent)
+        if (enabled && slot.coverVisual) VisualizerSurface(Modifier.fillMaxSize(), aboveContent = aboveContent, edges = edges)
     }
 }
 

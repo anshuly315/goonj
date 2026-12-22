@@ -241,3 +241,9 @@
 # MediaPipe logs through Flogger, whose class setup reads class names by reflection.
 -keep class com.google.common.flogger.** { *; }
 -dontwarn com.google.common.flogger.**
+
+# jaudiotagger builds each tag frame by name (Class.forName "...framebody.FrameBodyTIT2") and copies
+# them through reflected constructors. R8 removed those classes, so saving tags in a release build
+# failed with "Field with key of:TIT2:does not accept cannot parse data".
+-keep class org.jaudiotagger.tag.** { *; }
+-dontwarn org.jaudiotagger.**

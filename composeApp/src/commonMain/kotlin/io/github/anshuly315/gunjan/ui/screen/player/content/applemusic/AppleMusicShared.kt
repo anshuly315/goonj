@@ -1,5 +1,7 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content.applemusic
 
+import io.github.anshuly315.gunjan.ui.screen.player.content.isYouTube
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import io.github.anshuly315.gunjan.ui.icon.GraphicEq
 import io.github.anshuly315.gunjan.ui.screen.player.VisualizerModeToast
 import io.github.anshuly315.gunjan.ui.screen.player.visualizerLongPress
@@ -380,7 +382,7 @@ internal fun AppleMusicHeaderActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.isUserLoggedIn) {
+        if (state.isUserLoggedIn && state.isYouTube()) {
             // 40dp target around a 22dp glyph: a bare 22dp clickable is under half the Material
             // minimum, on the row that gets tapped most.
             Box(
@@ -483,14 +485,15 @@ internal fun AppleMusicCompactHeader(
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            // Ellipsis, not marquee: a marquee in this narrow header scrolls constantly and
-            // snapshots as garbage ("Vill Be Okay … Eve" in the first device screenshots).
+            // The slow player-title scroll (a pass, then 30 s still), not the old constant marquee that
+            // scrolled all the time here and snapshotted as garbage ("Vill Be Okay … Eve"). Paused,
+            // it ends in an ellipsis.
             Text(
                 text = state.screenData.nowPlayingTitle,
                 style = typography.compactTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().playerTitleMarquee(state.controllerState.isPlaying),
             )
             Spacer(modifier = Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -908,6 +911,9 @@ internal fun AppleMusicActionRow(
     modifier: Modifier = Modifier,
     // Off for phone files, podcasts and stations: YouTube comments have nothing to show there.
     commentsAvailable: Boolean = true,
+    // Off for phone files and stations: a room plays YouTube ids, which other phones can open and a
+    // file on this phone or a station stream they cannot. Kept while in a room, so it can be left.
+    listenTogetherAvailable: Boolean = true,
 ) = LeftToRight {
     // Straight off the repository, like ListenTogetherIconButton: one boolean off a StateFlow is all
     // the capsule needs, and a ViewModel for it would be built every time the player opens.
@@ -917,7 +923,8 @@ internal fun AppleMusicActionRow(
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down
         // to 36dp (the glyph still clear of the capsule's rounded ends): the row fits down to 190dp.
-        val segments = (if (commentsAvailable) 3 else 2) + (if (visualizerSupported) 1 else 0)
+        val showListen = listenTogetherAvailable || room.inRoom
+        val segments = 1 + (if (showListen) 1 else 0) + (if (commentsAvailable) 1 else 0) + (if (visualizerSupported) 1 else 0)
         val segmentWidth =
             ((maxWidth - DOCK_BUTTON_SIZE * 2 - 2.dp - 16.dp) / segments).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
         // A quarter of the spare width at each end, the rest between. SpaceEvenly
@@ -960,20 +967,22 @@ internal fun AppleMusicActionRow(
                     highlighted = false,
                     onClick = onOpenOutput,
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                AppleMusicCapsuleSegment(
-                    icon = SimpIcons.Groups,
-                    width = segmentWidth,
-                    label = "Listen together",
-                    highlighted = room.inRoom,
-                    onClick = onOpenListenTogether,
-                )
+                if (showListen) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White.copy(alpha = 0.20f)),
+                    )
+                    AppleMusicCapsuleSegment(
+                        icon = SimpIcons.Groups,
+                        width = segmentWidth,
+                        label = "Listen together",
+                        highlighted = room.inRoom,
+                        onClick = onOpenListenTogether,
+                    )
+                }
                 if (commentsAvailable) {
                     Box(
                         modifier =
@@ -1193,6 +1202,7 @@ internal fun AppleMusicBottomCluster(
             onOpenListenTogether = actions.onOpenListenTogether,
             onOpenComments = { if (state.showComments()) actions.onShowComments() },
             commentsAvailable = state.showComments(),
+            listenTogetherAvailable = state.isYouTube(),
         )
         if (outputChip != null) {
             Spacer(modifier = Modifier.height(10.dp))

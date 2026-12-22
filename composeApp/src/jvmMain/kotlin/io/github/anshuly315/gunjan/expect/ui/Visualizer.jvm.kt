@@ -18,6 +18,7 @@ internal actual fun VisualizerOverlay(onClose: () -> Unit) {
 internal actual fun VisualizerSurface(
     modifier: Modifier,
     aboveContent: Boolean,
+    edges: VisualizerEdges?,
 ) = Unit
 
 @Composable

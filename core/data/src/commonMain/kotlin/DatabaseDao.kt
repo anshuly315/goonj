@@ -367,6 +367,15 @@ interface DatabaseDao {
         canvasThumbUrl: String,
     )
 
+    /** A phone file's row follows the file's own tags, which the user can edit after it was first played. */
+    @Query("UPDATE song SET title = :title, albumName = :albumName, artistName = :artistName WHERE videoId = :videoId")
+    suspend fun updatePhoneSongTags(
+        videoId: String,
+        title: String,
+        albumName: String?,
+        artistName: List<String>?,
+    ): Int
+
     @Query("UPDATE song SET thumbnails = :thumbnails WHERE videoId = :videoId")
     suspend fun updateThumbnailsSongEntity(
         thumbnails: String,

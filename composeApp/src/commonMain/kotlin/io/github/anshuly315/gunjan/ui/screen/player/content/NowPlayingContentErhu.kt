@@ -1,5 +1,6 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import androidx.compose.ui.draw.blur
 import io.github.anshuly315.gunjan.ui.component.playerPanelCover
 import androidx.compose.foundation.BorderStroke
@@ -102,6 +103,7 @@ import io.github.anshuly315.gunjan.ui.icon.SimpIcons
 import io.github.anshuly315.gunjan.ui.icon.SkipNext
 import io.github.anshuly315.gunjan.ui.icon.SkipPrevious
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
+import io.github.anshuly315.gunjan.ui.screen.player.coverPlayZoom
 import io.github.anshuly315.gunjan.ui.screen.player.content.expressive.WavySeekBar
 import io.github.anshuly315.gunjan.viewModel.UIEvent
 import kotlin.math.absoluteValue
@@ -202,7 +204,7 @@ internal fun ErhuCardDeck(
                     .height(cardH)
                     .fillMaxWidth()
                     .zIndex(layer)
-                    .graphicsLayer { depthCard(signed(), stack(), hideLeft) }
+                    .graphicsLayer { depthCard(signed(), stack(), hideLeft) }.coverPlayZoom(state.controllerState.isPlaying, paused = 0.95f)
                     // A lone cover lifts off the page with a soft glow in its own colour instead of a rim.
                     .then(if (!showInfo) Modifier.shadow(22.dp, shape, ambientColor = cardColors.card.first(), spotColor = cardColors.card.first()) else Modifier)
                     .then(if (glass && showInfo) Modifier.liquidGlass(backdrop, shape, interactive = false) else Modifier)
@@ -516,7 +518,7 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                 .height(cardH)
                 .fillMaxWidth()
                 .zIndex(layer)
-                .graphicsLayer { depthCard(signed(), stack(), hideLeft) }
+                .graphicsLayer { depthCard(signed(), stack(), hideLeft) }.coverPlayZoom(state.controllerState.isPlaying, paused = 0.95f)
                 .shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 // Solid underneath, so a song with no cover (nothing to blur) never lets the card behind show through.
@@ -553,6 +555,24 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                     .background(
                         Brush.linearGradient(
                             listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.05f)),
+                        ),
+                    ),
+            )
+            // A soft glow along both sides, where light caught in the glass gathers at its edges (the
+            // rim along the top is the same light). Under the cover and the text, so it cannot wash
+            // either out; at 18 % it reads as glow, not as a border.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            // Gone by 6 % in, where the title and artist start, so it costs them no contrast.
+                            0f to Color.White.copy(alpha = 0.18f),
+                            0.025f to Color.White.copy(alpha = 0.07f),
+                            0.06f to Color.Transparent,
+                            0.94f to Color.Transparent,
+                            0.975f to Color.White.copy(alpha = 0.07f),
+                            1f to Color.White.copy(alpha = 0.18f),
                         ),
                     ),
             )
@@ -602,7 +622,12 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                         }
                         // The visualizer's "In cover" mode plays here, as it does in the other layouts;
                         // a video or moving cover keeps the slot instead.
-                        PlayerCoverVisual(Modifier.matchParentSize(), enabled = !showVideo && canvasVideo == null)
+                        PlayerCoverVisual(
+                            Modifier.matchParentSize(),
+                            enabled = !showVideo && canvasVideo == null,
+                            // The cover's own 16dp corners (artShape).
+                            edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(cornerRadius = 16.dp * io.github.anshuly315.gunjan.ui.theme.AppCorners.scale),
+                        )
                     }
                 }
                 Spacer(Modifier.height(14.dp))
@@ -613,7 +638,11 @@ private fun androidx.compose.foundation.layout.BoxWithConstraintsScope.PolaroidD
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    // Only the front card's title scrolls: the others are half hidden behind it.
+                    modifier =
+                        Modifier
+                            .padding(horizontal = 6.dp)
+                            .then(if (isCurrent) Modifier.playerTitleMarquee(state.controllerState.isPlaying) else Modifier),
                 )
                 Text(
                     artist,

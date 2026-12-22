@@ -242,6 +242,9 @@ internal class LocalDataSource(
      */
     suspend fun insertSongs(songs: List<SongEntity>) = databaseDao.insertSongs(songs)
 
+    suspend fun updatePhoneSongTags(song: SongEntity) =
+        databaseDao.updatePhoneSongTags(song.videoId, song.title, song.albumName, song.artistName)
+
     suspend fun updateThumbnailsSongEntity(
         thumbnail: String,
         videoId: String,

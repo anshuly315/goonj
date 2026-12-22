@@ -117,11 +117,9 @@ fun LocalNowPlayingSheet(
                     extra = { dismiss ->
                         if (playerRows.isNotEmpty()) {
                             SectionLabel("Player")
-                            playerRows.forEach { row ->
-                                SheetRow(row.icon, row.text, row.hint) {
-                                    dismiss()
-                                    row.onClick()
-                                }
+                            PlayerTiles(playerRows) { row ->
+                                dismiss()
+                                row.onClick()
                             }
                         }
                     },

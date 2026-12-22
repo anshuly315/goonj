@@ -75,11 +75,19 @@ fun LocalTagEditorDialog(
             }
             val r = LocalTagEditor.write(context, uri, LocalTags(title, artist, album, genre, year), art)
             busy = false
-            r.onSuccess { Toast(context, "Saved"); onDismiss() }
+            r.onSuccess {
+                if (art != null) io.github.anshuly315.gunjan.radio.local.LocalArtwork.coverWritten(context, mediaId)
+                // The song in the player keeps the details it was started with.
+                Toast(context, "Saved. If the song is playing, the player updates next time you play it.")
+                onDismiss()
+            }
             r.onFailure {
                 val rse = it as? android.app.RecoverableSecurityException
                 if (rse != null) consent.launch(IntentSenderRequest.Builder(rse.userAction.actionIntent.intentSender).build())
-                else status = "Could not save: ${it.message ?: it.javaClass.simpleName}"
+                else {
+                    android.util.Log.w("GoonjTags", "tag save failed", it)
+                    status = "Couldn't save the changes. The song file was not altered."
+                }
             }
         }
     }
@@ -101,6 +109,9 @@ fun LocalTagEditorDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text("Edit tags & artwork") },
         text = {
+            // Above the scrolling fields, so a message is never cut off below them.
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            status?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
                 OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -147,7 +158,7 @@ fun LocalTagEditorDialog(
                         TextButton(onClick = { artUrl = null }) { Text("Remove") }
                     }
                 }
-                status?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
             }
         },
         confirmButton = { TextButton(onClick = { save() }, enabled = loaded && !busy) { Text(if (busy) "Saving…" else "Save") } },

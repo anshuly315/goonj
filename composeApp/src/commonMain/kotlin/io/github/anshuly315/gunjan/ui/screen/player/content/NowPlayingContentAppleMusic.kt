@@ -1,5 +1,9 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import io.github.anshuly315.gunjan.ui.screen.player.coverPlayZoom
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
@@ -928,10 +932,11 @@ private fun AppleMusicMainView(
                                         text = state.screenData.nowPlayingTitle,
                                         style = typography.compactTitle,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier =
                                             Modifier
                                                 .fillMaxWidth()
-                                                .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
+                                                .playerTitleMarquee(state.controllerState.isPlaying)
                                                 .focusable(),
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -1055,10 +1060,11 @@ internal fun AppleMusicMainTitleRow(
                 text = state.screenData.nowPlayingTitle,
                 style = typography.mainTitle,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .basicMarquee(iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS, animationMode = MarqueeAnimationMode.Immediately)
+                        .playerTitleMarquee(state.controllerState.isPlaying)
                         .focusable(),
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -1138,7 +1144,9 @@ private fun AppleMusicArtworkPage(
                     .diskCacheKey(artworkUrl + "BIGGER")
                     .crossfade(550)
                     .build()
-            val coverAlpha = if (pageShowsFullscreen) 0f else 1f - clipAlpha
+            // Hidden while the visualizer plays in its place: its faded edges should show the page.
+            val coverHidden = io.github.anshuly315.gunjan.ui.screen.player.coverReplacedByVisual()
+            val coverAlpha = if (pageShowsFullscreen || coverHidden) 0f else 1f - clipAlpha
             Box(
                 modifier =
                     Modifier
@@ -1170,9 +1178,22 @@ private fun AppleMusicArtworkPage(
                         Modifier
                             .fillMaxSize()
                             .alpha(coverAlpha)
-                            .appleMusicVerticalFadeEdges(topFade = topFade, bottomFade = artworkFade),
+                            .appleMusicVerticalFadeEdges(topFade = topFade, bottomFade = artworkFade)
+                            .clipToBounds()
+                            // Edge to edge, so the picture grows inside its frame instead of the frame shrinking.
+                            .coverPlayZoom(state.controllerState.isPlaying, paused = 1f, active = 1.07f),
                 )
-                PlayerCoverVisual(Modifier.matchParentSize(), enabled = !pageShowsFullscreen && !pageShowsClip)
+                PlayerCoverVisual(
+                    Modifier.matchParentSize(),
+                    enabled = !pageShowsFullscreen && !pageShowsClip,
+                    // The cover's top and bottom dissolve (appleMusicVerticalFadeEdges), on its smoothstep curve.
+                    edges =
+                        io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(
+                            topFade = if (artworkHeight > 0.dp) (topFade / artworkHeight).coerceIn(0f, 0.5f) else 0f,
+                            bottomFade = ARTWORK_FADE_FRACTION.coerceAtMost(0.5f),
+                            smooth = true,
+                        ),
+                )
             }
             if (pageShowsClip && animatedArtwork != null) {
                 // No band blur: the frame starts below the status bar, and AppleMusicMainView lays the

@@ -115,6 +115,28 @@ object LocalArtwork {
         return LookUpResult(got, unanswered)
     }
 
+    /**
+     * The user just wrote a cover into the file [mediaId]: it wins over one found online for its
+     * album, and the picture already in memory (same address, old image) is dropped.
+     */
+    fun coverWritten(
+        context: Context,
+        mediaId: Long,
+    ) {
+        init(context)
+        runCatching {
+            context.contentResolver
+                .query(LocalTagEditor.uriOf(mediaId), arrayOf(android.provider.MediaStore.Audio.Media.ALBUM_ID), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getLong(0) else null }
+                ?.let { albumId ->
+                    if (found.remove(albumId) != null) {
+                        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(albumId.toString()).apply()
+                    }
+                }
+        }
+        coil3.SingletonImageLoader.get(context).memoryCache?.clear()
+    }
+
     /** Forgets every cover found online; albums show their files' own state again. */
     fun clear(context: Context) {
         found.clear()

@@ -129,27 +129,30 @@ internal fun SongSheet(
                 actions.library.toggleFavourite(song.id)
             },
         )
-        SectionLabel("Play")
-        SheetRow(LocalIcons.Shuffle, "Shuffle from here") {
-            run {
-                val rest = (queue.ifEmpty { albumSongs }).filterNot { it.id == song.id }.shuffled()
-                actions.play(listOf(song) + rest, 0, "Shuffle")
-            }
-        }
-        if (albumSongs.size > 1) {
-            SheetRow(LocalIcons.Repeat, "Play this album on repeat") {
-                run { actions.playOnRepeat(albumSongs, song.album.ifBlank { "Album" }) }
-            }
-        }
         extra(onDismiss)
         SectionLabel("Go to")
-        SheetRow(LocalIcons.Album, "Album", song.album.ifBlank { "Unknown album" }) { run { actions.openAlbum(song.albumId) } }
-        SheetRow(LocalIcons.Person, "Artist", song.artist) { run { actions.openArtist(song.artist) } }
-        SheetRow(LocalIcons.Folder, "Folder", "/" + song.folder) { run { actions.openFolder(song.folder) } }
-        SectionLabel("File")
-        SheetRow(LocalIcons.Info, "Info / Tags", "fix tags") { run(onTags) }
-        SheetRow(LocalIcons.Image, "Album art", "find cover") { run(onTags) }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SheetGroup {
+            SheetRow(LocalIcons.Album, "Album", song.album.ifBlank { "Unknown album" }) { run { actions.openAlbum(song.albumId) } }
+            SheetRow(LocalIcons.Person, "Artist", song.artist) { run { actions.openArtist(song.artist) } }
+            SheetRow(LocalIcons.Folder, "Folder", folderName(song.folder)) { run { actions.openFolder(song.folder) } }
+        }
+        SectionLabel("Song")
+        SheetGroup {
+            SheetRow(LocalIcons.Shuffle, "Shuffle from here") {
+                run {
+                    val rest = (queue.ifEmpty { albumSongs }).filterNot { it.id == song.id }.shuffled()
+                    actions.play(listOf(song) + rest, 0, "Shuffle")
+                }
+            }
+            if (albumSongs.size > 1) {
+                SheetRow(LocalIcons.Repeat, "Play this album on repeat") {
+                    run { actions.playOnRepeat(albumSongs, song.album.ifBlank { "Album" }) }
+                }
+            }
+            // One row: "Info / Tags" and "Album art" both opened this same editor.
+            SheetRow(LocalIcons.Image, "Edit tags & artwork", "find a cover") { run(onTags) }
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillAction(LocalIcons.Share, "Share", Modifier.weight(1f)) { run { shareSong(context, song) } }
             PillAction(LocalIcons.RingVolume, "Ringtone", Modifier.weight(1f)) { run { setRingtone(context, song) } }
             PillAction(LocalIcons.Delete, "Delete", Modifier.weight(1f), Danger) {
@@ -249,6 +252,42 @@ internal fun QuickRow(vararg items: QuickAction) {
 @Composable
 internal fun SectionLabel(text: String) {
     Text(text.uppercase(), color = Muted, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 2.dp))
+}
+
+/** Rows that belong together, on one soft rounded panel. */
+@Composable
+internal fun SheetGroup(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(appRounded(18.dp)).background(Wash)) { content() }
+}
+
+/** The player's tools as tiles, three to a line: six of them take the height of two and a half rows. */
+@Composable
+internal fun PlayerTiles(rows: List<LocalSheetRow>, onRow: (LocalSheetRow) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        rows.chunked(if (rows.size == 4) 2 else 3).forEach { line ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                line.forEach { row ->
+                    Column(
+                        Modifier.weight(1f).height(76.dp).clip(appRounded(18.dp)).background(Wash).clickable { onRow(row) }.padding(horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(row.icon, null, tint = Ink, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            row.text,
+                            color = Ink,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** One row of a long-press sheet: icon, label, and an optional hint on the right. */

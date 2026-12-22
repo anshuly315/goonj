@@ -42,11 +42,25 @@ internal expect fun setVisualizerMode(mode: VisualizerMode)
 @Composable
 internal expect fun VisualizerOverlay(onClose: () -> Unit)
 
+/**
+ * The shape of the cover the visual stands in for: rounded [cornerRadius], and the outer [sideFade]
+ * of its width (each side), [topFade] and [bottomFade] of its height dissolving into the page
+ * (fractions; [smooth] for a smoothstep ramp instead of a straight one).
+ */
+data class VisualizerEdges(
+    val cornerRadius: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp(0f),
+    val sideFade: Float = 0f,
+    val topFade: Float = 0f,
+    val bottomFade: Float = 0f,
+    val smooth: Boolean = false,
+)
+
 /** The visual alone, sized by [modifier]: the player puts it in the cover's place or behind itself. */
 @Composable
 internal expect fun VisualizerSurface(
     modifier: Modifier,
     aboveContent: Boolean = false,
+    edges: VisualizerEdges? = null,
 )
 
 /** Mode, preset change, frame rate, faded-controls look and the preset list (with delete). */

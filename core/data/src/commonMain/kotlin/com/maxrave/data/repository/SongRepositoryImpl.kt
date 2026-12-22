@@ -296,6 +296,9 @@ internal class SongRepositoryImpl(
 
     override fun insertSong(songEntity: SongEntity): Flow<Long> = flow<Long> { emit(localDataSource.insertSong(songEntity)) }.flowOn(Dispatchers.IO)
 
+    override fun updatePhoneSongTags(song: SongEntity): Flow<Int> =
+        flow { emit(localDataSource.updatePhoneSongTags(song)) }.flowOn(Dispatchers.IO)
+
     override fun updateThumbnailsSongEntity(
         thumbnail: String,
         videoId: String,

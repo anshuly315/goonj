@@ -146,7 +146,7 @@ fun StationNowPlayingSheet(
         }
         if (playerRows.isNotEmpty()) {
             SectionLabel("Player")
-            playerRows.forEach { row -> SheetRow(row.icon, row.text, row.hint) { run(row.onClick) } }
+            PlayerTiles(playerRows) { row -> run(row.onClick) }
         }
         SectionLabel("More")
         SheetRow(LocalIcons.VisibilityOff, "Hide this station") {

@@ -120,6 +120,9 @@ import kotlin.math.pow
 
 private val TAG = "Media3ServiceHandlerImpl"
 
+/** Android's album-cover address, up to the album id. */
+private const val PHONE_ART = "content://media/external/audio/albumart/"
+
 internal class MediaServiceHandlerImpl(
     private val dataStoreManager: DataStoreManager,
     private val songRepository: SongRepository,
@@ -652,6 +655,30 @@ internal class MediaServiceHandlerImpl(
         }
     }
 
+    private class PhoneTags(
+        val title: String?,
+        val artist: String?,
+        val album: String?,
+        val albumId: Long,
+    )
+
+    /** What the phone's music index says about a phone file now; null for anything else or when it cannot be read. */
+    private suspend fun readPhoneTags(mediaId: String): PhoneTags? {
+        if (!com.maxrave.domain.data.radio.RadioStreams.isPhoneSong(mediaId)) return null
+        val uri = com.maxrave.domain.data.radio.RadioStreams.playableUri(mediaId) ?: return null
+        if (!uri.startsWith("content://media/")) return null
+        return kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver
+                    .query(android.net.Uri.parse(uri), arrayOf("title", "artist", "album", "album_id"), null, null, null)
+                    ?.use { c ->
+                        fun text(i: Int) = c.getString(i)?.trim()?.takeIf { it.isNotEmpty() && it != "<unknown>" }
+                        if (c.moveToFirst()) PhoneTags(text(0), text(1), text(2), c.getLong(3)) else null
+                    }
+            }.getOrNull()
+        }
+    }
+
     private fun getDataOfNowPlayingState(mediaItem: GenericMediaItem) {
         val videoId =
             if (mediaItem.isVideo()) {
@@ -674,12 +701,22 @@ internal class MediaServiceHandlerImpl(
         getDataOfNowPlayingTrackStateJob =
             coroutineScope.launch {
                 Logger.w(TAG, "getDataOfNowPlayingState: $videoId")
-                songRepository.getSongById(videoId).cancellable().singleOrNull().let { songEntity ->
+                val phoneTags = readPhoneTags(videoId)
+                songRepository.getSongById(videoId).cancellable().singleOrNull()?.let { stored ->
+                    // The row was written the first time this file played; its tags may have been edited since.
+                    val fresh =
+                        phoneTags?.let {
+                            stored.copy(title = it.title ?: stored.title, albumName = it.album ?: stored.albumName, artistName = it.artist?.let(::listOf) ?: stored.artistName)
+                        } ?: stored
+                    if (fresh != stored) songRepository.updatePhoneSongTags(fresh).singleOrNull()
+                    fresh
+                }.let { songEntity ->
                     if (songEntity != null) {
                         _controlState.update { it.copy(isLiked = songEntity.liked) }
                         var thumbUrl =
-                            track?.thumbnails?.lastOrNull()?.url
-                                ?: songEntity.thumbnails
+                            (track?.thumbnails?.lastOrNull()?.url ?: songEntity.thumbnails)
+                                // A phone cover's address holds the album id, which changes with the album tag.
+                                ?.let { url -> if (phoneTags != null && url.startsWith(PHONE_ART)) PHONE_ART + phoneTags.albumId else url }
                                 ?: "http://i.ytimg.com/vi/${songEntity.videoId}/maxresdefault.jpg"
                         Logger.d(TAG, "getDataOfNowPlayingState before: $thumbUrl")
                         thumbUrl = Regex("=w\\d+-h\\d+").replace(thumbUrl, "=w544-h544")

@@ -1,5 +1,9 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.foundation.combinedClickable
+import io.github.anshuly315.gunjan.ui.icon.GraphicEq
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import io.github.anshuly315.gunjan.ui.screen.player.restartOnLongPress
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedVisibility
@@ -743,14 +747,12 @@ internal fun ExpressiveTrackInfoRow(
                 style = typo().titleMedium,
                 color = Color.White,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .wrapContentHeight(align = Alignment.CenterVertically)
-                        .basicMarquee(
-                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
-                            animationMode = MarqueeAnimationMode.Immediately,
-                        ).focusable(),
+                        .playerTitleMarquee(state.controllerState.isPlaying).focusable(),
             )
             Spacer(modifier = Modifier.height(3.dp))
             Row(
@@ -784,7 +786,7 @@ internal fun ExpressiveTrackInfoRow(
                 )
             }
         }
-        if (state.isUserLoggedIn) {
+        if (state.isUserLoggedIn && state.isYouTube()) {
             Spacer(modifier = Modifier.size(12.dp))
             IconButton(
                 onClick = { actions.onAddToYouTubeLiked() },
@@ -972,8 +974,9 @@ internal fun ColumnScope.ExpressivePlaybackControls(
 }
 
 /**
- * Connected button group: seven 48dp-tall slots with 3dp gaps and rounded end caps —
- * Info | Output | Shuffle | Repeat | Add-to-playlist | Queue | Comments.
+ * Connected button group: 48dp-tall slots with 3dp gaps and rounded end caps —
+ * Info | Output | Shuffle | Repeat | Add-to-playlist | Lyrics | Visualizer | Queue | Comments,
+ * less whatever the playing item cannot use (a station has no shuffle, playlist or lyrics).
  */
 @Composable
 private fun ExpressiveConnectedGroup(
@@ -1097,6 +1100,35 @@ private fun ExpressiveConnectedGroup(
                 modifier = Modifier.size(22.dp),
             )
         }
+        }
+        // Visualizer, which the other three layouts already had: a tap steps through its modes, a long
+        // press opens its options, as on Classic's button and the Cards pill.
+        if (io.github.anshuly315.gunjan.expect.ui.visualizerSupported) {
+            val visualizerOn = io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.mode.value !=
+                io.github.anshuly315.gunjan.expect.ui.VisualizerMode.OFF
+            var visualizerToast by remember { mutableStateOf<String?>(null) }
+            ExpressiveConnectedSlot(shape = middle, onClick = null, active = visualizerOn) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .combinedClickable(
+                                onClickLabel = "Change visualizer mode",
+                                onLongClickLabel = "Visualizer options",
+                                onLongClick = { io.github.anshuly315.gunjan.ui.screen.player.visualizerLongPress() },
+                                onClick = { io.github.anshuly315.gunjan.ui.screen.player.visualizerTap { visualizerToast = it } },
+                            ),
+                ) {
+                    Icon(
+                        imageVector = SimpIcons.GraphicEq,
+                        contentDescription = "Visualizer: ${io.github.anshuly315.gunjan.expect.ui.VisualizerLauncher.mode.value.label}",
+                        tint = if (visualizerOn) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    io.github.anshuly315.gunjan.ui.screen.player.VisualizerModeToast(visualizerToast) { visualizerToast = null }
+                }
+            }
         }
         ExpressiveConnectedSlot(
             // The last slot takes the rounded end when comments are not offered.

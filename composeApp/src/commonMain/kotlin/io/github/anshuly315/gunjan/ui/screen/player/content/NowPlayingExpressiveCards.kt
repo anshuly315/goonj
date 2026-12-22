@@ -1,6 +1,9 @@
 package io.github.anshuly315.gunjan.ui.screen.player.content
 
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
+import io.github.anshuly315.gunjan.ui.screen.player.coverPlayZoom
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -307,7 +310,13 @@ internal fun ExpressiveArtworkCardPage(
                         .aspectRatio(state.expressiveCardSlotRatio())
                         .wrapContentSize()
                         .aspectRatio(cardAspectRatio)
-                        .clip(ArtworkCardShape)
+                        .then(
+                            if (state.screenData.isVideo && state.shouldShowVideo) {
+                                Modifier
+                            } else {
+                                Modifier.coverPlayZoom(state.controllerState.isPlaying, paused = 0.94f)
+                            },
+                        ).clip(ArtworkCardShape)
                         .background(colorScheme.surfaceContainer),
             ) {
                 if (isCurrentArtworkPage) {
@@ -363,6 +372,8 @@ internal fun ExpressiveArtworkCardPage(
                     PlayerCoverVisual(
                         Modifier.matchParentSize(),
                         enabled = !pageHasCanvas && !(state.screenData.isVideo && state.shouldShowVideo),
+                        // The artwork card's 28dp corners (ArtworkCardShape).
+                        edges = io.github.anshuly315.gunjan.expect.ui.VisualizerEdges(cornerRadius = 28.dp * io.github.anshuly315.gunjan.ui.theme.AppCorners.scale),
                     )
 
                     // Inline video player — same condition as Classic, rendered inside the card.
@@ -978,15 +989,13 @@ internal fun ExpressiveCollapsedToolbar(
                                 style = typo().bodyMedium,
                                 color = Color.White,
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
                                         .wrapContentHeight(
                                             align = Alignment.CenterVertically,
-                                        ).basicMarquee(
-                                            iterations = io.github.anshuly315.gunjan.ui.theme.MARQUEE_ITERATIONS,
-                                            animationMode = MarqueeAnimationMode.Immediately,
-                                        ).focusable(),
+                                        ).playerTitleMarquee(state.controllerState.isPlaying).focusable(),
                             )
                             val artistRowState = rememberLazyListState()
                             LazyRow(
