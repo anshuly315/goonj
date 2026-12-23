@@ -58,6 +58,8 @@ class GunjanApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // Before anything reads its saved data: a backup restored a moment ago is taken in here.
+        io.github.anshuly315.gunjan.radio.data.AppExtras.applyPending(this)
         io.github.anshuly315.gunjan.radio.data.RadioAuto.install(this)
         // First, so the rest of startup reaches the App log too (Settings → Developer option).
         Logger.enableFileLogging(File(filesDir, "logs").path)

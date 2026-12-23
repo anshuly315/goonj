@@ -156,6 +156,7 @@ object LocalMusic {
                     }
                 }
             }
+            if (out.isNotEmpty()) io.github.anshuly315.gunjan.radio.data.AppExtras.matchPending(context.applicationContext)
             out
         }
 }

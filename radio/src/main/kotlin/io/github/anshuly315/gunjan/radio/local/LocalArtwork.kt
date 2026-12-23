@@ -52,6 +52,12 @@ object LocalArtwork {
         }
     }
 
+    /** Reads the covers again, after a restored backup wrote them. */
+    internal fun reload(context: Context) {
+        synchronized(this) { loaded = false }
+        init(context)
+    }
+
     /** The cover found online for this album, or null to use the file's own. */
     fun override(albumId: Long): String? = if (loaded) found[albumId] else null
 

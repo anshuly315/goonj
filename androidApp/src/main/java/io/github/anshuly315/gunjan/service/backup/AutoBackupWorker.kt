@@ -104,6 +104,9 @@ class AutoBackupWorker(
                     zipOutputStream.closeEntry()
                 }
 
+                // Radio, My Music, view choices and covers
+                io.github.anshuly315.gunjan.radio.data.AppExtras.writeTo(context, zipOutputStream)
+
                 // Backup downloaded data if enabled
                 if (backupDownloaded) {
                     // Backup ExoPlayer database
@@ -151,14 +154,14 @@ class AutoBackupWorker(
 
     private fun saveToDownloads(backupFile: File): Boolean {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val fileName = "gunjan_backup_$timestamp.zip"
+        val fileName = "goonj_backup_$timestamp.zip"
 
         return try {
             val contentValues = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                 put(MediaStore.Downloads.MIME_TYPE, "application/zip")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/Gunjan")
+                    put(MediaStore.Downloads.RELATIVE_PATH, "Download/Goonj")
                 }
             }
 
@@ -173,7 +176,7 @@ class AutoBackupWorker(
                         input.copyTo(output)
                     }
                 }
-                Logger.i(TAG, "Backup saved to Downloads/SimpMusic/$fileName")
+                Logger.i(TAG, "Backup saved to Downloads/Goonj/$fileName")
                 true
             } ?: false
         } catch (e: Exception) {
@@ -197,9 +200,9 @@ class AutoBackupWorker(
             }
 
             val selectionArgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                arrayOf("Download/Gunjan/", "gunjan_backup_%.zip")
+                arrayOf("Download/Goonj/", "goonj_backup_%.zip")
             } else {
-                arrayOf("gunjan_backup_%.zip")
+                arrayOf("goonj_backup_%.zip")
             }
 
             val sortOrder = "${MediaStore.Downloads.DATE_ADDED} DESC"
@@ -219,7 +222,7 @@ class AutoBackupWorker(
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
                     val name = cursor.getString(nameColumn)
-                    if (name.startsWith("gunjan_backup_") && name.endsWith(".zip")) {
+                    if (name.startsWith("goonj_backup_") && name.endsWith(".zip")) {
                         backupFiles.add(id to name)
                     }
                 }

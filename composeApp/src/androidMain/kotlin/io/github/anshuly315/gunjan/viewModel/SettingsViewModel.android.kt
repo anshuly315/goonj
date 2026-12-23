@@ -159,6 +159,10 @@ actual suspend fun restoreNative(
                         restoreFolder(entry.name, inputStream, "download")
                     }
 
+                    io.github.anshuly315.gunjan.radio.data.AppExtras.restoreEntry(application, entry.name, inputStream) -> {
+                        Logger.d("BackupRestore", "Restored ${entry.name}")
+                    }
+
                     else -> {
                         Logger.d("BackupRestore", "Unhandled entry: ${entry.name}")
                     }
@@ -290,7 +294,8 @@ actual suspend fun backupNative(
     backupDownloaded: Boolean,
 ) {
     val application: Context = getKoin().get()
-    application.applicationContext.contentResolver.openOutputStream(uri.toAndroidUri())?.use {
+    // An unwritable place has to fail, not report a backup that was never made.
+    checkNotNull(application.applicationContext.contentResolver.openOutputStream(uri.toAndroidUri())) { "Cannot write $uri" }.use {
         it.buffered().zipOutputStream().use { outputStream ->
             (application.filesDir / "datastore" / "$SETTINGS_FILENAME.preferences_pb")
                 .inputStream()
@@ -306,6 +311,8 @@ actual suspend fun backupNative(
                 outputStream.putNextEntry(ZipEntry(DB_NAME))
                 inputStream.copyTo(outputStream)
             }
+            // Radio, My Music, view choices and covers.
+            io.github.anshuly315.gunjan.radio.data.AppExtras.writeTo(application, outputStream)
             if (backupDownloaded) {
                 (application.getDatabasePath(EXOPLAYER_DB_NAME))
                     .inputStream()

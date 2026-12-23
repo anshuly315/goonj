@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * Wake-up alarm that starts a radio station. Uses the system alarm clock API, which needs no special
- * permission and survives Doze. One alarm at a time, optionally repeating every day.
+ * Wake-up alarm that starts a radio station. Uses the system alarm clock API, which survives
+ * Doze and needs the exact alarm permission (in this module's manifest, granted without asking). One alarm at a time, optionally repeating every day.
  */
 object RadioAlarm {
     /** Set once at app start so the receiver can reach the player when the app was not running. */
@@ -126,6 +126,10 @@ class RadioAlarmReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (intent.action == RadioAlarm.ACTION) RadioAlarm.fire(context.applicationContext)
+        when (intent.action) {
+            RadioAlarm.ACTION -> RadioAlarm.fire(context.applicationContext)
+            // Android forgets alarms when the phone restarts.
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> runCatching { RadioAlarm.reschedule(context.applicationContext) }
+        }
     }
 }

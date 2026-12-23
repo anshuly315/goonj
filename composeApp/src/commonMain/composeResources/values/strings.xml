@@ -134,7 +134,7 @@
     <string name="thumbnail_cache">Thumbnail Cache</string>
     <string name="backup">Backup</string>
     <string name="backup_your_data">Backup Your Data</string>
-    <string name="save_all_your_playlist_data">Save all your playlist data</string>
+    <string name="save_all_your_playlist_data">Save your settings, playlists, favourites, radio and play counts</string>
     <string name="restore_your_data">Restore Your Data</string>
     <string name="restore_your_saved_data">Restore your saved data</string>
     <string name="about_us">About us</string>

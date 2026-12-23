@@ -28,6 +28,12 @@ class LocalLibrary private constructor(context: Context) {
     val favourites: StateFlow<Set<Long>> = _favourites.asStateFlow()
     val playlists: StateFlow<List<LocalPlaylist>> = _playlists.asStateFlow()
 
+    /** Reads both lists again, after a restored backup wrote them. */
+    internal fun reload() {
+        _favourites.value = readFavourites()
+        _playlists.value = readPlaylists()
+    }
+
     fun toggleFavourite(songId: Long) {
         _favourites.value = _favourites.value.let { if (songId in it) it - songId else it + songId }
         prefs.edit().putString("favs", JSONArray(_favourites.value.toList()).toString()).apply()
