@@ -37,6 +37,8 @@ zipalign -f -p 4 androidApp/build/outputs/apk/release/androidApp-arm64-v8a-relea
 apksigner sign --ks androidApp/gunjan-debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out goonj.apk aligned.apk
 adb install -r goonj.apk
 ```
+- **From build 127 use `scripts/build_update.sh N` instead.** It signs with a private key kept outside
+  this repo; the commands above use the old public key, and a phone that has 127 or later refuses that.
 - zipalign and apksigner are in the SDK's build-tools/37.0.0.
 - Delete the old unsigned APK before building, so a failed build is not signed and installed by mistake.
 - Radio module tests: `./gradlew.bat :radio:testDebugUnitTest`.

@@ -103,8 +103,8 @@ private suspend fun download(
 }
 
 /**
- * The signing key is in the public repo, so "signed by the same key" proves nothing about who made
- * a file. The checksum GitHub took of the uploaded file does, and it has to match.
+ * The file has to match the checksum GitHub took of the upload. Android itself checks the signing
+ * key: from build 127 that is a private one, so a copy signed with the old public key is refused.
  */
 private fun check(
     context: Context,

@@ -10,11 +10,17 @@ SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"; BT="${SDK//\\//}/build-tools/3
 rm -f androidApp/build/outputs/apk/release/*-unsigned.apk
 ./gradlew.bat :androidApp:assembleRelease -PgoonjBuild="$N" -x lintVitalAnalyzeRelease -x :kotlinYtmusicScraper:lintVitalAnalyzeAndroidMain > "$OUT/build-$N.log" 2>&1 \
   || { grep -E "^e: |went wrong" -A2 "$OUT/build-$N.log" | head -30; echo "BUILD FAILED"; exit 1; }
-# The same key as every Goonj build so far; another key would mean uninstalling first.
+# Builds up to 126 were signed with the key in this repo, which anyone can use. From 127 on the
+# private key signs, and lineage.bin (made by the old key) lets Android accept it as an update.
+# The key lives outside the repo. Without it there is nothing to publish, so stop.
+KEYS="${GOONJ_KEYS:-$USERPROFILE/.goonj-signing}"; KEYS="${KEYS//\\//}"
+[ -f "$KEYS/goonj.p12" ] || { echo "The private key is missing: $KEYS"; exit 1; }
 for abi in arm64-v8a x86_64; do
   apk="$OUT/Goonj-$N-$abi.apk"
   "$BT/zipalign.exe" -f -p 4 "androidApp/build/outputs/apk/release/androidApp-$abi-release-unsigned.apk" "$apk"
-  "$BT/apksigner.bat" sign --ks androidApp/gunjan-debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey "$apk" 2>/dev/null
+  "$BT/apksigner.bat" sign --lineage "$KEYS/lineage.bin" --rotation-min-sdk-version 28 \
+    --ks androidApp/gunjan-debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey \
+    --next-signer --ks "$KEYS/goonj.p12" --ks-pass "file:$KEYS/password.txt" --ks-key-alias goonj "$apk" 2>/dev/null
   "$BT/aapt2.exe" dump badging "$apk" | head -1
 done
 echo "BUILD SUCCESSFUL $N"
