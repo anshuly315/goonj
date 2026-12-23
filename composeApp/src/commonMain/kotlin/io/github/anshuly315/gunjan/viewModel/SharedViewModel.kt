@@ -131,6 +131,8 @@ import kotlin.math.abs
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import multiplatform.network.cmptoast.ToastGravity
+import multiplatform.network.cmptoast.showToast
 
 // DataStore key for the kotlin-footguns star prompt. Cleared on every version bump,
 // so the ask comes back after an update - same policy as OPEN_APP_TIME.
@@ -1304,7 +1306,10 @@ class SharedViewModel(
     private var _updateResponse = MutableStateFlow<UpdateData?>(null)
     val updateResponse: StateFlow<UpdateData?> = _updateResponse
 
-    fun checkForUpdate() {
+    /** [askedByUser]: also say so when there is nothing new or the check failed; a launch check stays quiet. */
+    fun checkForUpdate(askedByUser: Boolean = false) {
+        // Cleared so that asking again offers the same update again.
+        _updateResponse.value = null
         // Raised before the coroutine starts, so Home's launch banner, which reads it right after
         // startup, can never miss a check that is already under way but not yet marked.
         _isCheckingUpdate.value = true
@@ -1322,10 +1327,14 @@ class SharedViewModel(
                         is Resource.Success if (data != null) -> {
                             _updateResponse.value = data
                             showedUpdateDialog = true
+                            if (askedByUser && !io.github.anshuly315.gunjan.utils.VersionManager.isUpdate(data)) {
+                                showToast("Goonj is up to date", ToastGravity.Bottom)
+                            }
                         }
 
                         else -> {
                             log("Check for update error: ${response.message}", LogLevel.WARN)
+                            if (askedByUser) showToast("Couldn't check for updates", ToastGravity.Bottom)
                         }
                     }
                     _isCheckingUpdate.value = false

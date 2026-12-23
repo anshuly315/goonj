@@ -14,7 +14,7 @@ object Config {
      * (vivoAndroidApp): vivo's Origin Island only follows packages on vivo's own list.
      */
     /** Where Gunjan's update check sends the user: this fork's own GitHub releases. */
-    const val GUNJAN_RELEASES_URL = "https://github.com/anshuly315/gunjan/releases/latest"
+    const val GUNJAN_RELEASES_URL = "https://github.com/anshuly315/goonj/releases/latest"
 
     val OFFICIAL_PACKAGE_NAMES =
         setOf(

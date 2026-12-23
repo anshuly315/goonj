@@ -718,7 +718,7 @@ class Ytmusic {
         }
 
     suspend fun checkForGithubReleaseUpdate() =
-        httpClient.get("https://api.github.com/repos/anshuly315/gunjan/releases/latest") {
+        httpClient.get("https://api.github.com/repos/anshuly315/goonj/releases/latest") {
             contentType(ContentType.Application.Json)
         }
 

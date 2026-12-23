@@ -21,6 +21,10 @@ object VersionManager {
     /** True when [tag] names a release newer than this build. */
     fun isBehind(tag: String): Boolean = isNewerRelease(current = getVersionName(), tag = tag)
 
+    /** True when [update] is a newer build than this one. Every build has its own number, so that decides. */
+    fun isUpdate(update: com.maxrave.domain.data.model.update.UpdateData): Boolean =
+        update.build?.let { it > BuildKonfig.versionCode } ?: isBehind(update.tagName)
+
     private fun removeDevSuffix(versionName: String): String {
         return if (versionName.endsWith("-dev")) {
             versionName.replace("-dev", "")

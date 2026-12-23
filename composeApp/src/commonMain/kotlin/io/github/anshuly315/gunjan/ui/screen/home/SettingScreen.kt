@@ -110,6 +110,7 @@ import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.repository.ImportProgress
 import com.maxrave.domain.utils.LocalResource
 import com.maxrave.logger.Logger
+import io.github.anshuly315.gunjan.BuildKonfig
 import io.github.anshuly315.gunjan.Platform
 import io.github.anshuly315.gunjan.expect.ui.DesktopMiniPlayerClearance
 import io.github.anshuly315.gunjan.expect.ui.LibrarySyncDialog
@@ -2340,7 +2341,7 @@ fun SettingScreen(
             SettingGroup(title = "About") {
                 SettingItem(
                     title = stringResource(Res.string.version),
-                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()),
+                    subtitle = stringResource(Res.string.version_format, VersionManager.getVersionName()) + " · build ${BuildKonfig.versionCode}",
                     onClick = {
                         navController.navigate(CreditDestination)
                     },
@@ -2354,16 +2355,16 @@ fun SettingScreen(
                     title = stringResource(Res.string.check_for_update),
                     subtitle = checkForUpdateSubtitle,
                     onClick = {
-                        sharedViewModel.checkForUpdate()
+                        sharedViewModel.checkForUpdate(askedByUser = true)
                     },
                 )
                 // Gunjan's own links; the projects it is built from keep their credit here and in
                 // the Version page's credits.
                 SettingItem(
                     title = "Source code",
-                    subtitle = "github.com/anshuly315/gunjan · GPL-3.0",
+                    subtitle = "github.com/anshuly315/goonj · GPL-3.0",
                     onClick = {
-                        uriHandler.openUri("https://github.com/anshuly315/gunjan")
+                        uriHandler.openUri("https://github.com/anshuly315/goonj")
                     },
                 )
                 SettingItem(

@@ -95,6 +95,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.pow
 
 fun Modifier.shimmer(): Modifier =
     composed {
@@ -632,26 +633,35 @@ fun LazyGridState.isScrollingUp(): State<Boolean> {
 }
 
 /**
- * The colour that stands out on the cover, for a card under white text. Area counts, but less than
- * how colourful a swatch is, so a black cover with a blue light gives blue and not grey.
+ * The most vivid colour on the cover, for a card under white text. Area counts, but much less than
+ * how colourful a swatch is, so a red neon sign on a blue floor gives red.
  * [getColorFromPalette] takes the darkest strong shade instead, which reads as mud on a card.
  * Null until there is a palette.
  */
 fun Palette?.getCoverCardColor(): Color? {
+    // A logo in the corner is often the reddest thing on a cover; it takes some area to count.
+    val enough = (this?.swatches?.sumOf { it.population } ?: 0) * 0.03f
     val swatch =
-        this?.swatches?.maxByOrNull {
+        this?.swatches?.filter { it.population >= enough }?.maxByOrNull {
             val c = Color(it.rgb)
             val chroma = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)
-            kotlin.math.sqrt(it.population.toFloat()) * (0.05f + chroma)
+            it.population.toFloat().pow(0.3f) * (0.03f + chroma.pow(1.5f))
         } ?: return null
     // A yellow deep enough for white text turns olive; amber is the same warmth without that.
     val hue = swatch.hsl[0].coerceIn(0f, 360f).let { if (it > 40f && it < 75f) 32f else it }
-    val saturation = swatch.hsl[1].coerceIn(0f, 0.6f)
+    val picked = Color(swatch.rgb)
+    val chroma = maxOf(picked.red, picked.green, picked.blue) - minOf(picked.red, picked.green, picked.blue)
+    // Colours are pushed to be rich; a grey or near-grey cover stays grey.
+    val saturation = if (chroma > 0.15f) swatch.hsl[1].coerceIn(0.7f, 0.9f) else swatch.hsl[1].coerceIn(0f, 0.3f)
     var lightness = swatch.hsl[2].coerceIn(0.16f, 0.5f)
     var color = Color.hsl(hue, saturation, lightness)
-    // 0.07 leaves white about 8.7:1, so the lines not sung yet, which are dimmed, can still be read.
-    while (color.luminance() > 0.07f && lightness > 0.12f) {
-        lightness -= 0.02f
+    // As bright as white text allows: 0.125 leaves it about 6:1. Dark swatches are lifted to it too.
+    while (color.luminance() < 0.115f && lightness < 0.5f) {
+        lightness += 0.01f
+        color = Color.hsl(hue, saturation, lightness)
+    }
+    while (color.luminance() > 0.125f && lightness > 0.12f) {
+        lightness -= 0.01f
         color = Color.hsl(hue, saturation, lightness)
     }
     return color

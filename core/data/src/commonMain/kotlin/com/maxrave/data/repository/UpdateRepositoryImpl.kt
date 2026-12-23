@@ -1,6 +1,7 @@
 package com.maxrave.data.repository
 
 import com.maxrave.domain.data.model.update.UpdateData
+import com.maxrave.domain.data.model.update.UpdateFile
 import com.maxrave.domain.repository.UpdateRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.kotlinytmusicscraper.YouTube
@@ -23,6 +24,18 @@ internal class UpdateRepositoryImpl(
                                 tagName = response.tagName ?: "",
                                 releaseTime = response.publishedAt ?: "",
                                 body = response.body ?: "",
+                                files =
+                                    response.assets.orEmpty().mapNotNull { asset ->
+                                        // A file without a checksum cannot be verified, so it is not offered.
+                                        UpdateFile(
+                                            name = asset?.name ?: return@mapNotNull null,
+                                            url = asset.browserDownloadUrl ?: return@mapNotNull null,
+                                            size = asset.size?.toLong() ?: 0L,
+                                            sha256 =
+                                                asset.digest?.takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:")
+                                                    ?: return@mapNotNull null,
+                                        )
+                                    },
                             ),
                         ),
                     )

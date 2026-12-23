@@ -907,10 +907,10 @@ class YouTube {
         runCatching {
             val release = ytMusic.checkForGithubReleaseUpdate().body<GithubResponse>()
             // Gunjan, 2026-12-10: a phone showed upstream SimpMusic's v2.7.0 notes from this check,
-            // although the address names anshuly315/gunjan and the repo has no such release (it
+            // although the address names this repo and the repo has no such release (it
             // answers 404 for "latest"). Whatever GitHub served that time, only a release that is
             // really this repo's own, and not a prerelease or draft, may become an update offer.
-            val ownRelease = release.htmlUrl?.startsWith("https://github.com/anshuly315/gunjan/releases/") == true
+            val ownRelease = release.htmlUrl?.startsWith("https://github.com/anshuly315/goonj/releases/") == true
             check(ownRelease && release.prerelease != true && release.draft != true && !release.tagName.isNullOrBlank()) {
                 "Not a Gunjan release: ${release.htmlUrl}"
             }

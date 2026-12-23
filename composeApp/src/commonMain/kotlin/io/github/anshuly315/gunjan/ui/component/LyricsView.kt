@@ -214,14 +214,19 @@ private fun empEasing(x: Float): Float =
 
 // Repeated lyrics palette tokens hoisted to file scope: avoids re-allocating
 // the same Color() objects on every recomposition of every line item.
-private val DimOriginalColor = Color.LightGray.copy(alpha = 0.35f)
-private val DimTranslatedColor = Color(0xFF97971A).copy(alpha = 0.3f)
+/** Set by a card with a bright background, where the usual dimmed lines are too faint to read. */
+internal val LocalLyricsOnBrightCard = androidx.compose.runtime.compositionLocalOf { false }
+private val DimOriginalColor: Color
+    @Composable get() = if (LocalLyricsOnBrightCard.current) Color.White.copy(alpha = 0.6f) else Color.LightGray.copy(alpha = 0.35f)
+private val DimTranslatedColor: Color
+    @Composable get() = if (LocalLyricsOnBrightCard.current) Color(0xFFFFF59D).copy(alpha = 0.6f) else Color(0xFF97971A).copy(alpha = 0.3f)
 
 // A pronunciation guide sits BETWEEN the original and its translation in meaning, so it does the
 // same visually: neutral grey rather than the translation's yellow, dimmer than the original it
 // belongs to. Two values because the sung line lifts everything on it.
 private val DimRomanizedCurrentColor = Color.White.copy(alpha = 0.7f)
-private val DimRomanizedColor = Color.LightGray.copy(alpha = 0.3f)
+private val DimRomanizedColor: Color
+    @Composable get() = if (LocalLyricsOnBrightCard.current) Color.White.copy(alpha = 0.5f) else Color.LightGray.copy(alpha = 0.3f)
 private val DimRichPendingColor = Color.LightGray.copy(alpha = 0.6f)
 
 /**

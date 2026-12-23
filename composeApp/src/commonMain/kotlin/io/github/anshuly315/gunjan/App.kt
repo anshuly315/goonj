@@ -460,7 +460,7 @@ fun App(
         // Only a NEWER release is offered. This used to compare the tags for inequality, which told a
         // build ahead of the latest release (dev, beta) to "update" back down to it, and told every
         // F-Droid-channel user to update on each launch: that channel's tag carries no leading "v".
-        if (viewModel.showedUpdateDialog && VersionManager.isBehind(response.tagName)) {
+        if (viewModel.showedUpdateDialog && VersionManager.isUpdate(response)) {
             shouldShowUpdateDialog = true
         }
     }
@@ -996,6 +996,14 @@ fun App(
 
                 if (shouldShowUpdateDialog) {
                     val response = updateData ?: return@Scaffold
+                    val file = io.github.anshuly315.gunjan.expect.updateFileFor(response.files)
+                    if (response.build != null && file != null) {
+                        io.github.anshuly315.gunjan.ui.component.UpdateDialog(response, file) {
+                            shouldShowUpdateDialog = false
+                            viewModel.showedUpdateDialog = false
+                        }
+                        return@Scaffold
+                    }
                     AlertDialog(
                         properties =
                             DialogProperties(

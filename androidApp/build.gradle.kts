@@ -23,10 +23,10 @@ android {
         applicationId = "io.github.anshuly315.gunjan"
         minSdk = 26
         targetSdk = 36
+        // Each build has its own number (-PgoonjBuild=125): the in-app updater goes by it, and
+        // Android refuses an update whose number is lower.
         versionCode =
-            libs.versions.version.code
-                .get()
-                .toInt()
+            (providers.gradleProperty("goonjBuild").orNull ?: libs.versions.version.code.get()).toInt()
         versionName =
             libs.versions.version.name
                 .get()

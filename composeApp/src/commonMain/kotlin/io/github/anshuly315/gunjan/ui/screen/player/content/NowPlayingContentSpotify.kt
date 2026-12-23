@@ -1382,14 +1382,18 @@ fun NowPlayingContentSpotify(
                                                 .height(300.dp),
                                     ) {
                                         state.screenData.lyricsData?.let {
-                                            LyricsView(
-                                                lyricsData = it,
-                                                timeLine = state.timelineFlow,
-                                                singAtTop = coverPinned,
-                                                onLineClick = { f ->
-                                                    actions.onUIEvent(UIEvent.UpdateProgress(f))
-                                                },
-                                            )
+                                            CompositionLocalProvider(
+                                                io.github.anshuly315.gunjan.ui.component.LocalLyricsOnBrightCard provides true,
+                                            ) {
+                                                LyricsView(
+                                                    lyricsData = it,
+                                                    timeLine = state.timelineFlow,
+                                                    singAtTop = coverPinned,
+                                                    onLineClick = { f ->
+                                                        actions.onUIEvent(UIEvent.UpdateProgress(f))
+                                                    },
+                                                )
+                                            }
                                         }
                                     }
 

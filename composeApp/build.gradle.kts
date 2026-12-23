@@ -842,9 +842,7 @@ buildkonfig {
             libs.versions.version.name
                 .get()
         val versionCode =
-            libs.versions.version.code
-                .get()
-                .toInt()
+            (providers.gradleProperty("goonjBuild").orNull ?: libs.versions.version.code.get()).toInt()
         buildConfigField(STRING, "versionName", versionName)
         buildConfigField(INT, "versionCode", "$versionCode")
 

@@ -75,7 +75,9 @@ private const val PRE_ROLL_LINE_ALPHA = 0.6f
 // grey against the white of what has already been sung, or the wipe carries no contrast and the
 // line never reads as lighting up. Classic's DimRichPendingColor is LightGray at 60%, far too
 // close to white for that.
-internal val AppleMusicPendingWordColor = Color(0xFF8E8E8E)
+internal val AppleMusicPendingWordColor: Color
+    // Grey turns to mud on a coloured card; see-through white keeps the card's own hue.
+    @Composable get() = if (LocalLyricsOnBrightCard.current) Color.White.copy(alpha = 0.72f) else Color(0xFF8E8E8E)
 
 /**
  * Apple sets lyrics far larger than body copy — a line fills most of the width and wraps after a
@@ -139,7 +141,8 @@ internal val AppleMusicRomanizedColor = Color.White.copy(alpha = 0.62f)
 // The line NOT being sung is grey, full stop — white at reduced opacity is still white on a dark
 // page, which is why every line looked equally lit no matter how the alpha was tuned. This is the
 // single biggest signal separating the sung line from the rest; blur and opacity only refine it.
-internal val AppleMusicInactiveLineColor = Color(0xFF9B9B9B)
+internal val AppleMusicInactiveLineColor: Color
+    @Composable get() = if (LocalLyricsOnBrightCard.current) Color.White.copy(alpha = 0.9f) else Color(0xFF9B9B9B)
 
 // Passing this to a rich-synced line is what ENABLES AMLL's emphasis maths in AnimatedWord; the
 // alpha and radius here are placeholders, because that code computes both from the word's own
