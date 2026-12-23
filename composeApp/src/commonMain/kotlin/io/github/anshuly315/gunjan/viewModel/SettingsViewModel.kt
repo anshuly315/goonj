@@ -1172,7 +1172,8 @@ class SettingsViewModel(
 
     fun getLastCheckForUpdate() {
         viewModelScope.launch {
-            dataStoreManager.getString("CheckForUpdateAt").first().let { lastCheckForUpdate ->
+            // Followed, not read once, so the time changes as soon as a check runs.
+            dataStoreManager.getString("CheckForUpdateAt").collect { lastCheckForUpdate ->
                 _lastCheckForUpdate.emit(lastCheckForUpdate)
             }
         }

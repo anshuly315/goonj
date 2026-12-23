@@ -580,7 +580,7 @@ fun SettingScreen(
             if (isCheckingUpdate) {
                 return@derivedStateOf runBlocking { getString(Res.string.checking) }
             } else {
-                val lastCheckLong = lastCheckUpdate?.toLong() ?: 0L
+                val lastCheckLong = lastCheckUpdate?.toLongOrNull() ?: return@derivedStateOf "Not checked yet"
                 return@derivedStateOf runBlocking {
                     getString(
                         Res.string.last_checked_at,
