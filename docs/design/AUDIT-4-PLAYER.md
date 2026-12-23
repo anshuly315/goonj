@@ -117,3 +117,8 @@ Checked on the emulator: hold in Classic, Tonal and Frosted; card on all three s
 - A YouTube title with no album says so. "Extract source" shows for YouTube only.
 - Checked on the emulator: Remove cover, Deny, title and artist on YouTube, title on radio, Classic with YouTube, radio and a song without lyrics.
 - Build 122: a song without a cover gives the Lyrics card a neutral grey, and Classic's "Now playing" lines have a soft oval behind them for covers with lettering at the top.
+
+## 23 Dec 2026, builds 123–126
+
+- Lyrics card brighter: the most vivid colour covering at least 3% of the cover, with white text at about 6:1. This replaces the darker 8.7:1 card. Coming lines are see-through white on it, not grey.
+- About shows the build number and can update the app from this project's releases page. Tested on the emulator from 125 to 126.
