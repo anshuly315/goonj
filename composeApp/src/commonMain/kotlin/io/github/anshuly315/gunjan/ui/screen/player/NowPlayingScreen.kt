@@ -755,6 +755,8 @@ fun NowPlayingScreenContent(
             onSeekToQueueIndex = { index ->
                 mediaPlayerHandler.playMediaItemInMediaSource(index)
             },
+            // Without this the cards keep the colour of a cover that is gone.
+            onArtworkMissing = { coverCardColor = Color(0xFF2A2A30) },
             onArtworkBitmap = { sharedViewModel.setBitmap(it) },
             onSliderChange = { newValue ->
                 isSliding = true

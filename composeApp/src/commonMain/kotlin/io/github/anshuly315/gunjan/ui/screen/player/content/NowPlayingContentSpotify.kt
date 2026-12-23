@@ -9,6 +9,7 @@ import io.github.anshuly315.gunjan.ui.screen.player.content.applemusic.displayNa
 import org.koin.compose.koinInject
 import io.github.anshuly315.gunjan.ui.theme.playerTitleMarquee
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.scale
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerVisualizerButton
 import io.github.anshuly315.gunjan.ui.screen.player.coverPlayZoom
 import io.github.anshuly315.gunjan.ui.screen.player.PlayerCoverVisual
@@ -641,7 +642,7 @@ fun NowPlayingContentSpotify(
                                                 },
                                                 onError = {
                                                     val fallback = artworkUrl?.replace("maxresdefault", "hqdefault")
-                                                    if (fallback != null && fallback != artworkUrl) artworkUrl = fallback
+                                                    if (fallback != null && fallback != artworkUrl) artworkUrl = fallback else actions.onArtworkMissing()
                                                 },
                                                 contentScale = ContentScale.Crop,
                                                 placeholder = rememberHolderPainter(),
@@ -946,7 +947,26 @@ fun NowPlayingContentSpotify(
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     title = {
                         Column(
-                            modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open the queue") { actions.onShowQueue() },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    // Covers often have their own lettering up here. A soft oval behind the
+                                    // words only, so the rest of the cover keeps its colour.
+                                    .drawBehind {
+                                        val radius = size.height * 0.75f
+                                        scale(scaleX = size.width * 0.5f / radius, scaleY = 1f) {
+                                            drawCircle(
+                                                Brush.radialGradient(
+                                                    0f to Color.Black.copy(alpha = 0.62f),
+                                                    0.55f to Color.Black.copy(alpha = 0.48f),
+                                                    1f to Color.Transparent,
+                                                    center = center,
+                                                    radius = radius,
+                                                ),
+                                                radius = radius,
+                                            )
+                                        }
+                                    }.clickable(onClickLabel = "Open the queue") { actions.onShowQueue() },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {

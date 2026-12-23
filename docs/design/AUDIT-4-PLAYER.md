@@ -116,4 +116,4 @@ Checked on the emulator: hold in Classic, Tonal and Frosted; card on all three s
 - Classic's Lyrics and details cards take the colour that stands out on the cover (`getCoverCardColor`), at least 8.7:1 under white. Yellows become amber, since deep yellow reads as olive.
 - A YouTube title with no album says so. "Extract source" shows for YouTube only.
 - Checked on the emulator: Remove cover, Deny, title and artist on YouTube, title on radio, Classic with YouTube, radio and a song without lyrics.
-- Known: after Remove cover the Lyrics card keeps the old colour until a song with a cover plays.
+- Build 122: a song without a cover gives the Lyrics card a neutral grey, and Classic's "Now playing" lines have a soft oval behind them for covers with lettering at the top.

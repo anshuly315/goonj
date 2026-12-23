@@ -166,6 +166,8 @@ class NowPlayingContentActions(
     val onUIEvent: (UIEvent) -> Unit,
     val onSeekToQueueIndex: (Int) -> Unit,
     val onArtworkBitmap: (ImageBitmap) -> Unit,
+    /** This song's cover could not be loaded, or it has none. */
+    val onArtworkMissing: () -> Unit = {},
     val onSliderChange: (Float) -> Unit,
     val onSliderChangeFinished: () -> Unit,
     val onToggleControls: () -> Unit,
